@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
+import 'app_version_guard.dart';
 
 class AIService {
   final FirebaseFunctions _functions;
@@ -77,6 +78,7 @@ class AIService {
         'apiType': apiType,
         'clientDate': DateFormat('yyyy-MM-dd').format(DateTime.now()),
         'tzOffsetMinutes': DateTime.now().timeZoneOffset.inMinutes,
+        'clientBuildNumber': CURRENT_APP_BUILD_NUMBER,
         if (imageBase64 != null) 'imageBase64': imageBase64,
       });
 
@@ -129,6 +131,7 @@ class AIService {
       }
       return null;
     } on FirebaseFunctionsException catch (e) {
+      GlobalSecurityHandler.handleFunctionsError(e);
       debugPrint('Cloud Function Error [${e.code}]: ${e.message}');
       if (e.code == 'resource-exhausted' || e.code == 'permission-denied') {
         rethrow;

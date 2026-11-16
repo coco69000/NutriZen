@@ -2,12 +2,22 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    function isAppAuthorized() {
+      let path = /databases/$(database)/documents/config/app_version;
+      return !exists(path) || get(path).data.get('isMaintenance', false) != true;
+    }
+
     function isAuthenticated() {
-      return request.auth != null;
+      return isAppAuthorized() && request.auth != null;
     }
 
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    match /config/app_version {
+      allow read: if true;
+      allow write: if false;
     }
 
     match /{document=**} {

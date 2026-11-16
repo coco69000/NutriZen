@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
+import 'app_version_guard.dart';
 import 'notification_service.dart';
 import 'long_term_memory_service.dart';
 
@@ -205,6 +206,7 @@ class SocialService {
     try {
       final res = await _functions.httpsCallable('findUserByEmailOrUid').call({
         'query': emailOrUid.trim(),
+        'clientBuildNumber': CURRENT_APP_BUILD_NUMBER,
       });
       final data = res.data;
       if (data is Map && data['found'] == true) {
@@ -226,6 +228,7 @@ class SocialService {
       }
       return false;
     } catch (e) {
+      GlobalSecurityHandler.handleFunctionsError(e);
       debugPrint("Erreur ajout ami: $e");
       return false;
     }
@@ -413,6 +416,7 @@ class SocialService {
             try {
               final res = await _functions.httpsCallable('evaluateDuel').call({
                 'challengeId': challenge.id,
+                'clientBuildNumber': CURRENT_APP_BUILD_NUMBER,
               });
               final data = res.data;
               if (data is Map) {
@@ -424,6 +428,7 @@ class SocialService {
                 }
               }
             } catch (e) {
+              GlobalSecurityHandler.handleFunctionsError(e);
               debugPrint("Erreur évaluation duel ${challenge.id}: $e");
             }
           }
@@ -531,11 +536,15 @@ class SocialService {
   /// Like/Unlike atomique par utilisateur via Cloud Function (Points 5 & 67)
   Future<Map<String, dynamic>?> toggleLikeOnFeed(String feedId, bool isCurrentlyLiked) async {
     try {
-      final res = await _functions.httpsCallable('toggleFeedLike').call({'feedId': feedId});
+      final res = await _functions.httpsCallable('toggleFeedLike').call({
+        'feedId': feedId,
+        'clientBuildNumber': CURRENT_APP_BUILD_NUMBER,
+      });
       if (res.data is Map) {
         return Map<String, dynamic>.from(res.data);
       }
     } catch (e) {
+      GlobalSecurityHandler.handleFunctionsError(e);
       debugPrint("Erreur like/unlike: $e");
     }
     return null;
@@ -544,8 +553,12 @@ class SocialService {
   /// Envoie de la force (FCM Push au destinataire + confirmation locale) (Point 66)
   Future<void> sendEncouragement(String friendUid, String friendName) async {
     try {
-      await _functions.httpsCallable('sendEncouragementPush').call({'friendUid': friendUid});
+      await _functions.httpsCallable('sendEncouragementPush').call({
+        'friendUid': friendUid,
+        'clientBuildNumber': CURRENT_APP_BUILD_NUMBER,
+      });
     } catch (e) {
+      GlobalSecurityHandler.handleFunctionsError(e);
       debugPrint("Erreur envoi push encouragement: $e");
     }
 

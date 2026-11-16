@@ -5,6 +5,24 @@ const crypto = require('crypto');
 admin.initializeApp();
 const getDb = () => admin.firestore();
 
+async function assertAppVersionValid(clientBuildNumber) {
+  const db = getDb();
+  const configDoc = await db.collection('config').doc('app_version').get();
+  if (configDoc.exists) {
+    const config = configDoc.data() || {};
+    const minRequired = Number(config.minRequiredBuildNumber || 1);
+    const isMaintenance = config.isMaintenance === true;
+    const clientVersion = Number(clientBuildNumber || 0);
+
+    if (isMaintenance) {
+      throw new functions.https.HttpsError('unavailable', 'SERVEUR_EN_MAINTENANCE');
+    }
+    if (clientVersion < minRequired) {
+      throw new functions.https.HttpsError('failed-precondition', 'VERSION_OBSOLETE');
+    }
+  }
+}
+
 function getMimeTypeFromBase64(base64String) {
   if (!base64String) return 'image/jpeg';
   if (base64String.startsWith('/9j/')) return 'image/jpeg';
@@ -37,6 +55,8 @@ exports.callAI = functions
     if (!context.auth) {
       throw new functions.https.HttpsError('unauthenticated', 'L\'utilisateur doit être authentifié.');
     }
+
+    await assertAppVersionValid(data?.clientBuildNumber);
 
     const uid = context.auth.uid;
     const prompt = data.prompt;
@@ -273,6 +293,7 @@ exports.updateUserStreak = functions.https.onCall(async (data, context) => {
   if (!context.auth) {
     throw new functions.https.HttpsError('unauthenticated', 'Authentification requise.');
   }
+  await assertAppVersionValid(data?.clientBuildNumber);
   const db = getDb();
   const uid = context.auth.uid;
   const userRef = db.collection('users').doc(uid);
@@ -342,6 +363,7 @@ exports.evaluateAndAwardBadges = functions.https.onCall(async (data, context) =>
   if (!context.auth) {
     throw new functions.https.HttpsError('unauthenticated', 'Authentification requise.');
   }
+  await assertAppVersionValid(data?.clientBuildNumber);
   const db = getDb();
   const uid = context.auth.uid;
   const userRef = db.collection('users').doc(uid);
@@ -507,6 +529,7 @@ exports.findUserByEmailOrUid = functions.https.onCall(async (data, context) => {
   if (!context.auth) {
     throw new functions.https.HttpsError('unauthenticated', 'Authentification requise.');
   }
+  await assertAppVersionValid(data?.clientBuildNumber);
   const query = typeof data?.query === 'string' ? data.query.trim() : '';
   if (!query || query.length > 150) {
     throw new functions.https.HttpsError('invalid-argument', 'Requête invalide.');
@@ -560,6 +583,7 @@ exports.evaluateDuel = functions.https.onCall(async (data, context) => {
   if (!context.auth) {
     throw new functions.https.HttpsError('unauthenticated', 'Authentification requise.');
   }
+  await assertAppVersionValid(data?.clientBuildNumber);
   const challengeId = data?.challengeId;
   if (!challengeId || typeof challengeId !== 'string') {
     throw new functions.https.HttpsError('invalid-argument', 'challengeId requis.');
@@ -703,6 +727,7 @@ exports.toggleFeedLike = functions.https.onCall(async (data, context) => {
   if (!context.auth) {
     throw new functions.https.HttpsError('unauthenticated', 'Authentification requise.');
   }
+  await assertAppVersionValid(data?.clientBuildNumber);
   const feedId = data?.feedId;
   if (!feedId || typeof feedId !== 'string') {
     throw new functions.https.HttpsError('invalid-argument', 'feedId requis.');
@@ -740,6 +765,7 @@ exports.sendEncouragementPush = functions.https.onCall(async (data, context) => 
   if (!context.auth) {
     throw new functions.https.HttpsError('unauthenticated', 'Authentification requise.');
   }
+  await assertAppVersionValid(data?.clientBuildNumber);
   const friendUid = data?.friendUid;
   if (!friendUid || typeof friendUid !== 'string') {
     throw new functions.https.HttpsError('invalid-argument', 'friendUid requis.');

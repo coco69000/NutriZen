@@ -21,6 +21,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'screens/activities/exercise_library_screen.dart';
+import 'services/app_version_guard.dart';
 import 'services/service_locator.dart';
 import 'services/notification_service.dart';
 import 'services/exercise_library_service.dart';
@@ -65,6 +66,7 @@ export 'services/usage_tracker_service.dart';
 final ValueNotifier<ThemeMode> appThemeNotifier = ValueNotifier(
   ThemeMode.system,
 );
+final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -150,8 +152,15 @@ class NutritionApp extends StatelessWidget {
       valueListenable: appThemeNotifier,
       builder: (context, currentMode, _) {
         return MaterialApp(
+          navigatorKey: appNavigatorKey,
           title: 'NutriZen',
           debugShowCheckedModeBanner: false,
+          builder: (context, child) {
+            return ForceUpdateGate(
+              navigatorKey: appNavigatorKey,
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
           themeMode: currentMode,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -1804,7 +1813,9 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       final callable = FirebaseFunctions.instance.httpsCallable(
         'evaluateAndAwardBadges',
       );
-      final result = await callable.call();
+      final result = await callable.call({
+        'clientBuildNumber': CURRENT_APP_BUILD_NUMBER,
+      });
 
       if (result.data['success'] == true) {
         final awarded = List<String>.from(result.data['awarded'] ?? []);
@@ -1820,6 +1831,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
         }
       }
     } catch (e) {
+      GlobalSecurityHandler.handleFunctionsError(e);
       debugPrint('Erreur évaluation badges: $e');
     }
   }
@@ -2013,7 +2025,10 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
         'updateUserStreak',
       );
       final clientDate = DateFormat('yyyy-MM-dd').format(DateTime.now());
-      final result = await callable.call({'clientDate': clientDate});
+      final result = await callable.call({
+        'clientDate': clientDate,
+        'clientBuildNumber': CURRENT_APP_BUILD_NUMBER,
+      });
 
       final int newStreak = (result.data['streak'] as num?)?.toInt() ?? 0;
 
@@ -2032,6 +2047,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
         DateTime.now().toIso8601String().split('T')[0],
       );
     } catch (e) {
+      GlobalSecurityHandler.handleFunctionsError(e);
       debugPrint('Erreur mise à jour série sécurisée: $e');
     }
   }
