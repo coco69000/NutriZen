@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'l10n/app_localizations.dart';
 import 'main.dart'; // Assurez-vous que les imports vers les services et modèles sont corrects
+import 'ui/modern_components.dart';
 
 // ... (La classe ProfileCreationLoadingScreen reste inchangée)
 class ProfileCreationLoadingScreen extends StatefulWidget {
@@ -39,27 +40,66 @@ class _ProfileCreationLoadingScreenState
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
     return Scaffold(
       body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const CircularProgressIndicator(),
-            const SizedBox(height: 24),
-            Text(
-              "Création de votre profil personnalisé...",
-              style: Theme.of(context).textTheme.titleLarge,
-              textAlign: TextAlign.center,
+        child: AnimatedEntrance(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 88,
+                  height: 88,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [primary, theme.colorScheme.secondary],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(28),
+                    boxShadow: [
+                      BoxShadow(
+                        color: primary.withValues(alpha: 0.35),
+                        blurRadius: 24,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.auto_awesome_rounded,
+                    color: Colors.white,
+                    size: 42,
+                  ),
+                ),
+                const SizedBox(height: 28),
+                SizedBox(
+                  width: 36,
+                  height: 36,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 3.5,
+                    color: primary,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  "Création de votre profil personnalisé...",
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  "Nous préparons votre programme sur mesure.",
+                  style: theme.textTheme.bodyMedium,
+                  textAlign: TextAlign.center,
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            Text(
-              "Nous préparons tout pour vous.",
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: Colors.grey.shade600),
-              textAlign: TextAlign.center,
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -945,54 +985,59 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
+    final theme = Theme.of(context);
     final List<Widget> pages = _buildPages(context);
+    final double progress = (_currentPage + 1) / pages.length;
 
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: 12.0,
-                horizontal: 16.0,
-              ),
+              padding: const EdgeInsets.fromLTRB(12, 12, 16, 8),
               child: Row(
                 children: [
                   if (_currentPage > 0)
                     IconButton(
-                      icon: const Icon(Icons.arrow_back),
+                      icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
                       onPressed: () {
                         _pageController.previousPage(
                           duration: const Duration(milliseconds: 300),
-                          curve: Curves.easeInOut,
+                          curve: Curves.easeOutCubic,
                         );
                       },
                     )
                   else
                     const SizedBox(width: 48),
                   Expanded(
-                    child: TweenAnimationBuilder<double>(
-                      duration: const Duration(milliseconds: 300),
-                      curve: Curves.easeInOut,
-                      tween: Tween<double>(
-                        begin: 0,
-                        end: (_currentPage + 1) / pages.length,
+                    child: AnimatedProgressBar(
+                      value: progress,
+                      height: 9,
+                      gradient: LinearGradient(
+                        colors: [
+                          theme.colorScheme.primary,
+                          theme.colorScheme.secondary,
+                        ],
                       ),
-                      builder:
-                          (context, value, _) => ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: LinearProgressIndicator(
-                              value: value,
-                              backgroundColor: Colors.grey[200],
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                Theme.of(context).primaryColor,
-                              ),
-                              minHeight: 10,
-                            ),
-                          ),
                     ),
                   ),
-                  const SizedBox(width: 48),
+                  const SizedBox(width: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      '${_currentPage + 1}/${pages.length}',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -1005,22 +1050,24 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(24.0),
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
               child: Column(
                 children: [
-                  ElevatedButton(
-                    onPressed: () => _nextPage(pages),
-                    style: ElevatedButton.styleFrom(
-                      minimumSize: const Size(double.infinity, 50),
-                    ),
-                    child: Text(
-                      _currentPage < pages.length - 1
-                          ? (loc?.onboardingNext ?? 'Suivant')
-                          : (loc?.onboardingFinishAndCreate ??
-                              'Terminer et créer mon compte'),
+                  ScaleTap(
+                    child: ElevatedButton(
+                      onPressed: () => _nextPage(pages),
+                      style: ElevatedButton.styleFrom(
+                        minimumSize: const Size(double.infinity, 54),
+                      ),
+                      child: Text(
+                        _currentPage < pages.length - 1
+                            ? (loc?.onboardingNext ?? 'Suivant')
+                            : (loc?.onboardingFinishAndCreate ??
+                                'Terminer et créer mon compte'),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 10),
                   TextButton(
                     onPressed:
                         () => Navigator.of(context).pushReplacement(
@@ -1092,11 +1139,12 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
           ),
           const SizedBox(height: 40),
           Wrap(
-            spacing: 8.0,
-            runSpacing: 8.0,
+            spacing: 10.0,
+            runSpacing: 10.0,
             alignment: WrapAlignment.center,
             children:
                 options.map((option) {
+                  final theme = Theme.of(context);
                   final isSelected = selected.contains(option);
                   return FilterChip(
                     label: Text(option),
@@ -1110,18 +1158,26 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                       }
                       onSelectionChanged(newSelected);
                     },
-                    backgroundColor:
-                        isSelected
-                            ? Theme.of(context).primaryColor.withOpacity(0.2)
-                            : Colors.grey.shade200,
-                    selectedColor: Theme.of(
-                      context,
-                    ).primaryColor.withOpacity(0.8),
-                    labelStyle: TextStyle(
-                      color: isSelected ? Colors.white : Colors.black,
-                      fontWeight: FontWeight.w500,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
                     ),
-                    checkmarkColor: Colors.white,
+                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                    selectedColor: theme.colorScheme.primary,
+                    side: BorderSide(
+                      color:
+                          isSelected
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.outline,
+                    ),
+                    labelStyle: TextStyle(
+                      color:
+                          isSelected
+                              ? theme.colorScheme.onPrimary
+                              : theme.colorScheme.onSurface,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    checkmarkColor: theme.colorScheme.onPrimary,
                   );
                 }).toList(),
           ),
@@ -1150,34 +1206,30 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
     Set<String> disabledOptions = const {},
     ValueChanged<dynamic>? onChanged,
   }) {
-    final bool isDark =
-        Theme.of(context).brightness == Brightness.dark; // VÉRIFICATION THEME
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
 
     return Column(
       children:
           options.entries.map((entry) {
             final bool isSelected = _onboardingData[key] == entry.value;
-            // La valeur peut être un String ou un int, donc on la convertit en String pour la comparaison
             final bool isDisabled = disabledOptions.contains(
               entry.value.toString(),
             );
 
             return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8.0),
-              child: GestureDetector(
+              padding: const EdgeInsets.symmetric(vertical: 6.0),
+              child: ScaleTap(
                 onTap:
                     isDisabled
                         ? null
                         : () {
-                          FocusScope.of(
-                            context,
-                          ).unfocus(); // Ferme aussi le clavier au clic
+                          FocusScope.of(context).unfocus();
                           setState(() => _onboardingData[key] = entry.value);
                           onChanged?.call(entry.value);
-                          // Optionnel : auto-next si ce n'est pas la page des objectifs qui demande de rester sur la page
                           if (onChanged == null) {
                             Future.delayed(
-                              const Duration(milliseconds: 300),
+                              const Duration(milliseconds: 280),
                               () {
                                 if (!mounted) return;
                                 _nextPage(_buildPages(context));
@@ -1186,51 +1238,70 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                           }
                         },
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeInOut,
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 20),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 18,
+                    horizontal: 18,
+                  ),
                   decoration: BoxDecoration(
                     color:
                         isSelected
-                            ? Theme.of(
-                              context,
-                            ).primaryColor.withValues(alpha: 0.15)
+                            ? primary.withValues(alpha: 0.14)
                             : (isDisabled
-                                ? (isDark
-                                    ? Colors.grey.shade800
-                                    : Colors.grey.shade200)
-                                : (isDark
-                                    ? Colors.grey.shade900
-                                    : Colors.white)),
+                                ? theme.colorScheme.surfaceContainerHighest
+                                    .withValues(alpha: 0.5)
+                                : theme.colorScheme.surface),
                     border: Border.all(
                       color:
                           isSelected
-                              ? Theme.of(context).primaryColor
-                              : (isDisabled
-                                  ? Colors.grey.shade300
-                                  : Colors.grey.shade300),
-                      width: isSelected ? 2.5 : 1.5,
+                              ? primary
+                              : theme.colorScheme.outline,
+                      width: isSelected ? 2.0 : 1.2,
                     ),
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow:
+                        isSelected
+                            ? [
+                              BoxShadow(
+                                color: primary.withValues(alpha: 0.18),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
+                              ),
+                            ]
+                            : null,
                   ),
-                  child: Center(
-                    child: Text(
-                      entry.key,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight:
-                            isSelected ? FontWeight.bold : FontWeight.w500,
-                        color:
-                            isSelected
-                                ? (isDark
-                                    ? Colors.tealAccent
-                                    : Theme.of(context).primaryColor)
-                                : (isDisabled
-                                    ? Colors.grey.shade500
-                                    : (isDark ? Colors.white : Colors.black87)),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          entry.key,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 15.5,
+                            fontWeight:
+                                isSelected ? FontWeight.w700 : FontWeight.w600,
+                            color:
+                                isSelected
+                                    ? primary
+                                    : (isDisabled
+                                        ? theme.colorScheme.onSurface
+                                            .withValues(alpha: 0.4)
+                                        : theme.colorScheme.onSurface),
+                          ),
+                        ),
                       ),
-                    ),
+                      if (isSelected) ...[
+                        const SizedBox(width: 8),
+                        Icon(
+                          Icons.check_circle_rounded,
+                          color: primary,
+                          size: 20,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ),
@@ -1583,13 +1654,14 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text("Finalisez votre inscription")),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16.0),
-          child: Card(
-            child: Padding(
+          child: AnimatedEntrance(
+            child: ModernCard(
               padding: const EdgeInsets.all(24.0),
               child: Form(
                 key: _formKey,
@@ -1598,7 +1670,9 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
                   children: <Widget>[
                     Text(
                       "Créez votre compte pour sauvegarder vos objectifs",
-                      style: Theme.of(context).textTheme.headlineSmall,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 20),

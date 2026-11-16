@@ -10,6 +10,7 @@ import 'package:table_calendar/table_calendar.dart';
 import '../l10n/app_localizations.dart';
 import '../main.dart' hide isSameDay;
 import '../services/service_locator.dart';
+import '../ui/modern_components.dart';
 
 class MenuPlanningTab extends StatefulWidget {
   final List<MealPlanEntry> mealPlans;
@@ -56,6 +57,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
   List<dynamic> _dailySuggestions = [];
   bool _isLoadingApi = false;
   bool _isProcessing = false;
+  String _processingTitle = "L'IA compose vos menus selon vos macros...";
 
   @override
   void initState() {
@@ -409,22 +411,10 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
 
   Future<void> _generateFreeMealDBMenu() async {
     if (_isProcessing) return;
-    setState(() => _isProcessing = true);
-
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder:
-          (ctx) => const AlertDialog(
-            content: Row(
-              children: [
-                CircularProgressIndicator(),
-                SizedBox(width: 20),
-                Expanded(child: Text("Récupération des recettes...")),
-              ],
-            ),
-          ),
-    );
+    setState(() {
+      _isProcessing = true;
+      _processingTitle = "Récupération des recettes TheMealDB...";
+    });
 
     try {
       final prefsLower = widget.userProfile.dietaryPreferences
@@ -558,7 +548,6 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
       }
 
       if (mounted) {
-        Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text("Menu TheMealDB généré avec succès !"),
@@ -571,7 +560,6 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
       debugPrint(stackTrace.toString());
 
       if (mounted) {
-        Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text("Erreur lors de la génération du menu : $e"),
@@ -608,8 +596,11 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
       return;
     }
 
-    setState(() => _isProcessing = true);
-    bool isDialogVisible = false;
+    setState(() {
+      _isProcessing = true;
+      _processingTitle =
+          "L'IA adapte les repas selon vos macronutriments restants...";
+    });
 
     try {
       // 1. CALCUL DU RESTE MACRONUTRITIONNEL DE LA JOURNÉE (à partir du journal réel)
@@ -637,26 +628,6 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
             "$contextualConstraint Habitude alimentaire détectée à cette heure : l'utilisateur apprécie souvent '$suggestedHabit'."
                 .trim();
       }
-
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder:
-            (ctx) => const AlertDialog(
-              content: Row(
-                children: [
-                  CircularProgressIndicator(),
-                  SizedBox(width: 20),
-                  Expanded(
-                    child: Text(
-                      "L'IA adapte les repas selon vos macronutriments restants...",
-                    ),
-                  ),
-                ],
-              ),
-            ),
-      );
-      isDialogVisible = true;
 
       final String dietaryInfo =
           widget.userProfile.dietaryPreferences.isNotEmpty
@@ -715,10 +686,6 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
         prompt: prompt,
         temperature: 0.6,
       );
-      if (isDialogVisible && mounted) {
-        Navigator.pop(context);
-        isDialogVisible = false;
-      }
 
       if (result != null) {
         final List<dynamic> mealsRaw = result['meals'] ?? [];
@@ -815,13 +782,310 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
         }
       }
     } catch (e) {
-      if (isDialogVisible && mounted) {
-        Navigator.pop(context);
-        isDialogVisible = false;
-      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Erreur IA: $e'), backgroundColor: Colors.red),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isProcessing = false);
+    }
+  }
+
+  // --- MODE VIDE-FRIGO (IA QWEN) ---
+  void _showFridgeRecipeModal() {
+    final List<String> commonLeftovers = [
+      '2 œufs',
+      'Riz cuit',
+      'Boîte de thon',
+      'Tomate',
+      'Blanc de poulet',
+      'Pâtes',
+      'Fromage râpé',
+      'Épinards',
+      'Avocat',
+      'Pommes de terre',
+      'Yaourt nature',
+      'Flocons d\'avoine',
+    ];
+    final Set<String> selectedLeftovers = {};
+    final TextEditingController customController = TextEditingController();
+    MealType selectedMealType = MealType.dinner;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                20,
+                20,
+                MediaQuery.of(context).viewInsets.bottom + 20,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.kitchen_rounded,
+                          color: Colors.deepOrange.shade600,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Mode Vide-Frigo (IA)',
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Cochez ou saisissez vos restes : l\'IA vous crée une recette équilibrée adaptée à votre objectif (${widget.currentGoals.targetCalories} kcal/j).',
+                      style: TextStyle(
+                        color: Colors.grey.shade600,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children:
+                          commonLeftovers.map((item) {
+                            final isSelected = selectedLeftovers.contains(item);
+                            return FilterChip(
+                              label: Text(item),
+                              selected: isSelected,
+                              selectedColor: Colors.deepOrange.shade100,
+                              onSelected: (val) {
+                                setModalState(() {
+                                  if (val) {
+                                    selectedLeftovers.add(item);
+                                  } else {
+                                    selectedLeftovers.remove(item);
+                                  }
+                                });
+                              },
+                            );
+                          }).toList(),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: customController,
+                      decoration: const InputDecoration(
+                        labelText: 'Autres restes (optionnel)',
+                        hintText: 'Ex: courgette, reste de saumon, mozzarella',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<MealType>(
+                      initialValue: selectedMealType,
+                      decoration: const InputDecoration(
+                        labelText: 'Planifier pour',
+                        border: OutlineInputBorder(),
+                      ),
+                      items:
+                          [
+                                MealType.breakfast,
+                                MealType.lunch,
+                                MealType.snack,
+                                MealType.dinner,
+                              ]
+                              .map(
+                                (t) => DropdownMenuItem(
+                                  value: t,
+                                  child: Text(t.toCapitalizedString()),
+                                ),
+                              )
+                              .toList(),
+                      onChanged: (val) {
+                        if (val != null) {
+                          setModalState(() => selectedMealType = val);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton.icon(
+                      onPressed: () {
+                        final customItems = customController.text
+                            .split(',')
+                            .map((e) => e.trim())
+                            .where((e) => e.isNotEmpty);
+                        final allIngredients = <String>[
+                          ...selectedLeftovers,
+                          ...customItems,
+                        ];
+                        if (allIngredients.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Sélectionnez ou saisissez au moins un ingrédient.',
+                              ),
+                              backgroundColor: Colors.orange,
+                            ),
+                          );
+                          return;
+                        }
+                        Navigator.pop(ctx);
+                        _generateFridgeRecipeWithIA(
+                          allIngredients,
+                          selectedMealType,
+                        );
+                      },
+                      icon: const Icon(Icons.auto_awesome),
+                      label: const Text('Générer ma recette Vide-Frigo'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.deepOrange.shade600,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _generateFridgeRecipeWithIA(
+    List<String> fridgeIngredients,
+    MealType mealType,
+  ) async {
+    if (_isProcessing) return;
+
+    if (!widget.isPremiumUser) {
+      final dailyCalls = await widget.usageTrackerService.getAiApiCallCount();
+      if (dailyCalls >= widget.usageTrackerService.aiLimit) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                "Limite de 5 appels IA par jour atteinte (Free). Passez Premium !",
+              ),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+        return;
+      }
+    }
+
+    setState(() {
+      _isProcessing = true;
+      _processingTitle =
+          "L'IA Qwen concocte votre recette Vide-Frigo (${fridgeIngredients.take(3).join(', ')})...";
+    });
+
+    try {
+      final int targetMealCalories = (widget.currentGoals.targetCalories * 0.32)
+          .round()
+          .clamp(250, 950);
+      final String dietaryInfo =
+          widget.userProfile.dietaryPreferences.isNotEmpty
+              ? widget.userProfile.dietaryPreferences.join(', ')
+              : 'Aucune restriction';
+
+      final String prompt = '''
+      Tu es un chef cuisinier nutritionniste expert anti-gaspi.
+      L'utilisateur a ces restes dans son frigo : ${fridgeIngredients.join(', ')}.
+      Type de repas : ${mealType.toCapitalizedString()}.
+      Objectif calorique cible pour ce repas : environ $targetMealCalories kcal (objectif journalier: ${widget.currentGoals.targetCalories} kcal/j).
+      Régimes/Préférences : $dietaryInfo.
+
+      Crée UNE recette savoureuse, rapide et équilibrée en utilisant principalement ces ingrédients (tu peux ajouter des basiques de placard : sel, poivre, épices, un filet d'huile d'olive).
+      Réponds UNIQUEMENT en JSON strict avec cette structure :
+      {
+        "mealName": "Nom appétissant du plat",
+        "description": "Courte description nutritionnelle",
+        "prepTime": 15,
+        "utensils": ["Poêle", "Bol"],
+        "ingredients": [
+          {"name": "œufs", "measure": "2"},
+          {"name": "riz cuit", "measure": "150g"}
+        ],
+        "recipe_instructions": "1. Étape 1...\\n2. Étape 2...",
+        "estimatedCalories": $targetMealCalories,
+        "estimatedProteins": 28.0,
+        "estimatedCarbs": 45.0,
+        "estimatedFats": 14.0
+      }
+      ''';
+
+      final result = await SL.aiService.fetchJSONResponse(
+        prompt: prompt,
+        temperature: 0.6,
+      );
+
+      if (result != null && result['mealName'] != null) {
+        final List<dynamic> rawIngs = result['ingredients'] ?? [];
+        final List<String> combinedIngredients =
+            rawIngs.map((ing) {
+              if (ing is Map) {
+                return "${ing['measure'] ?? ''} ${ing['name'] ?? ''}".trim();
+              }
+              return ing.toString();
+            }).toList();
+
+        final targetDate = _selectedDay ?? DateTime.now();
+        final entry = MealPlanEntry(
+          date: DateTime(targetDate.year, targetDate.month, targetDate.day),
+          mealType: mealType,
+          mealName: result['mealName'].toString(),
+          description:
+              result['description']?.toString() ??
+              'Recette Vide-Frigo équilibrée',
+          recipeInstructions: result['recipe_instructions']?.toString(),
+          prepTime: safeParseInt(result['prepTime']),
+          utensils:
+              (result['utensils'] as List?)?.map((e) => e.toString()).toList(),
+          ingredients: combinedIngredients,
+          estimatedCalories: safeParseInt(result['estimatedCalories']),
+          estimatedProteins: safeParseDouble(result['estimatedProteins']),
+          estimatedCarbs: safeParseDouble(result['estimatedCarbs']),
+          estimatedFats: safeParseDouble(result['estimatedFats']),
+          source: 'Vide-Frigo IA',
+        );
+
+        widget.addMealPlanEntry(entry);
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text("Recette Vide-Frigo créée : ${entry.mealName} !"),
+              backgroundColor: Colors.green,
+              action: SnackBarAction(
+                label: 'Voir',
+                textColor: Colors.white,
+                onPressed: () => _showRecipeDialog(entry),
+              ),
+            ),
+          );
+        }
+      } else {
+        throw Exception("Réponse IA invalide");
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Erreur Vide-Frigo IA : $e"),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     } finally {
@@ -1232,10 +1496,36 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                       ],
                     ],
                   ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: _isProcessing ? null : _showFridgeRecipeModal,
+                      icon: Icon(
+                        Icons.kitchen_rounded,
+                        color: Colors.deepOrange.shade600,
+                      ),
+                      label: const Text(
+                        "J'ai ces ingrédients dans mon frigo...",
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.deepOrange.shade700,
+                        side: BorderSide(color: Colors.deepOrange.shade300),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
           ),
+          if (_isProcessing) ...[
+            const SizedBox(height: 12),
+            SkeletonLoadingCard(
+              title: _processingTitle,
+              lineCount: 4,
+            ),
+          ],
           const SizedBox(height: 24),
           _buildCalendar(),
           const SizedBox(height: 24),

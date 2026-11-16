@@ -20,7 +20,10 @@ class NotificationService {
 
   static const String channelHealthId = 'nutrizen_health_channel';
   static const String channelFastingId = 'nutrizen_fasting_channel';
+  static const String channelFastingOngoingId =
+      'nutrizen_fasting_ongoing_channel';
   static const String channelSocialId = 'nutrizen_social_channel';
+  static const int ongoingFastingNotificationId = 998;
 
   Future<void> init() async {
     if (kIsWeb) return;
@@ -100,6 +103,17 @@ class NotificationService {
           importance: Importance.max,
           enableVibration: true,
           playSound: true,
+        ),
+      );
+
+      await androidImpl.createNotificationChannel(
+        const AndroidNotificationChannel(
+          channelFastingOngoingId,
+          'Jeûne en cours (silencieux)',
+          description: 'Notification persistante avec compte à rebours du jeûne',
+          importance: Importance.low,
+          enableVibration: false,
+          playSound: false,
         ),
       );
 
@@ -265,5 +279,69 @@ class NotificationService {
   Future<void> cancelNotification(int id) async {
     if (kIsWeb) return;
     await _localPlugin.cancel(id: id);
+  }
+
+  /// Notification silencieuse persistante (Android) affichant le compte à rebours du jeûne en temps réel.
+  Future<void> showOngoingFastingNotification({
+    required DateTime startTime,
+    required Duration targetDuration,
+  }) async {
+    if (kIsWeb || !Platform.isAndroid) return;
+
+    final DateTime targetEndTime = startTime.add(targetDuration);
+    final Duration elapsed = DateTime.now().difference(startTime);
+    final bool isGoalReached = DateTime.now().isAfter(targetEndTime);
+    final int progressPercent = targetDuration.inSeconds > 0
+        ? ((elapsed.inSeconds / targetDuration.inSeconds) * 100)
+            .clamp(0, 100)
+            .round()
+        : 0;
+
+    final String endHour = targetEndTime.hour.toString().padLeft(2, '0');
+    final String endMin = targetEndTime.minute.toString().padLeft(2, '0');
+    final String bodyText = isGoalReached
+        ? 'Objectif atteint ($endHour:$endMin) • Vous pouvez rompre le jeûne'
+        : 'Fin prévue à $endHour:$endMin • Progression : $progressPercent%';
+
+    final AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
+      channelFastingOngoingId,
+      'Jeûne en cours (silencieux)',
+      channelDescription:
+          'Notification persistante avec compte à rebours du jeûne',
+      importance: Importance.low,
+      priority: Priority.low,
+      ongoing: true,
+      autoCancel: false,
+      silent: true,
+      playSound: false,
+      enableVibration: false,
+      onlyAlertOnce: true,
+      usesChronometer: true,
+      chronometerCountDown: !isGoalReached,
+      when: isGoalReached
+          ? startTime.millisecondsSinceEpoch
+          : targetEndTime.millisecondsSinceEpoch,
+      showWhen: true,
+      showProgress: true,
+      maxProgress: 100,
+      progress: progressPercent,
+    );
+
+    final NotificationDetails platformDetails = NotificationDetails(
+      android: androidDetails,
+    );
+
+    await _localPlugin.show(
+      id: ongoingFastingNotificationId,
+      title: isGoalReached ? 'Jeûne terminé 🎉' : 'Jeûne en cours ⏱️',
+      body: bodyText,
+      notificationDetails: platformDetails,
+      payload: 'fasting_ongoing',
+    );
+  }
+
+  Future<void> cancelOngoingFastingNotification() async {
+    if (kIsWeb) return;
+    await _localPlugin.cancel(id: ongoingFastingNotificationId);
   }
 }

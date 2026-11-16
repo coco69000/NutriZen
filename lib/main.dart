@@ -6020,6 +6020,7 @@ class _ActivitiesTabState extends State<ActivitiesTab>
   DateTime _selectedDate = DateTime.now();
   List<dynamic> _generatedWorkout = [];
   bool _isWorkoutLoading = false;
+  bool _isActivityAiLoading = false;
 
   // Calcule le début de la semaine (Lundi minuit)
   DateTime get _startOfWeek {
@@ -6065,20 +6066,7 @@ class _ActivitiesTabState extends State<ActivitiesTab>
       }
     }
 
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder:
-          (ctx) => const AlertDialog(
-            content: Row(
-              children: [
-                CircularProgressIndicator(),
-                SizedBox(width: 20),
-                Text("Analyse IA en cours..."),
-              ],
-            ),
-          ),
-    );
+    setState(() => _isActivityAiLoading = true);
 
     final prompt = '''
     En tant qu'expert coach sportif et nutritionniste, analyse la description de l'activité physique suivante pour un utilisateur.
@@ -6105,17 +6093,11 @@ class _ActivitiesTabState extends State<ActivitiesTab>
     }
     ''';
 
-    bool isDialogVisible = true;
     try {
       final result = await SL.aiService.fetchJSONResponse(
         prompt: prompt,
         temperature: 0.3,
       );
-
-      if (isDialogVisible && mounted) {
-        Navigator.pop(context);
-        isDialogVisible = false;
-      }
 
       if (result != null) {
         final double caloriesBurned = safeParseDouble(
@@ -6142,10 +6124,6 @@ class _ActivitiesTabState extends State<ActivitiesTab>
         throw Exception('Réponse IA vide');
       }
     } catch (e) {
-      if (isDialogVisible && mounted) {
-        Navigator.pop(context);
-        isDialogVisible = false;
-      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -6153,6 +6131,10 @@ class _ActivitiesTabState extends State<ActivitiesTab>
             backgroundColor: Colors.red,
           ),
         );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isActivityAiLoading = false);
       }
     }
   }
@@ -6643,7 +6625,11 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                           ),
                           const SizedBox(height: 12),
                           if (_isWorkoutLoading)
-                            const CircularProgressIndicator(),
+                            const SkeletonLoadingCard(
+                              title:
+                                  "L'IA prépare votre plan d'entraînement...",
+                              lineCount: 4,
+                            ),
                           if (!_isWorkoutLoading && _generatedWorkout.isEmpty)
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -6878,7 +6864,10 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                         const SizedBox(height: 16),
                         Center(
                           child: ElevatedButton.icon(
-                            onPressed: _analyzeActivityWithIA,
+                            onPressed:
+                                _isActivityAiLoading
+                                    ? null
+                                    : _analyzeActivityWithIA,
                             icon: const Icon(Icons.lightbulb_outline),
                             label: Text(
                               widget.isPremiumUser
@@ -6892,6 +6881,14 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                   ),
                 ),
               ),
+              if (_isActivityAiLoading)
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16.0),
+                  child: SkeletonLoadingCard(
+                    title: "L'IA analyse votre séance de sport...",
+                    lineCount: 2,
+                  ),
+                ),
               dailyActivities.isEmpty
                   ? const Center(
                     child: Padding(
@@ -8440,6 +8437,22 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   Map<String, double>? _lifecycleBreakdown;
   String? _globalEcoScoreGrade;
 
+  final TextEditingController _quantityController = TextEditingController(
+    text: '100',
+  );
+  double _consumedGrams = 100.0;
+  double? _servingQuantity;
+  String? _servingSizeLabel;
+
+  @override
+  void dispose() {
+    _quantityController.dispose();
+    super.dispose();
+  }
+
+  double _scaledValue(dynamic val100g) =>
+      safeParseDouble(val100g) * (_consumedGrams / 100.0);
+
   Future<void> _scanNutritionalLabelFallback() async {
     final picker = ImagePicker();
     final XFile? image = await picker.pickImage(
@@ -8530,12 +8543,16 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       _globalEcoScoreJustification = null;
       _lifecycleBreakdown = null;
       _additivesTags = null;
+      _consumedGrams = 100.0;
+      _servingQuantity = null;
+      _servingSizeLabel = null;
+      _quantityController.text = '100';
     });
   }
 
   Future<void> fetchProductData(String barcode) async {
     final url = Uri.parse(
-      'https://world.openfoodfacts.org/api/v2/product/$barcode.json?fields=product_name,nutriscore_grade,nutriments,ingredients,categories_tags,categories,categories_hierarchy,ecoscore_data,ecoscore_grade,ecoscore_score,ingredients_analysis_tags,image_front_url,additives_tags',
+      'https://world.openfoodfacts.org/api/v2/product/$barcode.json?fields=product_name,nutriscore_grade,nutriments,ingredients,categories_tags,categories,categories_hierarchy,ecoscore_data,ecoscore_grade,ecoscore_score,ingredients_analysis_tags,image_front_url,additives_tags,serving_quantity,serving_size',
     );
 
     try {
@@ -8549,6 +8566,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           final product = data['product'];
           final productName = product['product_name'] ?? 'Nom non trouvé';
           final productCategory = product['categories'] ?? 'Catégorie inconnue';
+          final double parsedServing = safeParseDouble(
+            product['serving_quantity'],
+          );
+          final double initialGrams =
+              parsedServing > 0 ? parsedServing : 100.0;
 
           setState(() {
             _productName = productName;
@@ -8560,6 +8582,13 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             _ecoScoreValue = (product['ecoscore_score'] as num?)?.toDouble();
             _imageUrl = product['image_front_url'];
             _additivesTags = product['additives_tags'];
+            _servingQuantity = parsedServing > 0 ? parsedServing : null;
+            _servingSizeLabel = product['serving_size']?.toString();
+            _consumedGrams = initialGrams;
+            _quantityController.text =
+                initialGrams % 1 == 0
+                    ? initialGrams.toInt().toString()
+                    : initialGrams.toStringAsFixed(1);
             _isAiAnalyzing = true;
           });
 
@@ -9202,58 +9231,198 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         ),
       ),
       body: Center(child: _buildBodyContent()),
-      floatingActionButton:
+      bottomNavigationBar:
           _nutriments != null && !_isProcessing
-              ? FloatingActionButton.extended(
-                onPressed: () {
-                  if (_productName != null &&
-                      _nutriments!['energy-kcal_100g'] != null) {
-                    widget.onAddFoodEntry(
-                      FoodEntry(
-                        name: _productName!,
-                        calories: safeParseInt(
-                          _nutriments!['energy-kcal_100g'],
-                        ),
-                        proteins: safeParseDouble(
-                          _nutriments!['proteins_100g'],
-                        ),
-                        carbs: safeParseDouble(
-                          _nutriments!['carbohydrates_100g'],
-                        ),
-                        fats: safeParseDouble(_nutriments!['fat_100g']),
-                        timestamp: DateTime.now(),
-                        mealType: _deduceMealTypeFromTime(DateTime.now()),
-                        source: 'Scan OFF',
+              ? SafeArea(
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    border: Border(
+                      top: BorderSide(color: Colors.grey.shade300),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.06),
+                        blurRadius: 10,
+                        offset: const Offset(0, -3),
                       ),
-                    );
-                    if (mounted)
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            '"${_productName!}" ajouté à votre journal !',
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            flex: 2,
+                            child: TextField(
+                              controller: _quantityController,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              decoration: InputDecoration(
+                                labelText: 'Grammes consommés',
+                                suffixText: 'g',
+                                helperText:
+                                    _servingSizeLabel != null
+                                        ? 'Portion : $_servingSizeLabel'
+                                        : null,
+                                isDense: true,
+                                border: const OutlineInputBorder(),
+                              ),
+                              onChanged: (val) {
+                                final parsed = double.tryParse(
+                                  val.replaceAll(',', '.'),
+                                );
+                                setState(() {
+                                  _consumedGrams =
+                                      (parsed != null && parsed >= 0)
+                                          ? parsed
+                                          : 0.0;
+                                });
+                              },
+                            ),
                           ),
-                          backgroundColor: Colors.green,
-                        ),
-                      );
-                  } else {
-                    if (mounted)
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Impossible d\'ajouter au journal: données nutritionnelles manquantes.',
+                          const SizedBox(width: 12),
+                          Expanded(
+                            flex: 3,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${_scaledValue(_nutriments!['energy-kcal_100g']).round()} kcal',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.teal.shade700,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'P: ${_scaledValue(_nutriments!['proteins_100g']).toStringAsFixed(1)}g • G: ${_scaledValue(_nutriments!['carbohydrates_100g']).toStringAsFixed(1)}g • L: ${_scaledValue(_nutriments!['fat_100g']).toStringAsFixed(1)}g',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey.shade700,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                          backgroundColor: Colors.red,
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            if (_servingQuantity != null)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: ActionChip(
+                                  label: Text(
+                                    'Portion (${_servingQuantity! % 1 == 0 ? _servingQuantity!.toInt() : _servingQuantity!.toStringAsFixed(1)}g)',
+                                  ),
+                                  onPressed: () {
+                                    setState(() {
+                                      _consumedGrams = _servingQuantity!;
+                                      _quantityController.text =
+                                          _servingQuantity! % 1 == 0
+                                              ? _servingQuantity!
+                                                  .toInt()
+                                                  .toString()
+                                              : _servingQuantity!
+                                                  .toStringAsFixed(1);
+                                    });
+                                  },
+                                ),
+                              ),
+                            for (final preset in [50, 100, 150, 200])
+                              Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: ActionChip(
+                                  label: Text('${preset}g'),
+                                  onPressed: () {
+                                    setState(() {
+                                      _consumedGrams = preset.toDouble();
+                                      _quantityController.text =
+                                          preset.toString();
+                                    });
+                                  },
+                                ),
+                              ),
+                          ],
                         ),
-                      );
-                  }
-                },
-                label: const Text('Ajouter au journal'),
-                icon: const Icon(Icons.add_shopping_cart),
-                backgroundColor: Colors.teal.shade600,
-                foregroundColor: Colors.white,
+                      ),
+                      const SizedBox(height: 8),
+                      ElevatedButton.icon(
+                        onPressed: () {
+                          if (_productName != null &&
+                              _nutriments!['energy-kcal_100g'] != null &&
+                              _consumedGrams > 0) {
+                            final qtyStr =
+                                _consumedGrams % 1 == 0
+                                    ? _consumedGrams.toInt().toString()
+                                    : _consumedGrams.toStringAsFixed(1);
+                            widget.onAddFoodEntry(
+                              FoodEntry(
+                                name: '${_productName!} (${qtyStr}g)',
+                                calories:
+                                    _scaledValue(
+                                      _nutriments!['energy-kcal_100g'],
+                                    ).round(),
+                                proteins: _scaledValue(
+                                  _nutriments!['proteins_100g'],
+                                ),
+                                carbs: _scaledValue(
+                                  _nutriments!['carbohydrates_100g'],
+                                ),
+                                fats: _scaledValue(_nutriments!['fat_100g']),
+                                timestamp: DateTime.now(),
+                                mealType: _deduceMealTypeFromTime(
+                                  DateTime.now(),
+                                ),
+                                source: 'Scan OFF',
+                              ),
+                            );
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    '"${_productName!}" (${qtyStr}g) ajouté à votre journal !',
+                                  ),
+                                  backgroundColor: Colors.green,
+                                ),
+                              );
+                            }
+                          } else {
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Impossible d\'ajouter au journal: quantité invalide ou données nutritionnelles manquantes.',
+                                  ),
+                                  backgroundColor: Colors.red,
+                                ),
+                              );
+                            }
+                          }
+                        },
+                        icon: const Icon(Icons.add_shopping_cart),
+                        label: const Text('Ajouter au journal'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.teal.shade600,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               )
               : null,
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
     );
   }
 
@@ -9398,21 +9567,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     ),
                     const SizedBox(height: 16),
                     if (_isAiAnalyzing)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 20.0),
-                        child: Column(
-                          children: [
-                            CircularProgressIndicator(),
-                            SizedBox(height: 10),
-                            Text(
-                              "Analyse par l'IA en cours...",
-                              style: TextStyle(
-                                fontSize: 16,
-                                color: Colors.grey,
-                              ),
-                            ),
-                          ],
-                        ),
+                      const SkeletonLoadingCard(
+                        title: "Analyse santé & environnementale par l'IA...",
+                        lineCount: 3,
                       ),
                   ],
                 ),
@@ -9603,6 +9760,7 @@ class _CaloriesTabState extends State<CaloriesTab>
   bool get wantKeepAlive => true;
   DateTime _selectedDate = DateTime.now();
   MealType _selectedMealFilter = MealType.unknown;
+  bool _isFoodAiLoading = false;
 
   List<FoodEntry> get _filteredFoodLog {
     return widget.foodLog.where((entry) {
@@ -9923,14 +10081,7 @@ class _CaloriesTabState extends State<CaloriesTab>
     }
 
     // 4. Estimation par IA (pour les aliments non trouvés ou les ingrédients sans code-barres)
-    if (mounted)
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            "Recherche dans Open Food Facts et analyse IA en cours...",
-          ),
-        ),
-      );
+    setState(() => _isFoodAiLoading = true);
     try {
       final result = await _estimateCaloriesFromApi(input, isImage: isPhoto);
       if (result['calories'] > 0) {
@@ -9953,8 +10104,7 @@ class _CaloriesTabState extends State<CaloriesTab>
             source: isPhoto ? 'IA Image' : 'IA Texte',
           ),
         );
-        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        if (mounted)
+        if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
@@ -9963,9 +10113,9 @@ class _CaloriesTabState extends State<CaloriesTab>
               backgroundColor: Colors.green,
             ),
           );
+        }
       } else {
-        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        if (mounted)
+        if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text(
@@ -9974,16 +10124,19 @@ class _CaloriesTabState extends State<CaloriesTab>
               backgroundColor: Colors.red,
             ),
           );
+        }
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text("Erreur lors de l'estimation par IA: $e"),
             backgroundColor: Colors.red,
           ),
         );
+      }
+    } finally {
+      if (mounted) setState(() => _isFoodAiLoading = false);
     }
   }
 
@@ -10371,9 +10524,17 @@ class _CaloriesTabState extends State<CaloriesTab>
             ),
           ),
           const SizedBox(height: 4),
+          if (_isFoodAiLoading)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16.0),
+              child: SkeletonLoadingCard(
+                title: "L'IA analyse votre plat...",
+                lineCount: 2,
+              ),
+            ),
           Expanded(
             child:
-                _filteredFoodLog.isEmpty
+                _filteredFoodLog.isEmpty && !_isFoodAiLoading
                     ? ModernEmptyState(
                       icon: Icons.restaurant_rounded,
                       title: 'Aucun aliment enregistré',
@@ -11248,6 +11409,10 @@ class _FastingTabState extends State<FastingTab>
           _fastStartTime = DateTime.fromMillisecondsSinceEpoch(startTimeMillis);
           _targetDurationForActiveFast = Duration(seconds: targetSeconds);
           _startTimer();
+          SL.notificationService.showOngoingFastingNotification(
+            startTime: _fastStartTime!,
+            targetDuration: _targetDurationForActiveFast,
+          );
         } else {
           _stopFast(saveSession: false, wasCancelled: true);
         }
@@ -11313,6 +11478,12 @@ class _FastingTabState extends State<FastingTab>
       channelId: NotificationService.channelFastingId,
     );
 
+    // ⏱️ Notification silencieuse persistante (compte à rebours en temps réel)
+    SL.notificationService.showOngoingFastingNotification(
+      startTime: startTime,
+      targetDuration: targetDuration,
+    );
+
     if (mounted)
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -11329,6 +11500,7 @@ class _FastingTabState extends State<FastingTab>
 
     // 🔔 Annule la notification programmée si l'utilisateur arrête manuellement
     SL.notificationService.cancelNotification(999);
+    SL.notificationService.cancelOngoingFastingNotification();
 
     if (saveSession && _isFastingActive && _fastStartTime != null) {
       final session = FastingSession(
@@ -13677,6 +13849,7 @@ class _GoalsTabState extends State<GoalsTab> {
   final _formKey = GlobalKey<FormState>();
   late DailyGoal _editableGoals;
   double _currentWeight = 0.0;
+  bool _isGoalAiLoading = false;
 
   final TextEditingController _currentWeightController =
       TextEditingController();
@@ -13715,25 +13888,7 @@ class _GoalsTabState extends State<GoalsTab> {
       }
     }
 
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder:
-          (ctx) => const AlertDialog(
-            title: Text('Analyse IA en cours...'),
-            content: Row(
-              children: [
-                CircularProgressIndicator(),
-                SizedBox(width: 20),
-                Expanded(
-                  child: Text(
-                    "L'IA analyse vos données pour déduire le meilleur objectif.",
-                  ),
-                ),
-              ],
-            ),
-          ),
-    );
+    setState(() => _isGoalAiLoading = true);
 
     final String prompt = '''
     Tu es un expert en nutrition et sport. Un utilisateur veut fixer un objectif.
@@ -13759,8 +13914,6 @@ class _GoalsTabState extends State<GoalsTab> {
         prompt: prompt,
         temperature: 0.5,
       );
-
-      if (mounted) Navigator.pop(context);
 
       if (result != null) {
         setState(() {
@@ -13796,11 +13949,12 @@ class _GoalsTabState extends State<GoalsTab> {
           );
       }
     } catch (e) {
-      if (mounted) Navigator.pop(context);
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text("Erreur: $e"), backgroundColor: Colors.red),
         );
+    } finally {
+      if (mounted) setState(() => _isGoalAiLoading = false);
     }
   }
 
@@ -13816,6 +13970,11 @@ class _GoalsTabState extends State<GoalsTab> {
               title: 'Définissez vos objectifs',
               icon: Icons.flag_rounded,
             ),
+            if (_isGoalAiLoading)
+              const SkeletonLoadingCard(
+                title: "L'IA calcule vos objectifs et macros...",
+                lineCount: 3,
+              ),
             const SizedBox(height: 12),
             _buildGoalCard(
               context: context,
@@ -15379,7 +15538,8 @@ class ScannerPage extends StatefulWidget {
 class _ScannerPageState extends State<ScannerPage> {
   final MobileScannerController controller = MobileScannerController();
   final List<String> _scannedCodes = [];
-  bool _isProcessingCode = false; // ✅ AJOUTER CET ÉTAT
+  bool _isProcessingCode = false;
+  bool _isMultiScanMode = false;
 
   @override
   void dispose() {
@@ -15393,12 +15553,31 @@ class _ScannerPageState extends State<ScannerPage> {
       appBar: AppBar(
         title: const Text('Scanner le code-barres'),
         actions: [
-          if (_scannedCodes.isNotEmpty)
+          TextButton.icon(
+            onPressed: () {
+              setState(() {
+                _isMultiScanMode = !_isMultiScanMode;
+              });
+            },
+            icon: Icon(
+              _isMultiScanMode ? Icons.qr_code_scanner : Icons.shopping_cart,
+              color: Colors.white,
+              size: 18,
+            ),
+            label: Text(
+              _isMultiScanMode ? 'Scan unique' : 'Scan multiple / Courses',
+              style: const TextStyle(color: Colors.white, fontSize: 12),
+            ),
+          ),
+          if (_isMultiScanMode && _scannedCodes.isNotEmpty)
             TextButton(
               onPressed: () => Navigator.pop(context, _scannedCodes),
-              child: const Text(
-                'Terminer',
-                style: TextStyle(color: Colors.white),
+              child: Text(
+                'Terminer (${_scannedCodes.length})',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
         ],
@@ -15409,15 +15588,24 @@ class _ScannerPageState extends State<ScannerPage> {
             child: MobileScanner(
               controller: controller,
               onDetect: (capture) async {
-                // ✅ CORRECTION : Anti-rebond pour éviter les freeze et vibrations en boucle
+                // ✅ Anti-rebond pour éviter les freeze et vibrations en boucle
                 if (_isProcessingCode) return;
 
                 final List<Barcode> barcodes = capture.barcodes;
                 if (barcodes.isEmpty) return;
                 final String? barcodeValue = barcodes.first.rawValue;
-                if (barcodeValue == null ||
-                    _scannedCodes.contains(barcodeValue))
+                if (barcodeValue == null) return;
+
+                if (!_isMultiScanMode) {
+                  _isProcessingCode = true;
+                  HapticFeedback.mediumImpact();
+                  if (mounted) {
+                    Navigator.pop(context, [barcodeValue]);
+                  }
                   return;
+                }
+
+                if (_scannedCodes.contains(barcodeValue)) return;
 
                 _isProcessingCode = true;
                 HapticFeedback.mediumImpact();
@@ -15441,7 +15629,18 @@ class _ScannerPageState extends State<ScannerPage> {
               },
             ),
           ),
-          if (_scannedCodes.isNotEmpty)
+          if (!_isMultiScanMode)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              color: Colors.black87,
+              child: const Text(
+                'Mode Scan unique : la fiche produit s\'ouvrira automatiquement.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white70, fontSize: 12.5),
+              ),
+            ),
+          if (_isMultiScanMode && _scannedCodes.isNotEmpty)
             Padding(
               padding: const EdgeInsets.all(12.0),
               child: Column(

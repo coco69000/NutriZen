@@ -450,3 +450,136 @@ class NutriScoreBadge extends StatelessWidget {
     );
   }
 }
+
+/// Carte animée avec effet de brillance (shimmer/skeleton) pour le chargement IA non-bloquant.
+class SkeletonLoadingCard extends StatefulWidget {
+  final String title;
+  final int lineCount;
+  final EdgeInsetsGeometry margin;
+
+  const SkeletonLoadingCard({
+    super.key,
+    this.title = "L'IA réfléchit en arrière-plan...",
+    this.lineCount = 3,
+    this.margin = const EdgeInsets.symmetric(vertical: 8.0),
+  });
+
+  @override
+  State<SkeletonLoadingCard> createState() => _SkeletonLoadingCardState();
+}
+
+class _SkeletonLoadingCardState extends State<SkeletonLoadingCard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final baseColor = isDark ? Colors.grey.shade800 : Colors.grey.shade200;
+    final highlightColor = isDark ? Colors.grey.shade700 : Colors.grey.shade50;
+
+    return Container(
+      margin: widget.margin,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: theme.colorScheme.primary.withValues(alpha: 0.25),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          final shimmerPos = _controller.value * 2 - 0.5;
+          Shader createShimmer(Rect bounds) {
+            return LinearGradient(
+              begin: Alignment(-1.0 + shimmerPos, -0.2),
+              end: Alignment(0.2 + shimmerPos, 0.2),
+              colors: [baseColor, highlightColor, baseColor],
+              stops: const [0.1, 0.5, 0.9],
+            ).createShader(bounds);
+          }
+
+          Widget shimmerBox({
+            double? width,
+            required double height,
+            double radius = 8,
+          }) {
+            return ShaderMask(
+              shaderCallback: createShimmer,
+              blendMode: BlendMode.srcATop,
+              child: Container(
+                width: width,
+                height: height,
+                decoration: BoxDecoration(
+                  color: baseColor,
+                  borderRadius: BorderRadius.circular(radius),
+                ),
+              ),
+            );
+          }
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.auto_awesome_rounded,
+                    size: 18,
+                    color: theme.colorScheme.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      widget.title,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              shimmerBox(width: 180, height: 16, radius: 8),
+              const SizedBox(height: 10),
+              for (int i = 0; i < widget.lineCount; i++) ...[
+                shimmerBox(
+                  width: i == widget.lineCount - 1 ? 210 : double.infinity,
+                  height: 12,
+                  radius: 6,
+                ),
+                if (i < widget.lineCount - 1) const SizedBox(height: 8),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
