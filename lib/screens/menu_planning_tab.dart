@@ -13,6 +13,7 @@ import '../services/service_locator.dart';
 
 class MenuPlanningTab extends StatefulWidget {
   final List<MealPlanEntry> mealPlans;
+  final List<FoodEntry> allFoodEntries;
   final Function(MealPlanEntry) addMealPlanEntry;
   final Function(String) deleteMealPlanEntry;
   final Function(FoodEntry) addFoodEntryToTracker;
@@ -24,6 +25,7 @@ class MenuPlanningTab extends StatefulWidget {
   const MenuPlanningTab({
     super.key,
     required this.mealPlans,
+    this.allFoodEntries = const [],
     required this.addMealPlanEntry,
     required this.deleteMealPlanEntry,
     required this.addFoodEntryToTracker,
@@ -137,7 +139,9 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                                       child: Text(
                                         DateFormat(
                                           'EEEE d MMMM',
-                                          Localizations.maybeLocaleOf(context)?.toString(),
+                                          Localizations.maybeLocaleOf(
+                                            context,
+                                          )?.toString(),
                                         ).format(date).toUpperCase(),
                                         style: TextStyle(
                                           fontWeight: FontWeight.bold,
@@ -218,54 +222,59 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
         {'api': 'Dessert', 'label': 'Dessert'},
       ];
 
-      final results = await Future.wait(categories.asMap().entries.map((entry) async {
-        final idx = entry.key;
-        final category = entry.value['api']!;
-        final label = entry.value['label']!;
-        try {
-          final Uri url = Uri.https(
-            'www.themealdb.com',
-            '/api/json/v1/1/filter.php',
-            {'c': category},
-          );
+      final results = await Future.wait(
+        categories.asMap().entries.map((entry) async {
+          final idx = entry.key;
+          final category = entry.value['api']!;
+          final label = entry.value['label']!;
+          try {
+            final Uri url = Uri.https(
+              'www.themealdb.com',
+              '/api/json/v1/1/filter.php',
+              {'c': category},
+            );
 
-          final response = await http
-              .get(url)
-              .timeout(const Duration(seconds: 8));
+            final response = await http
+                .get(url)
+                .timeout(const Duration(seconds: 8));
 
-          if (response.statusCode != 200) return null;
+            if (response.statusCode != 200) return null;
 
-          final data = json.decode(response.body);
-          final List<dynamic>? meals = data['meals'] as List<dynamic>?;
-          if (meals == null || meals.isEmpty) return null;
+            final data = json.decode(response.body);
+            final List<dynamic>? meals = data['meals'] as List<dynamic>?;
+            if (meals == null || meals.isEmpty) return null;
 
-          final randomMeal = meals[Random(daySeed + idx).nextInt(meals.length)];
-          final String mealId = randomMeal['idMeal'].toString();
+            final randomMeal =
+                meals[Random(daySeed + idx).nextInt(meals.length)];
+            final String mealId = randomMeal['idMeal'].toString();
 
-          final Uri detailUrl = Uri.https(
-            'www.themealdb.com',
-            '/api/json/v1/1/lookup.php',
-            {'i': mealId},
-          );
+            final Uri detailUrl = Uri.https(
+              'www.themealdb.com',
+              '/api/json/v1/1/lookup.php',
+              {'i': mealId},
+            );
 
-          final detailResp = await http
-              .get(detailUrl)
-              .timeout(const Duration(seconds: 8));
+            final detailResp = await http
+                .get(detailUrl)
+                .timeout(const Duration(seconds: 8));
 
-          if (detailResp.statusCode == 200) {
-            final detailData = json.decode(detailResp.body);
-            if (detailData['meals'] != null &&
-                (detailData['meals'] as List).isNotEmpty) {
-              final mealMap = Map<String, dynamic>.from(detailData['meals'][0]);
-              mealMap['_categoryLabel'] = label;
-              return mealMap;
+            if (detailResp.statusCode == 200) {
+              final detailData = json.decode(detailResp.body);
+              if (detailData['meals'] != null &&
+                  (detailData['meals'] as List).isNotEmpty) {
+                final mealMap = Map<String, dynamic>.from(
+                  detailData['meals'][0],
+                );
+                mealMap['_categoryLabel'] = label;
+                return mealMap;
+              }
             }
+          } catch (e) {
+            debugPrint("[TheMealDB] Erreur catégorie $category: $e");
           }
-        } catch (e) {
-          debugPrint("[TheMealDB] Erreur catégorie $category: $e");
-        }
-        return null;
-      }));
+          return null;
+        }),
+      );
 
       final List<dynamic> validSuggestions =
           results.where((item) => item != null).toList();
@@ -352,12 +361,19 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                       final ing = mealApiData['strIngredient$j'];
                       final mes = mealApiData['strMeasure$j'];
                       if (ing != null && ing.toString().trim().isNotEmpty) {
-                        ingredients.add("${(mes ?? '').toString().trim()} ${ing.toString().trim()}".trim());
+                        ingredients.add(
+                          "${(mes ?? '').toString().trim()} ${ing.toString().trim()}"
+                              .trim(),
+                        );
                       }
                     }
                     widget.addMealPlanEntry(
                       MealPlanEntry(
-                        date: DateTime(selectedDate.year, selectedDate.month, selectedDate.day),
+                        date: DateTime(
+                          selectedDate.year,
+                          selectedDate.month,
+                          selectedDate.day,
+                        ),
                         mealType: selectedType,
                         mealName: mealApiData['strMeal'] ?? 'Repas',
                         description: desc,
@@ -374,7 +390,9 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                     Navigator.pop(ctx);
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text("${mealApiData['strMeal'] ?? 'Repas'} ajouté (macros estimées par défaut) !"),
+                        content: Text(
+                          "${mealApiData['strMeal'] ?? 'Repas'} ajouté (macros estimées par défaut) !",
+                        ),
                         backgroundColor: Colors.green,
                       ),
                     );
@@ -402,58 +420,69 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
               children: [
                 CircularProgressIndicator(),
                 SizedBox(width: 20),
-                Expanded(
-                  child: Text(
-                    "Récupération des recettes...",
-                  ),
-                ),
+                Expanded(child: Text("Récupération des recettes...")),
               ],
             ),
           ),
     );
 
     try {
-      final prefsLower = widget.userProfile.dietaryPreferences.map((e) => e.toLowerCase()).join(' ');
-      final bool isVegan = prefsLower.contains('vegan') || prefsLower.contains('végétalien');
-      final bool isVegetarian = isVegan || prefsLower.contains('végétar') || prefsLower.contains('vegetarian');
-      final List<String> categories = isVegan
-          ? ['Vegan', 'Vegetarian', 'Dessert']
-          : isVegetarian
+      final prefsLower = widget.userProfile.dietaryPreferences
+          .map((e) => e.toLowerCase())
+          .join(' ');
+      final bool isVegan =
+          prefsLower.contains('vegan') || prefsLower.contains('végétalien');
+      final bool isVegetarian =
+          isVegan ||
+          prefsLower.contains('végétar') ||
+          prefsLower.contains('vegetarian');
+      final List<String> categories =
+          isVegan
+              ? ['Vegan', 'Vegetarian', 'Dessert']
+              : isVegetarian
               ? ['Vegetarian', 'Pasta', 'Dessert']
               : ['Starter', 'Chicken', 'Dessert'];
 
-      final fetchedMeals = await Future.wait(categories.map((category) async {
-        try {
-          final Uri filterUrl = Uri.https(
-            'www.themealdb.com',
-            '/api/json/v1/1/filter.php',
-            {'c': category},
-          );
-          final r1 = await http.get(filterUrl).timeout(const Duration(seconds: 10));
-          if (r1.statusCode != 200) return null;
-          final d1 = json.decode(r1.body);
-          if (d1['meals'] == null || (d1['meals'] as List).isEmpty) return null;
-          final mList = d1['meals'] as List;
-          final randomMeal = mList[Random().nextInt(mList.length)];
-          final Uri lookupUrl = Uri.https(
-            'www.themealdb.com',
-            '/api/json/v1/1/lookup.php',
-            {'i': randomMeal['idMeal']},
-          );
-          final r2 = await http.get(lookupUrl).timeout(const Duration(seconds: 10));
-          if (r2.statusCode == 200) {
-            final d2 = json.decode(r2.body);
-            if (d2['meals'] != null && (d2['meals'] as List).isNotEmpty) {
-              return d2['meals'][0] as Map<String, dynamic>;
+      final fetchedMeals = await Future.wait(
+        categories.map((category) async {
+          try {
+            final Uri filterUrl = Uri.https(
+              'www.themealdb.com',
+              '/api/json/v1/1/filter.php',
+              {'c': category},
+            );
+            final r1 = await http
+                .get(filterUrl)
+                .timeout(const Duration(seconds: 10));
+            if (r1.statusCode != 200) return null;
+            final d1 = json.decode(r1.body);
+            if (d1['meals'] == null || (d1['meals'] as List).isEmpty)
+              return null;
+            final mList = d1['meals'] as List;
+            final randomMeal = mList[Random().nextInt(mList.length)];
+            final Uri lookupUrl = Uri.https(
+              'www.themealdb.com',
+              '/api/json/v1/1/lookup.php',
+              {'i': randomMeal['idMeal']},
+            );
+            final r2 = await http
+                .get(lookupUrl)
+                .timeout(const Duration(seconds: 10));
+            if (r2.statusCode == 200) {
+              final d2 = json.decode(r2.body);
+              if (d2['meals'] != null && (d2['meals'] as List).isNotEmpty) {
+                return d2['meals'][0] as Map<String, dynamic>;
+              }
             }
+          } catch (e) {
+            debugPrint("[TheMealDB] Erreur $category: $e");
           }
-        } catch (e) {
-          debugPrint("[TheMealDB] Erreur $category: $e");
-        }
-        return null;
-      }));
+          return null;
+        }),
+      );
 
-      final List<Map<String, dynamic>> rawMeals = fetchedMeals.whereType<Map<String, dynamic>>().toList();
+      final List<Map<String, dynamic>> rawMeals =
+          fetchedMeals.whereType<Map<String, dynamic>>().toList();
 
       for (int i = 0; i < rawMeals.length; i++) {
         final meal = rawMeals[i];
@@ -468,8 +497,15 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
           if (ingredient != null && ingredient.trim().isNotEmpty) {
             final cleanMeasure = (measure ?? '').trim();
             final cleanIngredient = ingredient.trim();
-            ingredientsList.add(cleanMeasure.isEmpty ? cleanIngredient : '$cleanMeasure $cleanIngredient');
-            ingredientsToFetch.add({'name': cleanIngredient, 'measure': cleanMeasure});
+            ingredientsList.add(
+              cleanMeasure.isEmpty
+                  ? cleanIngredient
+                  : '$cleanMeasure $cleanIngredient',
+            );
+            ingredientsToFetch.add({
+              'name': cleanIngredient,
+              'measure': cleanMeasure,
+            });
           }
         }
 
@@ -480,7 +516,9 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
 
         if (SL.usdaNlp.hasValidApiKey && ingredientsToFetch.isNotEmpty) {
           final macroResults = await Future.wait(
-            ingredientsToFetch.map((e) => SL.usdaNlp.getMacrosFromUSDA(e['name']!, e['measure']!)),
+            ingredientsToFetch.map(
+              (e) => SL.usdaNlp.getMacrosFromUSDA(e['name']!, e['measure']!),
+            ),
           );
           for (final macros in macroResults) {
             if (macros != null) {
@@ -546,6 +584,22 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
     }
   }
 
+  MealType _parseMealType(dynamic val) {
+    if (val == null) return MealType.lunch;
+    final str = val.toString().trim().toLowerCase();
+    if (str.contains('break') || str.contains('petit'))
+      return MealType.breakfast;
+    if (str.contains('lunch') || str.contains('déj') || str.contains('dej'))
+      return MealType.lunch;
+    if (str.contains('din') || str.contains('souper')) return MealType.dinner;
+    if (str.contains('snack') ||
+        str.contains('collat') ||
+        str.contains('goût') ||
+        str.contains('gout'))
+      return MealType.snack;
+    return MealType.lunch;
+  }
+
   Future<void> _generateMenuWithIA({bool isWeekly = false}) async {
     if (_isProcessing) return;
 
@@ -558,20 +612,13 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
     bool isDialogVisible = false;
 
     try {
-      // 1. CALCUL DU RESTE MACRONUTRITIONNEL DE LA JOURNÉE
-      final dailyEntries =
-          widget.mealPlans
-              .where((m) => isSameDay(m.date, _selectedDay ?? DateTime.now()))
-              .toList();
+      // 1. CALCUL DU RESTE MACRONUTRITIONNEL DE LA JOURNÉE (à partir du journal réel)
+      final realFoodToday = widget.allFoodEntries.where(
+        (f) => isSameDay(f.timestamp, _selectedDay ?? DateTime.now()),
+      );
 
-      double consumedCarbs = dailyEntries.fold(
-        0.0,
-        (s, e) => s + e.estimatedCarbs,
-      );
-      double consumedPro = dailyEntries.fold(
-        0.0,
-        (s, e) => s + e.estimatedProteins,
-      );
+      double consumedCarbs = realFoodToday.fold(0.0, (s, f) => s + f.carbs);
+      double consumedPro = realFoodToday.fold(0.0, (s, f) => s + f.proteins);
 
       String contextualConstraint = "";
       if (consumedCarbs > (widget.currentGoals.targetCarbs * 0.75)) {
@@ -580,6 +627,15 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
       } else if (consumedPro < (widget.currentGoals.targetProteins * 0.4)) {
         contextualConstraint =
             "L'utilisateur manque de protéines aujourd'hui. Privilégie une source de protéine dense (poulet, poisson, tofu, œufs).";
+      }
+
+      final suggestedHabit = await SL.habitService.suggestMealBasedOnHabit(
+        DateTime.now().hour,
+      );
+      if (suggestedHabit != null && suggestedHabit.isNotEmpty) {
+        contextualConstraint =
+            "$contextualConstraint Habitude alimentaire détectée à cette heure : l'utilisateur apprécie souvent '$suggestedHabit'."
+                .trim();
       }
 
       showDialog(
@@ -602,16 +658,19 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
       );
       isDialogVisible = true;
 
-      final String dietaryInfo = widget.userProfile.dietaryPreferences.isNotEmpty
-          ? widget.userProfile.dietaryPreferences.join(', ')
-          : 'Aucune restriction';
-      final String healthInfo = widget.userProfile.healthConditions.isNotEmpty
-          ? widget.userProfile.healthConditions.join(', ')
-          : 'Aucune';
+      final String dietaryInfo =
+          widget.userProfile.dietaryPreferences.isNotEmpty
+              ? widget.userProfile.dietaryPreferences.join(', ')
+              : 'Aucune restriction';
+      final String healthInfo =
+          widget.userProfile.healthConditions.isNotEmpty
+              ? widget.userProfile.healthConditions.join(', ')
+              : 'Aucune';
       final String userPrefs = _promptController.text.trim();
-      final String mealTypesStr = _selectedMealTypes.isNotEmpty
-          ? _selectedMealTypes.join(', ')
-          : 'Petit-déjeuner, Déjeuner, Collation, Dîner';
+      final String mealTypesStr =
+          _selectedMealTypes.isNotEmpty
+              ? _selectedMealTypes.join(', ')
+              : 'Petit-déjeuner, Déjeuner, Collation, Dîner';
 
       final String prompt = '''
       Génère un plan de repas pour ${isWeekly ? "7 JOURS (du Lundi au Dimanche)" : "1 JOUR"}.
@@ -624,6 +683,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
       CONTRAINTE CONTEXTUELLE DE LA JOURNÉE : $contextualConstraint
       INSTRUCTIONS VITALES:
       - Remplis le champ "recipe_instructions" avec des instructions détaillées, claires et étape par étape pour que l'utilisateur puisse cuisiner la recette.
+      - Tu DOIS calculer toi-même et fournir obligatoirement estimatedCalories, estimatedProteins, estimatedCarbs et estimatedFats sous forme de nombres entiers/décimaux pour chaque plat.
       - Respecte impérativement les régimes, allergies et consignes utilisateur ci-dessus.
       - Le JSON doit valider avec certitude absolue la structure suivante. Mets toujours la clé "meals".
       
@@ -676,10 +736,17 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
           List<dynamic> rawIngs = m['ingredients'] ?? [];
           List<String> combinedIngredients = [];
 
-          final parsedCalories = (m['estimatedCalories'] ?? m['calories'] as num?)?.toDouble();
-          final parsedProteins = (m['estimatedProteins'] ?? m['proteins'] as num?)?.toDouble();
-          final parsedCarbs = (m['estimatedCarbs'] ?? m['carbs'] as num?)?.toDouble();
-          final parsedFats = (m['estimatedFats'] ?? m['fats'] as num?)?.toDouble();
+          final rawCal = m['estimatedCalories'] ?? m['calories'];
+          final rawPro = m['estimatedProteins'] ?? m['proteins'];
+          final rawCarb = m['estimatedCarbs'] ?? m['carbs'];
+          final rawFat = m['estimatedFats'] ?? m['fats'];
+
+          final parsedCalories =
+              rawCal != null ? safeParseDouble(rawCal) : null;
+          final parsedProteins =
+              rawPro != null ? safeParseDouble(rawPro) : null;
+          final parsedCarbs = rawCarb != null ? safeParseDouble(rawCarb) : null;
+          final parsedFats = rawFat != null ? safeParseDouble(rawFat) : null;
 
           double totalCal = parsedCalories ?? 0;
           double totalPro = parsedProteins ?? 0;
@@ -710,7 +777,9 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
           // Si l'IA n'a pas fourni les macros globales, calcul USDA en parallèle pour éviter les blocages
           if (parsedCalories == null && ingredientsToFetch.isNotEmpty) {
             final results = await Future.wait(
-              ingredientsToFetch.map((e) => SL.usdaNlp.getMacrosFromUSDA(e['name']!, e['measure']!)),
+              ingredientsToFetch.map(
+                (e) => SL.usdaNlp.getMacrosFromUSDA(e['name']!, e['measure']!),
+              ),
             );
             for (var macros in results) {
               if (macros != null) {
@@ -727,10 +796,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
           widget.addMealPlanEntry(
             MealPlanEntry(
               date: mealDate,
-              mealType: MealType.values.firstWhere(
-                (e) => e.name == m['mealType'],
-                orElse: () => MealType.unknown,
-              ),
+              mealType: _parseMealType(m['mealType']),
               mealName: m['mealName'],
               description: m['description'],
               recipeInstructions: m['recipe_instructions'],
@@ -1237,8 +1303,16 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
           focusedDay: _focusedDay,
           selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
           onDaySelected: (selectedDay, focusedDay) {
-            final localSelected = DateTime(selectedDay.year, selectedDay.month, selectedDay.day);
-            final localFocused = DateTime(focusedDay.year, focusedDay.month, focusedDay.day);
+            final localSelected = DateTime(
+              selectedDay.year,
+              selectedDay.month,
+              selectedDay.day,
+            );
+            final localFocused = DateTime(
+              focusedDay.year,
+              focusedDay.month,
+              focusedDay.day,
+            );
             setState(() {
               _selectedDay = localSelected;
               _focusedDay = localFocused;
@@ -1344,7 +1418,9 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                           onPressed: () {
                             widget.addFoodEntryToTracker(meal.toFoodEntry());
                             ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text("${meal.mealName} ajouté !")),
+                              SnackBar(
+                                content: Text("${meal.mealName} ajouté !"),
+                              ),
                             );
                           },
                         ),

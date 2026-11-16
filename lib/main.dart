@@ -516,7 +516,14 @@ class FirestoreService {
     String dateFieldName = 'timestamp',
   }) async {
     try {
-      final startOfMonth = DateTime(focusMonth.year, focusMonth.month, 1);
+      final startOfMonth =
+          collectionName == 'activities'
+              ? DateTime(
+                focusMonth.year,
+                focusMonth.month,
+                1,
+              ).subtract(const Duration(days: 7))
+              : DateTime(focusMonth.year, focusMonth.month, 1);
       final endOfMonth = DateTime(
         focusMonth.year,
         focusMonth.month + 1,
@@ -1969,6 +1976,18 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
     // NOUVEAU : Analyse "Juste-à-Temps" par l'IA locale
     await SL.expertSystem.analyzeMealForSpike(entry.carbs);
     await SL.habitService.recordMealTime(entry.name, DateTime.now());
+
+    // Détection automatique des surplus du vendredi pour alimenter la mémoire long-terme de l'IA
+    if (DateTime.now().weekday == DateTime.friday) {
+      final todayCalories = _allFoodEntries
+          .where((f) => isSameDay(f.timestamp, DateTime.now()))
+          .fold(0.0, (s, f) => s + f.calories);
+      if (_currentGoals.targetCalories > 0 &&
+          todayCalories > (_currentGoals.targetCalories + 300)) {
+        await SL.memoryService.recordFridayCaloricSurplus();
+      }
+    }
+
     await _checkBadges();
 
     if (mounted)
@@ -2206,7 +2225,12 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
         timestamp: DateTime.now(),
         isAiEstimated: false,
       );
-      await _addActivityEntry(stepActivity);
+      await _firestoreService.addDocument(
+        'activities',
+        stepActivity,
+        (e) => e.toFirestore(),
+      );
+      await _loadActivities();
     } catch (e) {
       debugPrint('Erreur de synchronisation Health/Google Fit: $e');
     }
@@ -2694,22 +2718,41 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
                   .toDouble()
               : 0;
 
+      final sevenDaysAgo = DateTime.now().subtract(const Duration(days: 7));
+      final recentEntries =
+          _allFoodEntries
+              .where(
+                (f) =>
+                    f.timestamp.isAfter(sevenDaysAgo) &&
+                    !isSameDay(f.timestamp, now),
+              )
+              .toList();
+
+      double nutritionAdherence = 70.0;
+      if (recentEntries.isNotEmpty && _currentGoals.targetCalories > 0) {
+        final Map<String, double> dailyCals = {};
+        for (final f in recentEntries) {
+          final key =
+              '${f.timestamp.year}-${f.timestamp.month}-${f.timestamp.day}';
+          dailyCals[key] = (dailyCals[key] ?? 0.0) + f.calories;
+        }
+        final avgDailyCal =
+            dailyCals.values.fold(0.0, (s, c) => s + c) / dailyCals.length;
+        nutritionAdherence =
+            (100 -
+                    ((avgDailyCal - _currentGoals.targetCalories).abs() /
+                        _currentGoals.targetCalories *
+                        100))
+                .clamp(0, 100)
+                .toDouble();
+      }
+
       final todayFood = _allFoodEntries.where(
         (f) =>
             f.timestamp.year == now.year &&
             f.timestamp.month == now.month &&
             f.timestamp.day == now.day,
       );
-      double todayCalories = todayFood.fold(0.0, (s, f) => s + f.calories);
-      double nutritionAdherence =
-          _currentGoals.targetCalories > 0
-              ? (100 -
-                      ((todayCalories - _currentGoals.targetCalories).abs() /
-                          _currentGoals.targetCalories *
-                          100))
-                  .clamp(0, 100)
-                  .toDouble()
-              : 50;
 
       final fallbackName =
           FirebaseAuth.instance.currentUser?.email?.split('@').first ??
@@ -2880,6 +2923,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
                     ? const Center(child: CircularProgressIndicator())
                     : MenuPlanningTab(
                       mealPlans: _mealPlans,
+                      allFoodEntries: _allFoodEntries,
                       addMealPlanEntry: _addMealPlanEntry,
                       deleteMealPlanEntry: _deleteMealPlanEntry,
                       addFoodEntryToTracker: _addFoodEntry,
@@ -3040,6 +3084,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
                   ? const Center(child: CircularProgressIndicator())
                   : MenuPlanningTab(
                     mealPlans: _mealPlans,
+                    allFoodEntries: _allFoodEntries,
                     addMealPlanEntry: _addMealPlanEntry,
                     deleteMealPlanEntry: _deleteMealPlanEntry,
                     addFoodEntryToTracker: _addFoodEntry,
@@ -3827,12 +3872,54 @@ class _DashboardTabState extends State<DashboardTab>
     super.initState();
     _selectedDay = _focusedDay;
     _loadDailyChallengeState();
+    _loadGlobalAiAnalysis();
 
     // 🚀 BRANCHEMENT SYSTÈME EXPERT (Prévention comportementale)
     SL.expertSystem.predictiveCravingSupport();
     SL.expertSystem.evaluateBehavioralRisk(
       sleepHours: widget.userProfile?.sleepHours ?? 7,
     );
+  }
+
+  Future<void> _loadGlobalAiAnalysis() async {
+    final prefs = await SharedPreferences.getInstance();
+    final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    final savedDate = prefs.getString('global_ai_date');
+    if (savedDate == today) {
+      final raw = prefs.getString('global_ai_result');
+      if (raw != null && mounted) {
+        setState(() {
+          _globalAiAnalysisResult = json.decode(raw);
+        });
+      }
+    }
+  }
+
+  Future<void> _saveGlobalAiAnalysis(Map<String, dynamic> result) async {
+    final prefs = await SharedPreferences.getInstance();
+    final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    await prefs.setString('global_ai_date', today);
+    await prefs.setString('global_ai_result', json.encode(result));
+  }
+
+  Future<Map<String, dynamic>?> _getActiveFastingData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final isActive = prefs.getBool('isFastingActive') ?? false;
+    if (!isActive) return null;
+
+    final startMs = prefs.getInt('fastStartTime');
+    final targetSec = prefs.getInt('targetDurationForActiveFast');
+    if (startMs == null || targetSec == null) return null;
+
+    final startTime = DateTime.fromMillisecondsSinceEpoch(startMs);
+    final targetDuration = Duration(seconds: targetSec);
+    final endTime = startTime.add(targetDuration);
+
+    return {
+      'startTime': startTime,
+      'endTime': endTime,
+      'targetDuration': targetDuration,
+    };
   }
 
   Future<void> _loadDailyChallengeState() async {
@@ -3885,8 +3972,12 @@ class _DashboardTabState extends State<DashboardTab>
 
     if (widget.userProfile != null &&
         widget.userProfile!.goalHistory.isNotEmpty) {
-      final currentGoal = widget.userProfile!.goalHistory.lastWhereOrNull(
-        (g) => g.status == GoalStatus.inProgress,
+      GoalHistoryEntry? currentGoal = widget.userProfile!.goalHistory
+          .lastWhereOrNull((g) => g.status == GoalStatus.inProgress);
+
+      // Fallback sur le dernier objectif atteint pour fêter la victoire
+      currentGoal ??= widget.userProfile!.goalHistory.lastWhereOrNull(
+        (g) => g.status == GoalStatus.achieved,
       );
 
       if (currentGoal != null) {
@@ -4116,13 +4207,22 @@ class _DashboardTabState extends State<DashboardTab>
             .where((a) => isSameDay(a.timestamp, _selectedDay!))
             .length;
 
-    if (numDailyFoods == 0 && numDailyActivities == 0) return 0;
+    final dailyWater = _getDailyWaterConsumption(_selectedDay!);
+    final hasFasting = widget.allFastingSessions.any(
+      (s) => isSameDay(s.endTime, _selectedDay!),
+    );
+
+    if (numDailyFoods == 0 &&
+        numDailyActivities == 0 &&
+        dailyWater == 0 &&
+        !hasFasting) {
+      return 0;
+    }
 
     int score = 0;
     score += (numDailyFoods * 5).clamp(0, 30);
     score += (numDailyActivities * 7).clamp(0, 25);
 
-    final dailyWater = _getDailyWaterConsumption(_selectedDay!);
     if (dailyWater >= widget.currentGoals.targetWater) {
       score += 15;
     } else {
@@ -4254,15 +4354,10 @@ class _DashboardTabState extends State<DashboardTab>
         _selectedDay ?? DateTime.now(),
       );
 
-      final FastingSession? activeFastingSession = widget.allFastingSessions
-          .firstWhereOrNull(
-            (session) =>
-                session.startTime.isBefore(DateTime.now()) &&
-                session.endTime.isAfter(DateTime.now()),
-          );
+      final activeFast = await _getActiveFastingData();
       final String fastingStateStr =
-          activeFastingSession != null
-              ? "En cours jusqu'à ${DateFormat('HH:mm').format(activeFastingSession.endTime)}"
+          activeFast != null
+              ? "En cours jusqu'à ${DateFormat('HH:mm').format(activeFast['endTime'] as DateTime)}"
               : "Aucun jeûne en cours";
 
       final String prompt = '''
@@ -4300,6 +4395,7 @@ class _DashboardTabState extends State<DashboardTab>
         setState(() {
           _globalAiAnalysisResult = result;
         });
+        await _saveGlobalAiAnalysis(result);
       } else {
         throw Exception('Réponse IA vide');
       }
@@ -4870,40 +4966,22 @@ class _DashboardTabState extends State<DashboardTab>
   }
 
   void _proposeNewGoalWithAI(BuildContext context) {
-    showDialog(
-      context: context,
-      builder:
-          (ctx) => AlertDialog(
-            title: const Text('Nouvel Objectif IA'),
-            content: const Text(
-              'Félicitations pour avoir atteint votre objectif ! L\'application peut faire appel à l\'IA pour vous suggérer un nouveau défi adapté à votre métabolisme actuel.\n\nVoulez-vous aller dans l\'onglet "Mes Objectifs" pour cela ?',
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder:
+            (context) => GoalsTab(
+              currentGoals: widget.currentGoals,
+              updateGoals: (newGoals) async {
+                await FirestoreService(
+                  userId: FirebaseAuth.instance.currentUser?.uid,
+                ).updateDailyGoals(newGoals);
+              },
+              allWeightEntries: widget.allWeightEntries,
+              isPremiumUser: widget.isPremiumUser,
+              usageTrackerService: widget.usageTrackerService,
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Plus tard'),
-              ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.amber,
-                  foregroundColor: Colors.white,
-                ),
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Allez dans l\'icône Profil en haut à droite pour mettre à jour votre objectif.',
-                        ),
-                      ),
-                    );
-                  }
-                },
-                child: const Text('C\'est parti'),
-              ),
-            ],
-          ),
+      ),
     );
   }
 
@@ -6441,73 +6519,59 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                               ],
                             ),
                           if (_generatedWorkout.isNotEmpty)
-                            ..._generatedWorkout.map((exerciseData) {
-                              final exerciseId = exerciseData['exerciseId'];
-                              final title =
-                                  exerciseData['title'] ?? 'Exercice inconnu';
-                              final subtitle = exerciseData['subtitle'] ?? '';
-                              final activityType =
-                                  exerciseData['activityType'] ?? 'Musculation';
-                              final calories =
-                                  (exerciseData['estimated_calories'] ?? 0)
-                                      .toDouble();
-                              final duration =
-                                  exerciseData['duration_minutes'] ?? 0;
-
-                              ExerciseItem? exercise;
-                              if (exerciseId != null) {
-                                exercise = SL.exerciseLibrary.getExerciseById(
-                                  exerciseId,
-                                );
-                              }
+                            ..._generatedWorkout.map((dayData) {
+                              final dayName = dayData['day_name'] ?? 'Séance';
+                              final focus = dayData['focus'] ?? 'Général';
+                              final duration = safeParseInt(
+                                dayData['duration_minutes'],
+                                45,
+                              );
+                              final calories = safeParseDouble(
+                                dayData['estimated_calories'],
+                                300.0,
+                              );
+                              final List<dynamic> exercises =
+                                  dayData['exercises'] ?? [];
 
                               return Card(
-                                margin: const EdgeInsets.symmetric(vertical: 4),
-                                child: ListTile(
-                                  leading:
-                                      exercise != null &&
-                                              exercise.getImageUrl(0).isNotEmpty
-                                          ? SizedBox(
-                                            width: 50,
-                                            height: 50,
-                                            child: AnimatedExerciseImage(
-                                              imageUrl0: exercise.getImageUrl(
-                                                0,
-                                              ),
-                                              imageUrl1: exercise.getImageUrl(
-                                                1,
-                                              ),
-                                            ),
-                                          )
-                                          : Icon(
-                                            _getActivityIcon(
-                                              activityType as String,
-                                            ),
-                                            color: Colors.blue,
-                                          ),
+                                margin: const EdgeInsets.symmetric(vertical: 6),
+                                elevation: 3,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: ExpansionTile(
+                                  initiallyExpanded: true,
+                                  leading: const CircleAvatar(
+                                    backgroundColor: Colors.teal,
+                                    child: Icon(
+                                      Icons.fitness_center,
+                                      color: Colors.white,
+                                      size: 20,
+                                    ),
+                                  ),
                                   title: Text(
-                                    title,
+                                    "$dayName - $focus",
                                     style: const TextStyle(
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
                                   subtitle: Text(
-                                    '$subtitle\n${duration}min "¢ ${calories.toInt()} kcal',
+                                    "$duration min • ${calories.toInt()} kcal",
                                   ),
                                   trailing: IconButton(
                                     icon: const Icon(
-                                      Icons.check_circle_outline,
+                                      Icons.check_circle,
                                       color: Colors.green,
-                                      size: 30,
+                                      size: 28,
                                     ),
-                                    tooltip: "Valider et Ajouter",
+                                    tooltip: "Valider cette séance",
                                     onPressed: () {
                                       widget.addActivity(
                                         ActivityEntry(
-                                          description: title,
+                                          description: "$focus ($dayName)",
                                           caloriesBurned: calories,
                                           duration: Duration(minutes: duration),
-                                          activityType: activityType,
+                                          activityType: "Musculation",
                                           timestamp: _selectedDate,
                                           isAiEstimated: true,
                                         ),
@@ -6517,12 +6581,36 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                                       ).showSnackBar(
                                         SnackBar(
                                           content: Text(
-                                            'Activité "$title" ajoutée !',
+                                            'Séance "$focus ($dayName)" ajoutée !',
                                           ),
                                         ),
                                       );
                                     },
                                   ),
+                                  children:
+                                      exercises.map((ex) {
+                                        final exName = ex['name'] ?? 'Exercice';
+                                        final sets = ex['sets'] ?? 3;
+                                        final reps = ex['reps'] ?? 10;
+                                        final rest = ex['rest_seconds'] ?? 60;
+                                        return ListTile(
+                                          dense: true,
+                                          leading: const Icon(
+                                            Icons.play_arrow,
+                                            size: 18,
+                                            color: Colors.teal,
+                                          ),
+                                          title: Text(
+                                            exName.toString(),
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                          subtitle: Text(
+                                            "$sets séries × $reps reps (repos: ${rest}s)",
+                                          ),
+                                        );
+                                      }).toList(),
                                 ),
                               );
                             }),
@@ -6812,7 +6900,7 @@ class _EvolutionTabState extends State<EvolutionTab>
 
   // Fonction centrale pour rafraîchir les données de projection
   void _updateProjections() {
-    if (!mounted) return;
+    if (!mounted || _hasCustomAiProjections) return;
 
     final newProjectionData = _getWeightProjections();
     // CORRECTION: Gestion sûre de la liste de projections
@@ -6827,18 +6915,16 @@ class _EvolutionTabState extends State<EvolutionTab>
 
     List<FlSpot> newSpots = [];
     if (sortedEntries.isNotEmpty && projections.isNotEmpty) {
-      final lastHistoricalSpot = FlSpot(
-        (sortedEntries.length - 1).toDouble(),
-        sortedEntries.last.weight,
-      );
-      newSpots.add(lastHistoricalSpot);
+      final DateTime firstDate = sortedEntries.first.date;
+      final double lastX =
+          sortedEntries.last.date.difference(firstDate).inHours / 24.0;
+      newSpots.add(FlSpot(lastX, sortedEntries.last.weight));
       DateTime lastDate = sortedEntries.last.date;
-      double lastX = lastHistoricalSpot.x;
 
       for (var proj in projections) {
-        final daysDiff = (proj['date'] as DateTime).difference(lastDate).inDays;
-        final newX =
-            lastX + (daysDiff / 7.0); // 1 unité sur l'axe X = env. 1 semaine
+        final daysDiff =
+            (proj['date'] as DateTime).difference(lastDate).inHours / 24.0;
+        final newX = lastX + daysDiff;
         newSpots.add(FlSpot(newX, proj['weight'] as double));
       }
     }
@@ -6851,6 +6937,7 @@ class _EvolutionTabState extends State<EvolutionTab>
   }
 
   bool _isAiAnalyzing = false;
+  bool _hasCustomAiProjections = false;
   String? _aiAnalysisText;
   List<ProgressPhoto> _progressPhotos = [];
 
@@ -6998,20 +7085,20 @@ class _EvolutionTabState extends State<EvolutionTab>
 
           List<dynamic> projVals = result['projections'] ?? [];
           if (projVals.isNotEmpty && sortedEntries.isNotEmpty) {
+            final DateTime firstDate = sortedEntries.first.date;
+            final double lastHistoricalX =
+                sortedEntries.last.date.difference(firstDate).inHours / 24.0;
+
             List<FlSpot> newSpots = [];
-            final lastHistoricalSpot = FlSpot(
-              (sortedEntries.length - 1).toDouble(),
-              sortedEntries.last.weight,
-            );
-            newSpots.add(lastHistoricalSpot);
-            double lastX = lastHistoricalSpot.x;
-            DateTime lastDate = sortedEntries.last.date;
+            newSpots.add(FlSpot(lastHistoricalX, sortedEntries.last.weight));
 
             List<Map<String, dynamic>> aiProjectionData = [];
+            final DateTime lastDate = sortedEntries.last.date;
 
             for (int i = 0; i < projVals.length; i++) {
-              double val = safeParseDouble(projVals[i]);
-              double newX = lastX + (i + 1);
+              final double val = safeParseDouble(projVals[i]);
+              // Chaque point projeté avance de 7 jours réels par rapport au dernier point historique
+              final double newX = lastHistoricalX + ((i + 1) * 7.0);
               newSpots.add(FlSpot(newX, val));
               aiProjectionData.add({
                 'date': lastDate.add(Duration(days: (i + 1) * 7)),
@@ -7019,12 +7106,13 @@ class _EvolutionTabState extends State<EvolutionTab>
               });
             }
 
+            _hasCustomAiProjections = true;
             _projectedSpots = newSpots;
             _projectionData = {
               'message':
                   "Les projections ci-dessus ont été générées par l'intelligence artificielle NutriZen (Qwen).",
               'projections': aiProjectionData,
-              'time_message': "Projections IA activées",
+              'time_message': "Projections IA activées sur 8 semaines",
             };
           }
         });
@@ -8239,7 +8327,12 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               imageUrl: _imageUrl,
               nutriScore: _nutriScore,
               scannedDate: DateTime.now(),
-              rawData: product,
+              rawData: {
+                'nutriments': product['nutriments'],
+                'categories': product['categories'],
+                'categories_tags': product['categories_tags'],
+                'ecoscore_data': product['ecoscore_data'],
+              },
             ),
           );
 
@@ -8563,14 +8656,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     String category,
     String knownVegStatus,
   ) async {
-    if (rawIngredients.isEmpty) {
-      setState(() {
-        _aiSummary = "Analyse impossible (liste d'ingrédients manquante).";
-      });
-      return;
-    }
-
-    final String ingredientsList = rawIngredients.join(', ');
+    final String ingredientsList =
+        rawIngredients.isNotEmpty
+            ? rawIngredients.join(', ')
+            : "Non renseignée (Déduis la composition habituelle pour la catégorie '$category' et le produit '$productName')";
     final String prompt = '''
     En tant qu'expert mondial en nutrition, santé et analyse du cycle de vie (ACV) des aliments, analyse le produit "$productName" (catégorie: "$category", statut végétarien: "$knownVegStatus") avec les ingrédients: "$ingredientsList".
 
@@ -8709,23 +8798,17 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       scoreCount++;
     }
     if (_aiOverallHealthVerdict != null) {
-      double aiIngrScore = 0.0;
-      switch (_aiOverallHealthVerdict?.toLowerCase()) {
-        case 'excellent':
-          aiIngrScore = 9.5;
-          break;
-        case 'bon':
-          aiIngrScore = 7.5;
-          break;
-        case 'moyen':
-          aiIngrScore = 5.0;
-          break;
-        case 'médiocre':
-        case 'à éviter':
-          aiIngrScore = 1.0;
-          break;
-        default:
-          aiIngrScore = 5.0;
+      double aiIngrScore = 5.0;
+      final String verdictClean = (_aiOverallHealthVerdict ?? '').toLowerCase();
+      if (verdictClean.contains('excel')) {
+        aiIngrScore = 9.5;
+      } else if (verdictClean.contains('bon')) {
+        aiIngrScore = 7.5;
+      } else if (verdictClean.contains('moyen')) {
+        aiIngrScore = 5.0;
+      } else if (verdictClean.contains('diocre') ||
+          verdictClean.contains('viter')) {
+        aiIngrScore = 1.0;
       }
       baseScore += aiIngrScore;
       scoreCount++;
@@ -8751,6 +8834,14 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     if (_nutriments == null) return;
     String category = _specificCategoryTag?.replaceAll('en:', '') ?? 'unknown';
     _categoryHealthScore = calculateCategoryScore(_nutriments!, category);
+  }
+
+  MealType _deduceMealTypeFromTime(DateTime time) {
+    if (time.hour >= 5 && time.hour < 10) return MealType.breakfast;
+    if (time.hour >= 10 && time.hour < 14) return MealType.lunch;
+    if (time.hour >= 14 && time.hour < 18) return MealType.snack;
+    if (time.hour >= 18 && time.hour < 22) return MealType.dinner;
+    return MealType.snack;
   }
 
   double calculateOverallHealthScore(String? nutriScore) {
@@ -8888,7 +8979,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                         ),
                         fats: safeParseDouble(_nutriments!['fat_100g']),
                         timestamp: DateTime.now(),
-                        mealType: MealType.unknown,
+                        mealType: _deduceMealTypeFromTime(DateTime.now()),
                         source: 'Scan OFF',
                       ),
                     );
@@ -9488,7 +9579,12 @@ class _CaloriesTabState extends State<CaloriesTab>
   Future<void> _addFoodWithIntelligentInput(
     String input, {
     bool isPhoto = false,
+    MealType? overrideMealType,
+    bool forceAI = false,
   }) async {
+    final targetMealType =
+        overrideMealType ?? _deduceMealTypeFromTime(DateTime.now());
+
     // 1. Check AI limits for photo analysis
     if (isPhoto && !widget.isPremiumUser) {
       final photoAnalysisCount =
@@ -9510,7 +9606,7 @@ class _CaloriesTabState extends State<CaloriesTab>
     // 2. Recherche dans l'historique des scans des 14 derniers jours
     final fourteenDaysAgo = DateTime.now().subtract(const Duration(days: 14));
     ScannedProduct? historicalProduct;
-    if (!isPhoto) {
+    if (!isPhoto && !forceAI) {
       historicalProduct = widget.scannedProductsHistory.firstWhereOrNull(
         (p) =>
             p.scannedDate.isAfter(fourteenDaysAgo) &&
@@ -9529,7 +9625,7 @@ class _CaloriesTabState extends State<CaloriesTab>
             carbs: safeParseDouble(nutriments['carbohydrates_100g']),
             fats: safeParseDouble(nutriments['fat_100g']),
             timestamp: _selectedDate,
-            mealType: _deduceMealTypeFromTime(_selectedDate),
+            mealType: targetMealType,
             source: 'Historique Scan OFF',
           ),
         );
@@ -9547,7 +9643,7 @@ class _CaloriesTabState extends State<CaloriesTab>
     }
 
     // 3. Recherche sur Open Food Facts
-    if (!isPhoto) {
+    if (!isPhoto && !forceAI) {
       final offProduct = await _searchProductInOpenFoodFacts(input);
       if (offProduct != null &&
           offProduct['nutriments'] != null &&
@@ -9566,7 +9662,7 @@ class _CaloriesTabState extends State<CaloriesTab>
             ),
             fats: safeParseDouble(offProduct['nutriments']['fat_100g']),
             timestamp: _selectedDate,
-            mealType: _deduceMealTypeFromTime(_selectedDate),
+            mealType: targetMealType,
             source: 'Open Food Facts',
           ),
         );
@@ -9602,9 +9698,15 @@ class _CaloriesTabState extends State<CaloriesTab>
             proteins: result['proteins'],
             carbs: result['carbs'],
             fats: result['fats'],
-            timestamp: _selectedDate,
+            timestamp: DateTime(
+              _selectedDate.year,
+              _selectedDate.month,
+              _selectedDate.day,
+              DateTime.now().hour,
+              DateTime.now().minute,
+            ),
             isAiEstimated: true,
-            mealType: _deduceMealTypeFromTime(_selectedDate),
+            mealType: targetMealType,
             source: isPhoto ? 'IA Image' : 'IA Texte',
           ),
         );
@@ -9695,10 +9797,16 @@ class _CaloriesTabState extends State<CaloriesTab>
             proteins: safeParseDouble(data['proteins']),
             carbs: safeParseDouble(data['carbs']),
             fats: safeParseDouble(data['fats']),
-            timestamp: _selectedDate,
+            timestamp: DateTime(
+              _selectedDate.year,
+              _selectedDate.month,
+              _selectedDate.day,
+              DateTime.now().hour,
+              DateTime.now().minute,
+            ),
             isAiEstimated: true,
             source: 'IA Image (Gemini)',
-            mealType: _deduceMealTypeFromTime(_selectedDate),
+            mealType: _deduceMealTypeFromTime(DateTime.now()),
           ),
         );
 
@@ -9793,6 +9901,8 @@ class _CaloriesTabState extends State<CaloriesTab>
                   await _addFoodWithIntelligentInput(
                     foodDescription,
                     isPhoto: false,
+                    overrideMealType: selectedMealType,
+                    forceAI: true,
                   );
                 } else {
                   if (mounted)
@@ -11602,13 +11712,20 @@ class _FastingTabState extends State<FastingTab>
                       if (time != null) {
                         setDialogState(() {
                           final now = DateTime.now();
-                          selectedStartTime = DateTime(
+                          DateTime candidate = DateTime(
                             now.year,
                             now.month,
                             now.day,
                             time.hour,
                             time.minute,
                           );
+                          // Si l'heure choisie est supérieure à l'heure actuelle, c'est que le jeûne a débuté hier soir
+                          if (candidate.isAfter(now)) {
+                            candidate = candidate.subtract(
+                              const Duration(days: 1),
+                            );
+                          }
+                          selectedStartTime = candidate;
                           calculatedEndTime = selectedStartTime.add(
                             targetDuration,
                           );
@@ -12177,15 +12294,16 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             .difference(recentEntries.first.date)
             .inDays
             .clamp(1, 30);
-        final expectedWeeklyDelta =
+        final expectedLoss =
             _editableGoals.weightGoalType == 'lose'
-                ? -0.5
-                : (_editableGoals.weightGoalType == 'gain' ? 0.3 : 0.0);
+                ? 0.5
+                : (_editableGoals.weightGoalType == 'gain' ? -0.3 : 0.0);
+        final actualLoss = -actualWeightDelta; // perte = delta inversé
         final adaptiveFactor =
             SL.mealVision.adjustTDEE(
               calculatedTdee,
-              actualWeightDelta,
-              expectedWeeklyDelta,
+              expectedLoss,
+              actualLoss,
               daysSpan,
             ) /
             calculatedTdee;
@@ -14033,7 +14151,6 @@ class _GoalTextField extends StatelessWidget {
           labelText: label,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           filled: true,
-          // Correction Mode Sombre : gris foncé en dark mode, gris très clair en light mode
           fillColor: isDark ? Colors.grey.shade800 : Colors.grey.shade100,
         ),
         keyboardType: keyboardType,
@@ -15030,8 +15147,27 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
   double get totalFats =>
       _ingredients.fold(0.0, (sum, item) => sum + item.fats);
 
-  void _saveRecipe() {
+  Future<void> _saveRecipe() async {
     if (_recipeNameController.text.isEmpty || _ingredients.isEmpty) return;
+
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .collection('customRecipes')
+          .add({
+            'name': _recipeNameController.text.trim(),
+            'portions': _portions,
+            'calories': (totalKcal / _portions).round(),
+            'proteins': totalPro / _portions,
+            'carbs': totalCarbs / _portions,
+            'fats': totalFats / _portions,
+            'createdAt': FieldValue.serverTimestamp(),
+          });
+    }
+
+    if (!mounted) return;
 
     final recipePerPortion = FoodEntry(
       name: '🍽️ ${_recipeNameController.text} (1 portion)',

@@ -378,7 +378,7 @@ exports.evaluateAndAwardBadges = functions.https.onCall(async (data, context) =>
     userRef.collection('progressPhotos').count().get(),
     userRef.collection('fastingPrograms').get(),
     userRef.collection('waterEntries').get(),
-    userRef.collection('goals').doc('dailyGoals').get(),
+    userRef.collection('goals').doc('currentGoals').get(),
     userRef.collection('badges').get()
   ]);
 
@@ -684,7 +684,7 @@ exports.evaluateDuel = functions.https.onCall(async (data, context) => {
               },
               android: { priority: 'high', notification: { channelId: 'nutrizen_social_channel' } }
             });
-          } catch (_) {}
+          } catch (_) { }
         }
       }
     }

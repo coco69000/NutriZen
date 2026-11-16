@@ -74,7 +74,7 @@ class ExpertSystemService {
 
     final double totalWeightLoss = recentWeights.first - recentWeights.last;
 
-    if (averageCaloricDeficit < -350 && totalWeightLoss < 0.1) {
+    if (averageCaloricDeficit < -350 && totalWeightLoss.abs() <= 0.2) {
       final bool alreadyAdvised = await _memoryService
           .hasReceivedAdviceRecently('diet_break_advice', thresholdHours: 72);
       if (!alreadyAdvised) {

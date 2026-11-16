@@ -66,7 +66,10 @@ class AIService {
         localizedPrompt = "$prompt\n\n[SYSTEM LOCALIZATION DIRECTIVE: The user's device language is '$currentLocale'. You MUST write all titles, meal names, descriptions, coaching advice, and human-readable text strictly in '$currentLocale'. Retain all strict JSON keys as originally specified.]";
       }
 
-      final HttpsCallable callable = _functions.httpsCallable('callAI');
+      final HttpsCallable callable = _functions.httpsCallable(
+        'callAI',
+        options: HttpsCallableOptions(timeout: const Duration(seconds: 120)),
+      );
       final HttpsCallableResult result = await callable.call({
         'prompt': localizedPrompt,
         'model': model,
@@ -83,14 +86,33 @@ class AIService {
         String? content = jsonResult?['choices']?[0]?['message']?['content'];
         if (content != null) {
           content = content.trim();
-          if (content.startsWith('```json')) {
-            content = content.replaceFirst('```json', '').trim();
-          } else if (content.startsWith('```')) {
-            content = content.replaceFirst('```', '').trim();
+
+          // Extraction robuste du bloc JSON même si le LLM a écrit du texte avant ou après
+          final jsonBlockMatch = RegExp(r'```(?:json)?\s*([\s\S]*?)\s*```').firstMatch(content);
+          if (jsonBlockMatch != null) {
+            content = jsonBlockMatch.group(1)!.trim();
+          } else {
+            // Tentative d'extraction directe entre la première accolade/crochet et la dernière
+            final firstBrace = content.indexOf('{');
+            final firstBracket = content.indexOf('[');
+            int start = -1;
+            if (firstBrace != -1 && firstBracket != -1) {
+              start = firstBrace < firstBracket ? firstBrace : firstBracket;
+            } else if (firstBrace != -1) {
+              start = firstBrace;
+            } else if (firstBracket != -1) {
+              start = firstBracket;
+            }
+
+            final lastBrace = content.lastIndexOf('}');
+            final lastBracket = content.lastIndexOf(']');
+            final end = lastBrace > lastBracket ? lastBrace : lastBracket;
+
+            if (start != -1 && end != -1 && end > start) {
+              content = content.substring(start, end + 1).trim();
+            }
           }
-          if (content.endsWith('```')) {
-            content = content.substring(0, content.length - 3).trim();
-          }
+
           final decoded = json.decode(content);
           final sanitized = _sanitizeData(decoded);
           if (sanitized is List) {
@@ -122,7 +144,7 @@ class AIService {
     if (input is String) {
       return input
           .replaceAll(RegExp(r'<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>', caseSensitive: false), '')
-          .replaceAll(RegExp(r'<\/?[a-zA-Z][^>]*>'), '')
+          .replaceAll(RegExp(r'<\/?(div|span|p|a|b|i|strong|em|br|ul|li|h[1-6]|html|body|table|tr|td)\b[^>]*>', caseSensitive: false), '')
           .trim();
     } else if (input is Map) {
       final Map<String, dynamic> cleanMap = {};
