@@ -9,7 +9,7 @@ class AIService {
   AIService({FirebaseFunctions? functions})
       : _functions = functions ?? FirebaseFunctions.instance;
 
-  /// Appel Texte uniquement (Remplace DeepSeek)
+  /// Appel Texte uniquement via Cloud Function sécurisée (Qwen)
   Future<Map<String, dynamic>?> fetchJSONResponse({
     required String prompt,
     String model = 'Qwen/Qwen2.5-7B-Instruct',
@@ -25,7 +25,7 @@ class AIService {
     );
   }
 
-  /// Appel Image + Texte (Remplace Gemini / MealVision)
+  /// Appel Image + Texte via Cloud Function sécurisée (Qwen-VL)
   Future<String?> fetchImageJSONResponse({
     required String prompt,
     required File imageFile,
@@ -73,9 +73,10 @@ class AIService {
         'temperature': temperature,
         'apiType': apiType,
         'clientDate': DateFormat('yyyy-MM-dd').format(DateTime.now()),
+        'tzOffsetMinutes': DateTime.now().timeZoneOffset.inMinutes,
         if (imageBase64 != null) 'imageBase64': imageBase64,
       });
-      
+
       final resData = result.data;
       if (resData is Map && resData['success'] == true) {
         final jsonResult = resData['data'];
@@ -83,9 +84,13 @@ class AIService {
         if (content != null) {
           content = content.trim();
           if (content.startsWith('```json')) {
-            content = content.replaceAll('```json', '').replaceAll('```', '').trim();
+            content = content.replaceFirst('```json', '').trim();
+          } else if (content.startsWith('```')) {
+            content = content.replaceFirst('```', '').trim();
           }
-          content = content.replaceAll('\n', ' ').replaceAll('\r', '');
+          if (content.endsWith('```')) {
+            content = content.substring(0, content.length - 3).trim();
+          }
           final decoded = json.decode(content);
           final sanitized = _sanitizeData(decoded);
           if (sanitized is List) {
@@ -117,7 +122,7 @@ class AIService {
     if (input is String) {
       return input
           .replaceAll(RegExp(r'<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>', caseSensitive: false), '')
-          .replaceAll(RegExp(r'<[^>]*>'), '')
+          .replaceAll(RegExp(r'<\/?[a-zA-Z][^>]*>'), '')
           .trim();
     } else if (input is Map) {
       final Map<String, dynamic> cleanMap = {};
@@ -131,50 +136,33 @@ class AIService {
     return input;
   }
 
-  // ==========================================
-  // WRAPPERS POUR REMPLACER MealVisionService
-  // ==========================================
-
   Future<String?> estimatePortionAndMacros(File imageFile, String? userDescription) async {
-    final prompt = userDescription ?? "Estime la taille de la portion (en grammes) et donne moi une évaluation précise des macros (Calories, Protéines, Glucides, Lipides) pour ce repas. Sois direct au format JSON.";
-    return fetchImageJSONResponse(prompt: prompt, imageFile: imageFile, apiType: 'photo_analysis_ia');
-  }
-
-  Future<String?> extractNutritionLabelOCR(File imageFile) async {
-    const prompt = "Fais une reconnaissance de texte (OCR) sur cette étiquette nutritionnelle. Extrais UNIQUEMENT les valeurs pour 100g. Renvoie strictly un JSON : {'calories': int, 'proteins': double, 'carbs': double, 'fats': double}.";
-    return fetchImageJSONResponse(prompt: prompt, imageFile: imageFile, apiType: 'scan_analysis_ia');
-  }
-
-  Future<String?> estimatePlateProportions(File imageFile) async {
-    const prompt = "Analyse cette assiette complète. Identifie chaque aliment et estime leurs proportions. Renvoie un JSON avec les clés : 'ingredients_breakdown', 'proportions_text', 'total_calories', 'total_proteins', 'total_carbs', 'total_fats'.";
-    return fetchImageJSONResponse(prompt: prompt, imageFile: imageFile, apiType: 'photo_analysis_ia');
-  }
-
-  Future<String?> estimatePortionWithReferenceObject(File imageFile, {String referenceType = "carte bancaire ou main"}) async {
+    final contextNote = (userDescription != null && userDescription.trim().isNotEmpty)
+        ? "Contexte utilisateur : ${userDescription.trim()}\n"
+        : "";
     final prompt = """
-Tu es un expert en vision par ordinateur appliqué à la nutrition.
-Analyse cette photo qui contient une assiette et un objet de référence ($referenceType).
-1. Repère l'objet témoin pour déduire l'échelle réelle.
-2. Estime le volume en cm³ de chaque aliment visible.
-3. Déduis le poids précis en grammes.
-4. Calcule les calories, protéines, glucides et lipides totaux.
-Renvoie UNIQUEMENT un JSON strict :
+${contextNote}Analyse ce repas sur la photo. Estime la portion en grammes et les macronutriments totaux.
+Renvoie UNIQUEMENT un JSON strict avec exactement ces clés :
 {
-"estimated_weight_g": 350,
-"food_name": "Description du plat",
-"calories": 480,
-"proteins": 35.0,
-"carbs": 45.0,
-"fats": 12.0,
-"reference_detected": true
+  "food_name": "Nom du plat",
+  "estimated_weight_g": 250,
+  "calories": 450,
+  "proteins": 30.0,
+  "carbs": 45.0,
+  "fats": 12.0
 }
 """;
     return fetchImageJSONResponse(prompt: prompt, imageFile: imageFile, apiType: 'photo_analysis_ia');
   }
 
+  Future<String?> extractNutritionLabelOCR(File imageFile) async {
+    const prompt = "Fais une reconnaissance de texte (OCR) sur cette étiquette nutritionnelle. Extrais UNIQUEMENT les valeurs pour 100g. Renvoie strictement un JSON : {\"calories\": 0, \"proteins\": 0.0, \"carbs\": 0.0, \"fats\": 0.0}.";
+    return fetchImageJSONResponse(prompt: prompt, imageFile: imageFile, apiType: 'scan_analysis_ia');
+  }
+
   double adjustTDEE(double initialTDEE, double expectedWeightLoss, double actualWeightLoss, int days) {
     if (days < 7) return initialTDEE;
-    double difference = expectedWeightLoss - actualWeightLoss;
+    final double difference = expectedWeightLoss - actualWeightLoss;
     if (difference > 0.5) return initialTDEE * 0.95;
     if (difference < -0.5) return initialTDEE * 1.05;
     return initialTDEE;

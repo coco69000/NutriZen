@@ -5,7 +5,7 @@ service cloud.firestore {
     function isAuthenticated() {
       return request.auth != null;
     }
-    
+
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
     }
@@ -14,21 +14,34 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    match /users/{userId} {
-      // ✅ Permet à un utilisateur de lire son profil OU les profils partagés (classement / amis)
-      allow read: if isOwner(userId) || (isAuthenticated() && (
-        resource.data.privacyWorld == true || 
+    // Profils publics pour classements & social (séparés des données privées)
+    match /public_profiles/{userId} {
+      allow read: if isAuthenticated() && (
+        isOwner(userId) ||
+        resource.data.privacyWorld == true ||
         resource.data.privacyFriends == true
-      ));
-      
-      allow create: if isOwner(userId) 
-        && !('isPremium' in request.resource.data) 
+      );
+      allow create, update: if isOwner(userId)
+        && (!('rank_score' in request.resource.data) || (request.resource.data.rank_score is number && request.resource.data.rank_score >= 0 && request.resource.data.rank_score <= 700))
+        && (!('rank_streak' in request.resource.data) || (request.resource.data.rank_streak is number && request.resource.data.rank_streak >= 0 && request.resource.data.rank_streak <= 365))
+        && (!('rank_badges' in request.resource.data) || (request.resource.data.rank_badges is number && request.resource.data.rank_badges >= 0 && request.resource.data.rank_badges <= 100))
+        && (!('rank_currentWeight' in request.resource.data) || (request.resource.data.rank_currentWeight is number && request.resource.data.rank_currentWeight >= 20 && request.resource.data.rank_currentWeight <= 300));
+      allow delete: if isOwner(userId);
+    }
+
+    match /users/{userId} {
+      // Données privées : uniquement accessibles par le propriétaire
+      allow read: if isOwner(userId);
+
+      allow create: if isOwner(userId)
+        && !('isPremium' in request.resource.data)
         && !('role' in request.resource.data);
 
-      // ✅ Permet la mise à jour des statistiques et classements par le propriétaire
-      allow update: if isOwner(userId) 
+      allow update: if isOwner(userId)
         && !('isPremium' in request.resource.data.diff(resource.data).affectedKeys())
         && !('role' in request.resource.data.diff(resource.data).affectedKeys());
+
+      allow delete: if isOwner(userId);
 
       match /badges/{badgeId} {
         allow read: if isOwner(userId);
@@ -37,7 +50,7 @@ service cloud.firestore {
 
       match /subscription/{subDoc} {
         allow read: if isOwner(userId);
-        allow write: if false; // Géré par Cloud Function simulatePurchase
+        allow write: if false; // Géré par Cloud Function / Webhook
       }
 
       match /usageTracking/{docId} {
@@ -47,17 +60,15 @@ service cloud.firestore {
 
       match /weightEntries/{entryId} {
         allow read: if isOwner(userId);
-        allow create: if isOwner(userId) 
+        allow create, update: if isOwner(userId)
                       && request.resource.data.weight is number
-                      && request.resource.data.weight >= 20 
+                      && request.resource.data.weight >= 20
                       && request.resource.data.weight <= 300;
-        allow update: if false;
         allow delete: if isOwner(userId);
       }
 
       match /activities/{activityId} {
-        allow read: if isAuthenticated();
-        allow write: if isOwner(userId);
+        allow read, write: if isOwner(userId);
       }
 
       match /fastingPrograms/{programId} {
@@ -69,21 +80,46 @@ service cloud.firestore {
       }
     }
 
-    // ✅ Défis et Duels
+    // Défis et Duels (lecture restreinte aux participants, scores gérés côté serveur)
     match /challenges/{challengeId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated() && request.resource.data.creatorUid == request.auth.uid;
+      allow read: if isAuthenticated() && (
+        request.auth.uid == resource.data.creatorUid ||
+        request.auth.uid == resource.data.opponentUid
+      );
+      allow create: if isAuthenticated()
+        && request.resource.data.creatorUid == request.auth.uid
+        && request.resource.data.status == 'pending';
       allow update: if isAuthenticated() && (
-        request.auth.uid == resource.data.creatorUid || 
+        request.auth.uid == resource.data.creatorUid ||
+        request.auth.uid == resource.data.opponentUid
+      ) && !('creatorScore' in request.resource.data.diff(resource.data).affectedKeys())
+        && !('opponentScore' in request.resource.data.diff(resource.data).affectedKeys())
+        && !('winnerUid' in request.resource.data.diff(resource.data).affectedKeys());
+      allow delete: if isAuthenticated() && (
+        request.auth.uid == resource.data.creatorUid ||
         request.auth.uid == resource.data.opponentUid
       );
     }
 
-    // ✅ Fil d'actualité Social
+    // Fil d'actualité Social (likes gérés par Cloud Function toggleFeedLike)
     match /social_feed/{feedId} {
       allow read: if isAuthenticated();
-      allow create: if isAuthenticated();
-      allow update: if isAuthenticated();
+      allow create: if isAuthenticated()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.likesCount == 0;
+      allow update: if false;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+
+      match /likes/{likeUid} {
+        allow read: if isAuthenticated();
+        allow write: if false;
+      }
+    }
+
+    // Signalements
+    match /reports/{reportId} {
+      allow create: if isAuthenticated() && request.resource.data.reporterUid == request.auth.uid;
+      allow read, update, delete: if false;
     }
 
     match /admin_logs/{logId} {

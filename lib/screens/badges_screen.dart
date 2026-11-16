@@ -152,7 +152,7 @@ class _BadgeCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         side: badge.isUnlocked ? BorderSide(color: badge.color.withValues(alpha: 0.6), width: 1.5) : BorderSide.none,
       ),
-      color: badge.isUnlocked ? null : Colors.grey.shade100,
+      color: badge.isUnlocked ? null : Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
       child: Padding(
         padding: const EdgeInsets.all(12.0),
         child: Column(
@@ -160,10 +160,10 @@ class _BadgeCard extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 28,
-              backgroundColor: badge.isUnlocked ? badge.color.withValues(alpha: 0.15) : Colors.grey.shade300,
+              backgroundColor: badge.isUnlocked ? badge.color.withValues(alpha: 0.15) : Theme.of(context).colorScheme.surfaceContainerHighest,
               child: Icon(
                 badge.isUnlocked ? badge.icon : Icons.lock,
-                color: badge.isUnlocked ? badge.color : Colors.grey.shade600,
+                color: badge.isUnlocked ? badge.color : Colors.grey.shade500,
                 size: 30,
               ),
             ),

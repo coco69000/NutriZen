@@ -5,17 +5,17 @@ import 'package:http/http.dart' as http;
 class UsdaNlpService {
   final String _usdaApiKey;
 
-  UsdaNlpService({String? apiKey})
-      // ✅ CORRECTION : Fallback et avertissement clair si la clé est manquante
-      : _usdaApiKey = (apiKey != null && apiKey.isNotEmpty) 
-          ? apiKey 
-          : (const bool.hasEnvironment('USDA_API_KEY') 
-              ? const String.fromEnvironment('USDA_API_KEY') 
-              : 'DEMO_KEY');
+  bool get hasValidApiKey => _usdaApiKey.isNotEmpty && _usdaApiKey != 'DEMO_KEY';
 
-  // MOTEUR NLP POUR CONVERTIR LES MESURES EN GRAMMES
+  UsdaNlpService({String? apiKey})
+      : _usdaApiKey = (apiKey != null && apiKey.isNotEmpty)
+            ? apiKey
+            : (const bool.hasEnvironment('USDA_API_KEY')
+                ? const String.fromEnvironment('USDA_API_KEY')
+                : '');
+
   double parseMeasureToGrams(String measureText) {
-    String m = measureText.toLowerCase().trim();
+    final String m = measureText.toLowerCase().trim();
     if (m.isEmpty ||
         m == '1' ||
         m == '1.0' ||
@@ -26,56 +26,62 @@ class UsdaNlpService {
     }
 
     double amount = 1.0;
-    final RegExp numRegex = RegExp(r'(\d+[\.,]?\d*|\d+\/\d+)');
-    final match = numRegex.firstMatch(m);
+    // Support des fractions mixtes (ex: "1 1/2"), fractions simples ("1/2") et décimaux
+    final RegExp mixedRegex = RegExp(r'^(\d+)\s+(\d+)\s*\/\s*(\d+)');
+    final RegExp numRegex = RegExp(r'(\d+\s*\/\s*\d+|\d+[\.,]?\d*)');
 
-    if (match != null) {
-      String numStr = match.group(0)!;
-      if (numStr.contains('/')) {
-        var parts = numStr.split('/');
-        if (parts.length == 2 && double.tryParse(parts[1]) != 0) {
-          amount = double.parse(parts[0]) / double.parse(parts[1]);
+    final mixedMatch = mixedRegex.firstMatch(m);
+    if (mixedMatch != null) {
+      final whole = double.tryParse(mixedMatch.group(1)!) ?? 0.0;
+      final numPart = double.tryParse(mixedMatch.group(2)!) ?? 0.0;
+      final denPart = double.tryParse(mixedMatch.group(3)!) ?? 1.0;
+      amount = whole + (denPart != 0 ? numPart / denPart : 0.0);
+    } else {
+      final match = numRegex.firstMatch(m);
+      if (match != null) {
+        final String numStr = match.group(0)!.replaceAll(' ', '');
+        if (numStr.contains('/')) {
+          final parts = numStr.split('/');
+          final den = double.tryParse(parts[1]);
+          if (parts.length == 2 && den != null && den != 0) {
+            amount = (double.tryParse(parts[0]) ?? 1.0) / den;
+          }
+        } else {
+          amount = double.tryParse(numStr.replaceAll(',', '.')) ?? 1.0;
         }
-      } else {
-        amount = double.parse(numStr.replaceAll(',', '.'));
       }
     }
 
-    if (m.contains('cup')) return amount * 240.0;
-    if (m.contains('tbsp') || m.contains('tablespoon') || m.contains('tbs'))
-      return amount * 15.0;
-    if (m.contains('tsp') || m.contains('teaspoon')) return amount * 5.0;
-    if (m.contains('oz') || m.contains('ounce')) return amount * 28.35;
-    if (m.contains('lb') || m.contains('pound')) return amount * 453.59;
-    if (m.contains('ml') || m.contains('milliliter')) return amount;
-    if (m.contains('kg') || m.contains('kilogram')) return amount * 1000.0;
-    if (m.contains('g') || m.contains('gram')) return amount;
-    if (m.contains('pinch') || m.contains('dash')) return amount * 1.0;
-    if (m.contains('clove')) return amount * 5.0;
+    if (RegExp(r'\b(cup|cups|tasse|tasses)\b').hasMatch(m)) return amount * 240.0;
+    if (RegExp(r'\b(tbsp|tablespoon|tablespoons|tbs|cas)\b').hasMatch(m)) return amount * 15.0;
+    if (RegExp(r'\b(tsp|teaspoon|teaspoons|cac)\b').hasMatch(m)) return amount * 5.0;
+    if (RegExp(r'\b(oz|ounce|ounces)\b').hasMatch(m)) return amount * 28.35;
+    if (RegExp(r'\b(lb|lbs|pound|pounds)\b').hasMatch(m)) return amount * 453.59;
+    if (RegExp(r'\b(ml|milliliter|milliliters)\b').hasMatch(m)) return amount;
+    if (RegExp(r'\b(kg|kilogram|kilograms)\b').hasMatch(m)) return amount * 1000.0;
+    if (RegExp(r'\b(g|gram|grams|gramme|grammes)\b').hasMatch(m)) return amount;
+    if (RegExp(r'\b(pinch|dash|pincee)\b').hasMatch(m)) return amount * 1.0;
+    if (RegExp(r'\b(clove|cloves|gousse)\b').hasMatch(m)) return amount * 5.0;
 
     return amount * 100.0;
   }
 
-  // RECHERCHE DANS LA BASE USDA
-  Future<Map<String, double>> getMacrosFromUSDA(
+  Future<Map<String, double>?> getMacrosFromUSDA(
     String ingredientName,
     String measureText,
   ) async {
-    if (_usdaApiKey == 'DEMO_KEY' || _usdaApiKey.isEmpty) {
-      debugPrint('⚠️ AVERTISSEMENT : Clé API USDA manquante. Utilisation de valeurs par défaut estimées.');
-      return {'calories': 150.0, 'proteins': 10.0, 'carbs': 15.0, 'fats': 5.0};
+    if (!hasValidApiKey) {
+      debugPrint('⚠️ Clé API USDA manquante : macros non estimées.');
+      return null;
     }
-    double weightInGrams = parseMeasureToGrams(measureText);
-    String cleanName =
-        ingredientName
-            .replaceAll(RegExp(r'[0-9]'), '')
-            .trim(); // Nettoie les chiffres éventuels
+    final double weightInGrams = parseMeasureToGrams(measureText);
+    final String cleanName = ingredientName.replaceAll(RegExp(r'[0-9]'), '').trim();
 
     try {
       final url = Uri.parse(
         'https://api.nal.usda.gov/fdc/v1/foods/search?api_key=$_usdaApiKey&query=${Uri.encodeComponent(cleanName)}&pageSize=1',
       );
-      final response = await http.get(url);
+      final response = await http.get(url).timeout(const Duration(seconds: 8));
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
@@ -101,14 +107,9 @@ class UsdaNlpService {
         }
       }
     } catch (e) {
-      print('Erreur USDA API: $e');
+      debugPrint('Erreur USDA API: $e');
     }
 
-    return {
-      'calories': (50.0 / 100) * weightInGrams,
-      'proteins': 0.0,
-      'carbs': 0.0,
-      'fats': 0.0,
-    };
+    return null;
   }
 }

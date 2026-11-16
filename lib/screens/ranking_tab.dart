@@ -458,7 +458,8 @@ class _RankingTabState extends State<RankingTab> {
             )),
         leading: CircleAvatar(
           radius: 18,
-          backgroundColor: medalColor ?? Colors.grey.shade200,
+          backgroundColor:
+              medalColor ?? Theme.of(context).colorScheme.surfaceContainerHighest,
           child: medalColor != null
               ? const Icon(Icons.emoji_events, color: Colors.white, size: 18)
               : Text(rankText,

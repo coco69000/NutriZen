@@ -123,7 +123,7 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
               const Text('Motif du signalement :', style: TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
-                value: selectedReason,
+                initialValue: selectedReason,
                 isExpanded: true,
                 items: reasons.map((r) => DropdownMenuItem(value: r, child: Text(r, style: const TextStyle(fontSize: 13)))).toList(),
                 onChanged: (val) {
@@ -139,6 +139,7 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
             ),
             ElevatedButton(
               onPressed: () async {
+                final messenger = ScaffoldMessenger.of(this.context);
                 Navigator.pop(ctx);
                 try {
                   await FirebaseFirestore.instance.collection('reports').add({
@@ -150,7 +151,7 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
                     'status': 'pending',
                   });
                   if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    messenger.showSnackBar(
                       const SnackBar(
                         content: Text('Signalement envoyé. Modéré sous 24h selon notre politique EULA.'),
                         backgroundColor: Colors.green,
@@ -159,7 +160,7 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
                   }
                 } catch (e) {
                   if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    messenger.showSnackBar(
                       SnackBar(content: Text('Erreur: $e'), backgroundColor: Colors.red),
                     );
                   }
@@ -195,29 +196,31 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
           ),
           ElevatedButton(
             onPressed: () async {
+              final messenger = ScaffoldMessenger.of(this.context);
+              final navigator = Navigator.of(this.context);
               Navigator.pop(ctx);
               try {
-                await FirebaseFirestore.instance
-                    .collection('users')
-                    .doc(widget.myUid)
+                final userRef = FirebaseFirestore.instance.collection('users').doc(widget.myUid);
+                await userRef
                     .collection('blocked')
                     .doc(widget.uid)
                     .set({
                   'blockedAt': FieldValue.serverTimestamp(),
                   'displayName': _profile?.displayName ?? '',
                 });
+                await userRef.collection('friends').doc(widget.uid).delete();
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  messenger.showSnackBar(
                     const SnackBar(
                       content: Text('Utilisateur bloqué.'),
                       backgroundColor: Colors.grey,
                     ),
                   );
-                  Navigator.pop(context);
+                  navigator.pop();
                 }
               } catch (e) {
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  messenger.showSnackBar(
                     SnackBar(content: Text('Erreur: $e'), backgroundColor: Colors.red),
                   );
                 }

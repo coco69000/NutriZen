@@ -74,8 +74,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
   }
 
   Future<String?> _fetchImageUrl(String query) async {
-    final cleanQuery = Uri.encodeComponent(query.trim());
-    return "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&h=300&fit=crop&q=80&sig=$cleanQuery";
+    return null;
   }
 
   // --- LISTE DE COURSES AUTOMATIQUE PAR DATE ---
@@ -210,9 +209,19 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
     setState(() => _isLoadingApi = true);
 
     try {
-      final List<String> categories = ['Chicken', 'Beef', 'Seafood', 'Dessert'];
+      final now = DateTime.now();
+      final daySeed = now.year * 10000 + now.month * 100 + now.day;
+      final List<Map<String, String>> categories = [
+        {'api': 'Starter', 'label': 'Entrée'},
+        {'api': 'Chicken', 'label': 'Plat'},
+        {'api': 'Seafood', 'label': 'Poisson'},
+        {'api': 'Dessert', 'label': 'Dessert'},
+      ];
 
-      final results = await Future.wait(categories.map((category) async {
+      final results = await Future.wait(categories.asMap().entries.map((entry) async {
+        final idx = entry.key;
+        final category = entry.value['api']!;
+        final label = entry.value['label']!;
         try {
           final Uri url = Uri.https(
             'www.themealdb.com',
@@ -230,7 +239,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
           final List<dynamic>? meals = data['meals'] as List<dynamic>?;
           if (meals == null || meals.isEmpty) return null;
 
-          final randomMeal = meals[Random().nextInt(meals.length)];
+          final randomMeal = meals[Random(daySeed + idx).nextInt(meals.length)];
           final String mealId = randomMeal['idMeal'].toString();
 
           final Uri detailUrl = Uri.https(
@@ -247,7 +256,9 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
             final detailData = json.decode(detailResp.body);
             if (detailData['meals'] != null &&
                 (detailData['meals'] as List).isNotEmpty) {
-              return detailData['meals'][0];
+              final mealMap = Map<String, dynamic>.from(detailData['meals'][0]);
+              mealMap['_categoryLabel'] = label;
+              return mealMap;
             }
           }
         } catch (e) {
@@ -304,7 +315,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                     },
                   ),
                   DropdownButtonFormField<MealType>(
-                    value: selectedType,
+                    initialValue: selectedType,
                     decoration: const InputDecoration(
                       labelText: 'Type de repas',
                     ),
@@ -336,20 +347,34 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                     String desc =
                         "${mealApiData['strCategory'] ?? ''} - ${mealApiData['strArea'] ?? ''}"
                             .trim();
+                    final List<String> ingredients = [];
+                    for (int j = 1; j <= 20; j++) {
+                      final ing = mealApiData['strIngredient$j'];
+                      final mes = mealApiData['strMeasure$j'];
+                      if (ing != null && ing.toString().trim().isNotEmpty) {
+                        ingredients.add("${(mes ?? '').toString().trim()} ${ing.toString().trim()}".trim());
+                      }
+                    }
                     widget.addMealPlanEntry(
                       MealPlanEntry(
-                        date: selectedDate,
+                        date: DateTime(selectedDate.year, selectedDate.month, selectedDate.day),
                         mealType: selectedType,
-                        mealName: mealApiData['strMeal'],
+                        mealName: mealApiData['strMeal'] ?? 'Repas',
                         description: desc,
                         imageUrl: mealApiData['strMealThumb'],
                         recipeInstructions: mealApiData['strInstructions'],
+                        ingredients: ingredients,
+                        estimatedCalories: 450,
+                        estimatedProteins: 25,
+                        estimatedCarbs: 45,
+                        estimatedFats: 15,
+                        source: 'TheMealDB',
                       ),
                     );
                     Navigator.pop(ctx);
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text("${mealApiData['strMeal']} ajouté !"),
+                        content: Text("${mealApiData['strMeal'] ?? 'Repas'} ajouté (macros estimées par défaut) !"),
                         backgroundColor: Colors.green,
                       ),
                     );
@@ -365,6 +390,9 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
   }
 
   Future<void> _generateFreeMealDBMenu() async {
+    if (_isProcessing) return;
+    setState(() => _isProcessing = true);
+
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -376,7 +404,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                 SizedBox(width: 20),
                 Expanded(
                   child: Text(
-                    "Récupération des recettes et calcul des calories USDA...",
+                    "Récupération des recettes...",
                   ),
                 ),
               ],
@@ -385,58 +413,53 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
     );
 
     try {
-      final List<String> categories = ['Starter', 'Beef', 'Dessert'];
-      final List<Map<String, dynamic>> rawMeals = [];
+      final prefsLower = widget.userProfile.dietaryPreferences.map((e) => e.toLowerCase()).join(' ');
+      final bool isVegan = prefsLower.contains('vegan') || prefsLower.contains('végétalien');
+      final bool isVegetarian = isVegan || prefsLower.contains('végétar') || prefsLower.contains('vegetarian');
+      final List<String> categories = isVegan
+          ? ['Vegan', 'Vegetarian', 'Dessert']
+          : isVegetarian
+              ? ['Vegetarian', 'Pasta', 'Dessert']
+              : ['Starter', 'Chicken', 'Dessert'];
 
-      // 1. Récupération des 3 repas depuis TheMealDB
-      for (final String category in categories) {
-        debugPrint("[TheMealDB] Génération menu → Catégorie : $category");
-
-        final Uri filterUrl = Uri.https(
-          'www.themealdb.com',
-          '/api/json/v1/1/filter.php',
-          {'c': category},
-        );
-
-        final r1 = await http
-            .get(filterUrl)
-            .timeout(const Duration(seconds: 10));
-
-        if (r1.statusCode != 200) continue;
-
-        final d1 = json.decode(r1.body);
-        if (d1['meals'] == null || (d1['meals'] as List).isEmpty) continue;
-
-        final mList = d1['meals'] as List;
-        final randomMeal = mList[Random().nextInt(mList.length)];
-
-        final Uri lookupUrl = Uri.https(
-          'www.themealdb.com',
-          '/api/json/v1/1/lookup.php',
-          {'i': randomMeal['idMeal']},
-        );
-
-        final r2 = await http
-            .get(lookupUrl)
-            .timeout(const Duration(seconds: 10));
-
-        if (r2.statusCode == 200) {
-          final d2 = json.decode(r2.body);
-          if (d2['meals'] != null && (d2['meals'] as List).isNotEmpty) {
-            rawMeals.add(d2['meals'][0] as Map<String, dynamic>);
+      final fetchedMeals = await Future.wait(categories.map((category) async {
+        try {
+          final Uri filterUrl = Uri.https(
+            'www.themealdb.com',
+            '/api/json/v1/1/filter.php',
+            {'c': category},
+          );
+          final r1 = await http.get(filterUrl).timeout(const Duration(seconds: 10));
+          if (r1.statusCode != 200) return null;
+          final d1 = json.decode(r1.body);
+          if (d1['meals'] == null || (d1['meals'] as List).isEmpty) return null;
+          final mList = d1['meals'] as List;
+          final randomMeal = mList[Random().nextInt(mList.length)];
+          final Uri lookupUrl = Uri.https(
+            'www.themealdb.com',
+            '/api/json/v1/1/lookup.php',
+            {'i': randomMeal['idMeal']},
+          );
+          final r2 = await http.get(lookupUrl).timeout(const Duration(seconds: 10));
+          if (r2.statusCode == 200) {
+            final d2 = json.decode(r2.body);
+            if (d2['meals'] != null && (d2['meals'] as List).isNotEmpty) {
+              return d2['meals'][0] as Map<String, dynamic>;
+            }
           }
+        } catch (e) {
+          debugPrint("[TheMealDB] Erreur $category: $e");
         }
-      }
+        return null;
+      }));
 
-      // 2. Traitement nutritionnel et ajout au Meal Plan
+      final List<Map<String, dynamic>> rawMeals = fetchedMeals.whereType<Map<String, dynamic>>().toList();
+
       for (int i = 0; i < rawMeals.length; i++) {
         final meal = rawMeals[i];
 
-        List<String> ingredientsList = [];
-        double totalCalories = 0;
-        double totalProteins = 0;
-        double totalCarbs = 0;
-        double totalFats = 0;
+        final List<String> ingredientsList = [];
+        final List<Map<String, String>> ingredientsToFetch = [];
 
         for (int j = 1; j <= 20; j++) {
           final String? measure = meal['strMeasure$j'];
@@ -445,37 +468,40 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
           if (ingredient != null && ingredient.trim().isNotEmpty) {
             final cleanMeasure = (measure ?? '').trim();
             final cleanIngredient = ingredient.trim();
-
-            final ingredientText =
-                cleanMeasure.isEmpty
-                    ? cleanIngredient
-                    : '$cleanMeasure $cleanIngredient';
-
-            ingredientsList.add(ingredientText);
-
-            // Calcul des macros via USDA
-            final macros = await SL.usdaNlp.getMacrosFromUSDA(
-              cleanIngredient,
-              cleanMeasure,
-            );
-
-            totalCalories += (macros['calories'] as num?)?.toDouble() ?? 0.0;
-            totalProteins += (macros['proteins'] as num?)?.toDouble() ?? 0.0;
-            totalCarbs += (macros['carbs'] as num?)?.toDouble() ?? 0.0;
-            totalFats += (macros['fats'] as num?)?.toDouble() ?? 0.0;
+            ingredientsList.add(cleanMeasure.isEmpty ? cleanIngredient : '$cleanMeasure $cleanIngredient');
+            ingredientsToFetch.add({'name': cleanIngredient, 'measure': cleanMeasure});
           }
         }
 
-        // Assignation intelligente du type de repas
+        double totalCalories = 0;
+        double totalProteins = 0;
+        double totalCarbs = 0;
+        double totalFats = 0;
+
+        if (SL.usdaNlp.hasValidApiKey && ingredientsToFetch.isNotEmpty) {
+          final macroResults = await Future.wait(
+            ingredientsToFetch.map((e) => SL.usdaNlp.getMacrosFromUSDA(e['name']!, e['measure']!)),
+          );
+          for (final macros in macroResults) {
+            if (macros != null) {
+              totalCalories += macros['calories'] ?? 0.0;
+              totalProteins += macros['proteins'] ?? 0.0;
+              totalCarbs += macros['carbs'] ?? 0.0;
+              totalFats += macros['fats'] ?? 0.0;
+            }
+          }
+        }
+
         final MealType mealType = switch (i) {
-          0 => MealType.lunch, // Starter
-          1 => MealType.dinner, // Beef (plat principal)
-          _ => MealType.snack, // Dessert
+          0 => MealType.lunch,
+          1 => MealType.dinner,
+          _ => MealType.snack,
         };
 
+        final targetDate = _selectedDay ?? DateTime.now();
         widget.addMealPlanEntry(
           MealPlanEntry(
-            date: _selectedDay ?? DateTime.now(),
+            date: DateTime(targetDate.year, targetDate.month, targetDate.day),
             mealType: mealType,
             mealName: meal['strMeal'] ?? "Repas TheMealDB",
             description: meal['strCategory'] ?? "TheMealDB",
@@ -494,7 +520,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
       }
 
       if (mounted) {
-        Navigator.pop(context); // Ferme le dialog de chargement
+        Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text("Menu TheMealDB généré avec succès !"),
@@ -515,6 +541,8 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
           ),
         );
       }
+    } finally {
+      if (mounted) setState(() => _isProcessing = false);
     }
   }
 
@@ -574,13 +602,30 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
       );
       isDialogVisible = true;
 
+      final String dietaryInfo = widget.userProfile.dietaryPreferences.isNotEmpty
+          ? widget.userProfile.dietaryPreferences.join(', ')
+          : 'Aucune restriction';
+      final String healthInfo = widget.userProfile.healthConditions.isNotEmpty
+          ? widget.userProfile.healthConditions.join(', ')
+          : 'Aucune';
+      final String userPrefs = _promptController.text.trim();
+      final String mealTypesStr = _selectedMealTypes.isNotEmpty
+          ? _selectedMealTypes.join(', ')
+          : 'Petit-déjeuner, Déjeuner, Collation, Dîner';
+
       final String prompt = '''
       Génère un plan de repas pour ${isWeekly ? "7 JOURS (du Lundi au Dimanche)" : "1 JOUR"}.
-      PROFIL: Objectif ${widget.currentGoals.weightGoalType}.
+      PROFIL: Objectif ${widget.currentGoals.weightGoalType}, Cible ${widget.currentGoals.targetCalories} kcal/j.
+      RÉGIMES / ALLERGIES / PRÉFÉRENCES : $dietaryInfo.
+      CONDITIONS DE SANTÉ : $healthInfo.
+      DIFFICULTÉ SOUHAITÉE : $_recipeDifficulty.
+      REPAS À INCLURE : $mealTypesStr.
+      ${userPrefs.isNotEmpty ? "CONSIGNE UTILISATEUR PRIORITAIRE : $userPrefs." : ""}
       CONTRAINTE CONTEXTUELLE DE LA JOURNÉE : $contextualConstraint
       INSTRUCTIONS VITALES:
-      - Remplit le champ "recipe_instructions" avec des instructions TRES DETAILLEES, claires et étape par étape (plusieurs phrases) pour que l'utilisateur puisse cuisiner la recette. 
-      - Le JSON doit valider avec certitude absolue la structure suivante. Evite les tableaux à la racine, mets toujours la clé "meals".
+      - Remplis le champ "recipe_instructions" avec des instructions détaillées, claires et étape par étape pour que l'utilisateur puisse cuisiner la recette.
+      - Respecte impérativement les régimes, allergies et consignes utilisateur ci-dessus.
+      - Le JSON doit valider avec certitude absolue la structure suivante. Mets toujours la clé "meals".
       
       Format JSON strict :
       {
@@ -600,7 +645,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
             "estimatedProteins": 35.0,
             "estimatedCarbs": 40.0,
             "estimatedFats": 12.0,
-            "recipe_instructions": "1. Coupez le poulet en dés. 2. Faites chauffer la poêle... etc."
+            "recipe_instructions": "1. Coupez... 2. Faites chauffer..."
           }
         ]
       }
@@ -668,10 +713,12 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
               ingredientsToFetch.map((e) => SL.usdaNlp.getMacrosFromUSDA(e['name']!, e['measure']!)),
             );
             for (var macros in results) {
-              totalCal += (macros['calories'] as num?)?.toDouble() ?? 0.0;
-              totalPro += (macros['proteins'] as num?)?.toDouble() ?? 0.0;
-              totalCarb += (macros['carbs'] as num?)?.toDouble() ?? 0.0;
-              totalFat += (macros['fats'] as num?)?.toDouble() ?? 0.0;
+              if (macros != null) {
+                totalCal += macros['calories'] ?? 0.0;
+                totalPro += macros['proteins'] ?? 0.0;
+                totalCarb += macros['carbs'] ?? 0.0;
+                totalFat += macros['fats'] ?? 0.0;
+              }
             }
           }
 
@@ -986,11 +1033,9 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                                           ),
                                         ),
                                         Text(
-                                          index == 0
-                                              ? "Entrée"
-                                              : index == 1
-                                              ? "Plat"
-                                              : "Dessert",
+                                          meal['_categoryLabel']?.toString() ??
+                                              meal['strCategory']?.toString() ??
+                                              "Suggestion",
                                           style: const TextStyle(
                                             color: Colors.grey,
                                             fontSize: 12,
@@ -1191,11 +1236,14 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
           lastDay: DateTime.utc(2030, 12, 31),
           focusedDay: _focusedDay,
           selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
-          onDaySelected:
-              (selectedDay, focusedDay) => setState(() {
-                _selectedDay = selectedDay;
-                _focusedDay = focusedDay;
-              }),
+          onDaySelected: (selectedDay, focusedDay) {
+            final localSelected = DateTime(selectedDay.year, selectedDay.month, selectedDay.day);
+            final localFocused = DateTime(focusedDay.year, focusedDay.month, focusedDay.day);
+            setState(() {
+              _selectedDay = localSelected;
+              _focusedDay = localFocused;
+            });
+          },
           headerStyle: const HeaderStyle(
             formatButtonVisible: false,
             titleCentered: true,
@@ -1296,7 +1344,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                           onPressed: () {
                             widget.addFoodEntryToTracker(meal.toFoodEntry());
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text(" ajouté !")),
+                              SnackBar(content: Text("${meal.mealName} ajouté !")),
                             );
                           },
                         ),

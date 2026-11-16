@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
 import 'notification_service.dart';
 import 'long_term_memory_service.dart';
@@ -6,7 +7,6 @@ import 'long_term_memory_service.dart';
 class SocialFriend {
   final String uid;
   final String displayName;
-  final String email;
   final double currentSteps;
   final double targetSteps;
   final double caloriesBurned;
@@ -16,7 +16,6 @@ class SocialFriend {
   SocialFriend({
     required this.uid,
     required this.displayName,
-    required this.email,
     required this.currentSteps,
     required this.targetSteps,
     required this.caloriesBurned,
@@ -28,15 +27,13 @@ class SocialFriend {
     return SocialFriend(
       uid: id,
       displayName: data['displayName'] ?? data['name'] ?? 'Ami NutriZen',
-      email: data['email'] ?? '',
-      currentSteps: (data['currentSteps'] ?? 0).toDouble(),
+      currentSteps: ((data['rank_steps'] ?? data['currentSteps']) ?? 0).toDouble(),
       targetSteps: (data['targetSteps'] ?? 10000).toDouble(),
-      caloriesBurned: (data['caloriesBurned'] ?? 0).toDouble(),
-      currentWeight: (data['currentWeight'] ?? 70.0).toDouble(),
-      lastActive:
-          data['lastActive'] != null
-              ? (data['lastActive'] as Timestamp).toDate()
-              : DateTime.now(),
+      caloriesBurned: ((data['rank_weeklyKcal'] ?? data['caloriesBurned']) ?? 0).toDouble(),
+      currentWeight: ((data['rank_currentWeight'] ?? data['currentWeight']) ?? 70.0).toDouble(),
+      lastActive: (data['rank_lastActive'] ?? data['lastActive']) is Timestamp
+          ? ((data['rank_lastActive'] ?? data['lastActive']) as Timestamp).toDate()
+          : DateTime.now(),
     );
   }
 }
@@ -171,6 +168,7 @@ class FriendActivityFeed {
 
 class SocialService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
+  final FirebaseFunctions _functions = FirebaseFunctions.instance;
   final NotificationService _notificationService;
   final LongTermMemoryService _memoryService;
   final String userId;
@@ -179,93 +177,118 @@ class SocialService {
     required this.userId,
     required NotificationService notificationService,
     required LongTermMemoryService memoryService,
-  }) : _notificationService = notificationService,
-       _memoryService = memoryService;
+  })  : _notificationService = notificationService,
+        _memoryService = memoryService;
 
-  /// Ajoute un ami par son adresse e-mail ou UID (CORRIGÉ)
-  Future<bool> addFriend(String emailOrUid) async {
-    if (userId.isEmpty || emailOrUid.isEmpty) return false;
+  Future<Set<String>> getBlockedUserIds() async {
+    if (userId.isEmpty) return {};
     try {
-      String targetUid = '';
-      String friendName = 'Ami NutriZen';
-      String friendEmail = emailOrUid.trim();
+      final snap = await _db.collection('users').doc(userId).collection('blocked').get();
+      return snap.docs.map((d) => d.id).toSet();
+    } catch (_) {
+      return {};
+    }
+  }
 
-      // 1. Tentative de recherche par Email
-      var query =
-          await _db
-              .collection('users')
-              .where('email', isEqualTo: emailOrUid.trim())
-              .limit(1)
-              .get();
+  Future<void> blockUser(String targetUid) async {
+    if (userId.isEmpty || targetUid.isEmpty) return;
+    await _db.collection('users').doc(userId).collection('blocked').doc(targetUid).set({
+      'blockedAt': FieldValue.serverTimestamp(),
+    });
+    // Retirer également des amis
+    await _db.collection('users').doc(userId).collection('friends').doc(targetUid).delete();
+  }
 
-      if (query.docs.isNotEmpty) {
-        targetUid = query.docs.first.id;
-        friendName =
-            query.docs.first.data()['displayName'] ??
-            query.docs.first.data()['firstName'] ??
-            'Ami';
-      } else {
-        // 2. Tentative par UID (Document ID)
-        final docSnap =
-            await _db.collection('users').doc(emailOrUid.trim()).get();
-        if (docSnap.exists) {
-          targetUid = docSnap.id;
-          friendName =
-              docSnap.data()?['displayName'] ??
-              docSnap.data()?['firstName'] ??
-              'Ami';
-          friendEmail = docSnap.data()?['email'] ?? emailOrUid.trim();
-        } else {
-          return false; // L'utilisateur n'existe pas dans la base
-        }
+  /// Ajoute un ami par e-mail ou UID via Cloud Function sécurisée (Points 63 & 65)
+  Future<bool> addFriend(String emailOrUid) async {
+    if (userId.isEmpty || emailOrUid.trim().isEmpty) return false;
+    try {
+      final res = await _functions.httpsCallable('findUserByEmailOrUid').call({
+        'query': emailOrUid.trim(),
+      });
+      final data = res.data;
+      if (data is Map && data['found'] == true) {
+        final targetUid = data['uid'].toString();
+        final friendName = (data['displayName'] ?? 'Ami NutriZen').toString();
+        if (targetUid == userId) return false;
+
+        await _db
+            .collection('users')
+            .doc(userId)
+            .collection('friends')
+            .doc(targetUid)
+            .set({
+          'addedAt': FieldValue.serverTimestamp(),
+          'displayName': friendName,
+        }, SetOptions(merge: true));
+
+        return true;
       }
-
-      if (targetUid == userId) return false; // Ne peut pas s'ajouter soi-même
-
-      await _db
-          .collection('users')
-          .doc(userId)
-          .collection('friends')
-          .doc(targetUid)
-          .set({
-            'addedAt': FieldValue.serverTimestamp(),
-            'displayName': friendName,
-            'email': friendEmail,
-          }, SetOptions(merge: true));
-
-      return true;
+      return false;
     } catch (e) {
       debugPrint("Erreur ajout ami: $e");
       return false;
     }
   }
 
-  /// Récupère la liste des amis (OPTIMISÉ avec whereIn)
+  /// Récupère la liste des amis depuis public_profiles en filtrant les utilisateurs bloqués (Points 6, 64, 65)
   Future<List<SocialFriend>> getFriends() async {
     if (userId.isEmpty) return [];
     try {
-      final snapshot =
-          await _db.collection('users').doc(userId).collection('friends').get();
-
+      final blocked = await getBlockedUserIds();
+      final snapshot = await _db.collection('users').doc(userId).collection('friends').get();
       if (snapshot.docs.isEmpty) return [];
 
-      final friendIds = snapshot.docs.map((d) => d.id).toList();
-      List<SocialFriend> friends = [];
+      final friendDocsMap = {
+        for (var d in snapshot.docs)
+          if (!blocked.contains(d.id)) d.id: d.data()
+      };
+      final friendIds = friendDocsMap.keys.toList();
+      if (friendIds.isEmpty) return [];
 
-      // Firestore limite 'whereIn' à 30 éléments. On découpe par lots de 30.
+      final List<SocialFriend> friends = [];
       for (var i = 0; i < friendIds.length; i += 30) {
         final chunk = friendIds.sublist(
           i,
           i + 30 > friendIds.length ? friendIds.length : i + 30,
         );
-        final usersQuery =
-            await _db
-                .collection('users')
-                .where(FieldPath.documentId, whereIn: chunk)
-                .get();
+        final pubQuery = await _db
+            .collection('public_profiles')
+            .where(FieldPath.documentId, whereIn: chunk)
+            .get();
 
-        for (var doc in usersQuery.docs) {
-          friends.add(SocialFriend.fromFirestore(doc.data(), doc.id));
+        final foundIds = <String>{};
+        for (var doc in pubQuery.docs) {
+          foundIds.add(doc.id);
+          final d = doc.data();
+          if (d['privacyFriends'] == true || d['privacyWorld'] == true) {
+            friends.add(SocialFriend.fromFirestore(d, doc.id));
+          } else {
+            // L'ami n'a pas activé le partage de ses stats : n'afficher que son nom
+            friends.add(SocialFriend(
+              uid: doc.id,
+              displayName: (d['displayName'] ?? friendDocsMap[doc.id]?['displayName'] ?? 'Ami NutriZen').toString(),
+              currentSteps: 0,
+              targetSteps: 10000,
+              caloriesBurned: 0,
+              currentWeight: 70.0,
+              lastActive: DateTime.now(),
+            ));
+          }
+        }
+        // Fallback si l'ami n'a pas encore de public_profile
+        for (final id in chunk) {
+          if (!foundIds.contains(id)) {
+            friends.add(SocialFriend(
+              uid: id,
+              displayName: (friendDocsMap[id]?['displayName'] ?? 'Ami NutriZen').toString(),
+              currentSteps: 0,
+              targetSteps: 10000,
+              caloriesBurned: 0,
+              currentWeight: 70.0,
+              lastActive: DateTime.now(),
+            ));
+          }
         }
       }
       return friends;
@@ -275,7 +298,6 @@ class SocialService {
     }
   }
 
-  /// CRÉER UN DUEL (Depuis la carte d'un ami ou le FAB)
   Future<String?> createDuel({
     required String opponentUid,
     required String opponentName,
@@ -287,8 +309,12 @@ class SocialService {
   }) async {
     if (userId.isEmpty || opponentUid.isEmpty) return null;
     try {
+      final blocked = await getBlockedUserIds();
+      if (blocked.contains(opponentUid)) return null;
+
+      final pubDoc = await _db.collection('public_profiles').doc(userId).get();
       final userDoc = await _db.collection('users').doc(userId).get();
-      final creatorName =
+      final creatorName = pubDoc.data()?['displayName'] ??
           userDoc.data()?['displayName'] ??
           userDoc.data()?['firstName'] ??
           'Moi';
@@ -317,8 +343,6 @@ class SocialService {
         body: "Vous avez défié $opponentName sur le thème ${type.typeLabel} !",
       );
 
-      // ✅ CORRECTION : Suppression de l'appel httpsCallable redondant et dangereux.
-      // Le trigger Firestore 'onChallengeCreated' enverra automatiquement la notification push à l'adversaire.
       return docRef.id;
     } catch (e) {
       debugPrint("Erreur création duel: $e");
@@ -326,7 +350,6 @@ class SocialService {
     }
   }
 
-  /// ACCEPTER UN DUEL
   Future<void> acceptDuel(String challengeId) async {
     try {
       await _db.collection('challenges').doc(challengeId).update({
@@ -338,14 +361,11 @@ class SocialService {
         title: "Duel Accepté ! ⚔️",
         body: "Le duel est désormais actif. Que le meilleur gagne !",
       );
-
-      // ✅ CORRECTION : Le trigger Firestore 'onChallengeStatusUpdated' notifie automatiquement le créateur.
     } catch (e) {
       debugPrint("Erreur acceptation duel: $e");
     }
   }
 
-  /// REFUSER UN DUEL
   Future<void> declineDuel(String challengeId) async {
     try {
       await _db.collection('challenges').doc(challengeId).update({
@@ -356,107 +376,19 @@ class SocialService {
     }
   }
 
-  /// CALCULER LE SCORE D'UN UTILISATEUR POUR UN DUEL
-  Future<double> calculateScoreForUser(
-    String uid,
-    ChallengeType type,
-    DateTime start,
-    DateTime end,
-  ) async {
-    try {
-      final startTimestamp = Timestamp.fromDate(start);
-      final endTimestamp = Timestamp.fromDate(end);
-
-      if (type == ChallengeType.steps || type == ChallengeType.calories) {
-        final snap =
-            await _db
-                .collection('users')
-                .doc(uid)
-                .collection('activities')
-                .where('timestamp', isGreaterThanOrEqualTo: startTimestamp)
-                .where('timestamp', isLessThanOrEqualTo: endTimestamp)
-                .get();
-
-        double total = 0.0;
-        for (var doc in snap.docs) {
-          final data = doc.data();
-          if (type == ChallengeType.steps) {
-            if (data['activityType'] == 'Marche_Auto') {
-              final String desc = (data['description'] ?? '').replaceAll(RegExp(r'[\s,\.]'), '');
-              final RegExp reg = RegExp(r'(\d+)pas', caseSensitive: false);
-              final match = reg.firstMatch(desc);
-              if (match != null) {
-                total += double.tryParse(match.group(1) ?? '0') ?? 0.0;
-              }
-            }
-          } else {
-            total += (data['caloriesBurned'] ?? 0.0).toDouble();
-          }
-        }
-        return total;
-      } else if (type == ChallengeType.water) {
-        final snap =
-            await _db
-                .collection('users')
-                .doc(uid)
-                .collection('waterEntries')
-                .where('timestamp', isGreaterThanOrEqualTo: startTimestamp)
-                .where('timestamp', isLessThanOrEqualTo: endTimestamp)
-                .get();
-
-        return snap.docs.fold<double>(0.0, (acc, doc) {
-          final data = doc.data();
-          final amount = (data['amount'] as num?)?.toDouble();
-          if (amount != null) {
-            // Dans WaterEntry, amount est typiquement stocké en Litres (ex: 0.5 pour 500ml).
-            // Si la valeur est <= 15, il s'agit de Litres -> conversion en ml.
-            if (amount <= 15.0) {
-              return acc + (amount * 1000.0);
-            }
-            return acc + amount;
-          }
-          final amountMl = (data['amountMl'] as num?)?.toDouble();
-          return acc + (amountMl ?? 0.0);
-        });
-      } else if (type == ChallengeType.fasting) {
-        final snap =
-            await _db
-                .collection('users')
-                .doc(uid)
-                .collection('fastingSessions')
-                .where('startTime', isGreaterThanOrEqualTo: startTimestamp)
-                .where('startTime', isLessThanOrEqualTo: endTimestamp)
-                .get();
-
-        return snap.docs.fold<double>(0.0, (acc, doc) {
-          final data = doc.data();
-          // ✅ CORRECTION : durationSeconds au lieu de durationMinutes et conversion en heures
-          final durationSeconds = ((data['durationSeconds'] ?? 0) as num).toDouble();
-          return acc + (durationSeconds / 3600.0);
-        });
-      }
-      return 0.0;
-    } catch (e) {
-      debugPrint("Erreur calcul score duel ($uid): $e");
-      return 0.0;
-    }
-  }
-
-  /// RÉCUPÉRER MES DUELS ACTIFS, EN ATTENTE ET TERMINÉS
+  /// Récupère mes duels et délègue l'évaluation des duels actifs au serveur (Points 4, 5, 6, 68, 69)
   Future<List<SocialChallenge>> getMyDuels() async {
     if (userId.isEmpty) return [];
     try {
-      final snapCreator =
-          await _db
-              .collection('challenges')
-              .where('creatorUid', isEqualTo: userId)
-              .get();
-
-      final snapOpponent =
-          await _db
-              .collection('challenges')
-              .where('opponentUid', isEqualTo: userId)
-              .get();
+      final blocked = await getBlockedUserIds();
+      final snapCreator = await _db
+          .collection('challenges')
+          .where('creatorUid', isEqualTo: userId)
+          .get();
+      final snapOpponent = await _db
+          .collection('challenges')
+          .where('opponentUid', isEqualTo: userId)
+          .get();
 
       final Map<String, DocumentSnapshot<Map<String, dynamic>>> allDocs = {};
       for (var doc in snapCreator.docs) {
@@ -467,60 +399,32 @@ class SocialService {
       }
 
       final List<SocialChallenge> challenges = [];
-      final DateTime now = DateTime.now();
-
       for (var entry in allDocs.entries) {
-        final doc = entry.value;
-        final challenge = SocialChallenge.fromFirestore(doc.data()!, doc.id);
-        if (challenge.status != ChallengeStatus.declined) {
+        final challenge = SocialChallenge.fromFirestore(entry.value.data()!, entry.value.id);
+        final otherUid = challenge.creatorUid == userId ? challenge.opponentUid : challenge.creatorUid;
+        if (challenge.status != ChallengeStatus.declined && !blocked.contains(otherUid)) {
           challenges.add(challenge);
         }
       }
 
-      // ✅ CORRECTION & OPTIMISATION : Calcul uniquement sur les duels actifs (évite l'explosion de requêtes sur les duels terminés)
       await Future.wait(
         challenges.map((challenge) async {
           if (challenge.status == ChallengeStatus.active) {
-            challenge.creatorScore = await calculateScoreForUser(
-              challenge.creatorUid,
-              challenge.type,
-              challenge.startDate,
-              challenge.endDate,
-            );
-            challenge.opponentScore = await calculateScoreForUser(
-              challenge.opponentUid,
-              challenge.type,
-              challenge.startDate,
-              challenge.endDate,
-            );
-
-            if (now.isAfter(challenge.endDate)) {
-              challenge.status = ChallengeStatus.finished;
-              final winnerUid =
-                  challenge.creatorScore >= challenge.opponentScore
-                      ? challenge.creatorUid
-                      : challenge.opponentUid;
-              challenge.winnerUid = winnerUid;
-
-              await _db.collection('challenges').doc(challenge.id).update({
-                'status': ChallengeStatus.finished.name,
-                'creatorScore': challenge.creatorScore,
-                'opponentScore': challenge.opponentScore,
-                'winnerUid': winnerUid,
+            try {
+              final res = await _functions.httpsCallable('evaluateDuel').call({
+                'challengeId': challenge.id,
               });
-
-              final winnerName =
-                  winnerUid == challenge.creatorUid
-                      ? challenge.creatorName
-                      : challenge.opponentName;
-              final loserName =
-                  winnerUid == challenge.creatorUid
-                      ? challenge.opponentName
-                      : challenge.creatorName;
-              await publishSuccessActivity(
-                "🏆 Victoire en Duel",
-                "a vu $winnerName l'emporter sur $loserName (${challenge.creatorScore.toInt()} vs ${challenge.opponentScore.toInt()})",
-              );
+              final data = res.data;
+              if (data is Map) {
+                challenge.creatorScore = (data['creatorScore'] as num?)?.toDouble() ?? challenge.creatorScore;
+                challenge.opponentScore = (data['opponentScore'] as num?)?.toDouble() ?? challenge.opponentScore;
+                if (data['status'] == 'finished') {
+                  challenge.status = ChallengeStatus.finished;
+                  challenge.winnerUid = data['winnerUid']?.toString();
+                }
+              }
+            } catch (e) {
+              debugPrint("Erreur évaluation duel ${challenge.id}: $e");
             }
           }
         }),
@@ -534,54 +438,56 @@ class SocialService {
     }
   }
 
-  /// Récupère le fil d'actualité des amis (VRAIE REQUÊTE FIRESTORE)
+  /// Récupère le fil d'actualité des amis (filtre bloqués + vérifie isLiked réel) (Points 6 & 67)
   Future<List<FriendActivityFeed>> getFriendActivityFeed() async {
+    if (userId.isEmpty) return [];
     try {
-      final friendsSnap =
-          await _db.collection('users').doc(userId).collection('friends').get();
-      final friendIds = friendsSnap.docs.map((d) => d.id).toList();
+      final blocked = await getBlockedUserIds();
+      final friendsSnap = await _db.collection('users').doc(userId).collection('friends').get();
+      final friendIds = friendsSnap.docs.map((d) => d.id).where((id) => !blocked.contains(id)).toList();
 
       if (friendIds.isEmpty) return [];
 
-      // Firestore limite 'whereIn' à 30 éléments
-      final feedQuery =
-          await _db
-              .collection('social_feed')
-              .where('userId', whereIn: friendIds.take(30).toList())
-              .orderBy('timestamp', descending: true)
-              .limit(20)
-              .get();
+      final feedQuery = await _db
+          .collection('social_feed')
+          .where('userId', whereIn: friendIds.take(30).toList())
+          .orderBy('timestamp', descending: true)
+          .limit(20)
+          .get();
 
-      return feedQuery.docs.map((doc) {
+      final items = await Future.wait(feedQuery.docs.map((doc) async {
         final data = doc.data();
+        bool liked = false;
+        try {
+          final likeDoc = await doc.reference.collection('likes').doc(userId).get();
+          liked = likeDoc.exists;
+        } catch (_) {}
+
         return FriendActivityFeed(
           id: doc.id,
           friendId: data['userId'] ?? '',
           friendName: data['displayName'] ?? 'Ami',
           badgeTitle: data['badgeTitle'] ?? 'Succès',
           description: data['description'] ?? '',
-          timestamp:
-              (data['timestamp'] as Timestamp?)?.toDate() ?? DateTime.now(),
-          likesCount: data['likesCount'] ?? 0,
-          isLiked: false,
+          timestamp: (data['timestamp'] as Timestamp?)?.toDate() ?? DateTime.now(),
+          likesCount: (data['likesCount'] as num?)?.toInt() ?? 0,
+          isLiked: liked,
         );
-      }).toList();
+      }));
+
+      return items;
     } catch (e) {
       debugPrint("Erreur chargement feed: $e");
       return [];
     }
   }
 
-  /// Publie un succès dans le fil d'actualités
-  Future<void> publishSuccessActivity(
-    String badgeTitle,
-    String description,
-  ) async {
+  Future<void> publishSuccessActivity(String badgeTitle, String description) async {
     if (userId.isEmpty) return;
     try {
-      // Récupérer le nom de l'utilisateur pour l'afficher dans le feed
+      final pubDoc = await _db.collection('public_profiles').doc(userId).get();
       final userDoc = await _db.collection('users').doc(userId).get();
-      final displayName =
+      final displayName = pubDoc.data()?['displayName'] ??
           userDoc.data()?['displayName'] ??
           userDoc.data()?['firstName'] ??
           'Moi';
@@ -599,25 +505,22 @@ class SocialService {
     }
   }
 
-  /// Soutien Proactif (CORRECTION DU BUG DE COLLISION D'ID)
   Future<void> checkFriendsInactivity() async {
     final friends = await getFriends();
     final now = DateTime.now();
     for (var friend in friends) {
       final daysInactive = now.difference(friend.lastActive).inDays;
       if (daysInactive >= 3) {
-        bool alreadyNotified = await _memoryService.hasReceivedAdviceRecently(
+        final bool alreadyNotified = await _memoryService.hasReceivedAdviceRecently(
           'friend_inactivity_${friend.uid}',
           thresholdHours: 72,
         );
         if (!alreadyNotified) {
-          // ✅ Hash complet pour éviter les collisions
           final notificationId = 'friend_${friend.uid}'.hashCode.abs() % 100000;
           await _notificationService.showInstantNotification(
             id: notificationId,
             title: "Soutien Proactif 🤝",
-            body:
-                "${friend.displayName} semble inactif depuis 3j. Envoyez-lui de la force !",
+            body: "${friend.displayName} semble inactif depuis 3j. Envoyez-lui de la force !",
           );
           await _memoryService.recordAdvice('friend_inactivity_${friend.uid}');
         }
@@ -625,30 +528,29 @@ class SocialService {
     }
   }
 
-  /// NOUVEAU : Gère le Like/Unlike d'un post du feed social (Persistant)
-  Future<void> toggleLikeOnFeed(String feedId, bool isCurrentlyLiked) async {
+  /// Like/Unlike atomique par utilisateur via Cloud Function (Points 5 & 67)
+  Future<Map<String, dynamic>?> toggleLikeOnFeed(String feedId, bool isCurrentlyLiked) async {
     try {
-      final feedRef = _db.collection('social_feed').doc(feedId);
-      if (isCurrentlyLiked) {
-        // L'utilisateur vient de cliquer pour unliker (donc c'était liké)
-        await feedRef.update({'likesCount': FieldValue.increment(-1)});
-      } else {
-        // L'utilisateur vient de liker
-        await feedRef.update({'likesCount': FieldValue.increment(1)});
+      final res = await _functions.httpsCallable('toggleFeedLike').call({'feedId': feedId});
+      if (res.data is Map) {
+        return Map<String, dynamic>.from(res.data);
       }
     } catch (e) {
       debugPrint("Erreur like/unlike: $e");
     }
+    return null;
   }
 
-  /// Envoie de la force (Local + FCM Push au destinataire)
+  /// Envoie de la force (FCM Push au destinataire + confirmation locale) (Point 66)
   Future<void> sendEncouragement(String friendUid, String friendName) async {
-    // Hash dynamique pour éviter que les notifications ne s'écrasent entre elles
+    try {
+      await _functions.httpsCallable('sendEncouragementPush').call({'friendUid': friendUid});
+    } catch (e) {
+      debugPrint("Erreur envoi push encouragement: $e");
+    }
+
     final notificationId =
-        'enc_${friendUid}_${DateTime.now().millisecondsSinceEpoch}'.hashCode
-            .abs() %
-        100000;
-    // Notification locale de confirmation pour l'émetteur
+        'enc_${friendUid}_${DateTime.now().millisecondsSinceEpoch}'.hashCode.abs() % 100000;
     await _notificationService.showInstantNotification(
       id: notificationId,
       title: "Encouragement envoyé ! 💪",

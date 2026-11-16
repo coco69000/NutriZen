@@ -156,7 +156,7 @@ class RankLevel {
     if (score < 300) return const RankLevel(3, 'Habitué(e)', '🏃');
     if (score < 400) return const RankLevel(4, 'Athlète', '💪');
     if (score < 500) return const RankLevel(5, 'Champion(ne)', '🏅');
-    if (score < 600) return const RankLevel(6, 'Elite', '🏆');
+    if (score < 600) return const RankLevel(6, 'Élite', '🏆');
     return const RankLevel(7, 'Légende', '👑');
   }
 }

@@ -683,7 +683,7 @@ class _SocialTabState extends State<SocialTab>
                                             fontSize: 15),
                                       ),
                                       Text(
-                                        friend.email,
+                                        '${friend.currentSteps.toInt()} pas • ${friend.caloriesBurned.toInt()} kcal',
                                         style: TextStyle(
                                             fontSize: 12,
                                             color: Colors.grey.shade600),
@@ -1092,21 +1092,29 @@ class _SocialTabState extends State<SocialTab>
               ),
               const SizedBox(height: 10),
               ...finishedDuels.map((duel) {
-                final bool iWon = duel.winnerUid == widget.socialService.userId;
+                final bool isDraw = duel.winnerUid == 'draw';
+                final bool iWon = !isDraw && duel.winnerUid == widget.socialService.userId;
+                final String otherName = duel.creatorUid == widget.socialService.userId
+                    ? duel.opponentName
+                    : duel.creatorName;
                 return Card(
                   margin: const EdgeInsets.only(bottom: 10),
                   child: ListTile(
                     leading: CircleAvatar(
-                      backgroundColor: iWon ? Colors.amber : Colors.grey.shade400,
+                      backgroundColor: isDraw
+                          ? Colors.blueGrey
+                          : (iWon ? Colors.amber : Colors.grey.shade400),
                       child: Icon(
-                        iWon ? Icons.emoji_events : Icons.sentiment_dissatisfied,
+                        isDraw
+                            ? Icons.handshake
+                            : (iWon ? Icons.emoji_events : Icons.sentiment_dissatisfied),
                         color: Colors.white,
                       ),
                     ),
                     title: Text(
-                      iWon
-                          ? 'Victoire contre ${duel.creatorUid == widget.socialService.userId ? duel.opponentName : duel.creatorName} ! 🎉'
-                          : 'Défaite en duel',
+                      isDraw
+                          ? 'Match nul contre $otherName 🤝'
+                          : (iWon ? 'Victoire contre $otherName ! 🎉' : 'Défaite contre $otherName'),
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                     subtitle: Text(
@@ -1189,12 +1197,26 @@ class _SocialTabState extends State<SocialTab>
                   onPressed: () async {
                     final messenger = ScaffoldMessenger.of(context);
                     final bool wasLiked = activity.isLiked;
+                    final int prevCount = activity.likesCount;
                     setState(() {
                       activity.isLiked = !wasLiked;
-                      activity.likesCount += activity.isLiked ? 1 : -1;
+                      activity.likesCount = (prevCount + (activity.isLiked ? 1 : -1)).clamp(0, 1000000);
                     });
 
-                    await widget.socialService.toggleLikeOnFeed(activity.id, wasLiked);
+                    final serverRes = await widget.socialService.toggleLikeOnFeed(activity.id, wasLiked);
+                    if (mounted) {
+                      if (serverRes != null) {
+                        setState(() {
+                          activity.isLiked = serverRes['isLiked'] == true;
+                          activity.likesCount = (serverRes['likesCount'] as num?)?.toInt() ?? activity.likesCount;
+                        });
+                      } else {
+                        setState(() {
+                          activity.isLiked = wasLiked;
+                          activity.likesCount = prevCount;
+                        });
+                      }
+                    }
 
                     messenger.showSnackBar(
                       SnackBar(
@@ -1288,7 +1310,7 @@ class _SocialTabState extends State<SocialTab>
               const Text('Motif du signalement :', style: TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
-                value: selectedReason,
+                initialValue: selectedReason,
                 isExpanded: true,
                 items: reasons.map((r) => DropdownMenuItem(value: r, child: Text(r, style: const TextStyle(fontSize: 13)))).toList(),
                 onChanged: (val) {
@@ -1304,6 +1326,7 @@ class _SocialTabState extends State<SocialTab>
             ),
             ElevatedButton(
               onPressed: () async {
+                final messenger = ScaffoldMessenger.of(this.context);
                 Navigator.pop(ctx);
                 try {
                   await FirebaseFirestore.instance.collection('reports').add({
@@ -1317,7 +1340,7 @@ class _SocialTabState extends State<SocialTab>
                     'status': 'pending',
                   });
                   if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    messenger.showSnackBar(
                       const SnackBar(
                         content: Text('Signalement envoyé. Notre équipe modère sous 24h.'),
                         backgroundColor: Colors.green,
@@ -1326,7 +1349,7 @@ class _SocialTabState extends State<SocialTab>
                   }
                 } catch (e) {
                   if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    messenger.showSnackBar(
                       SnackBar(content: Text('Erreur: $e'), backgroundColor: Colors.red),
                     );
                   }
@@ -1365,21 +1388,14 @@ class _SocialTabState extends State<SocialTab>
           ),
           ElevatedButton(
             onPressed: () async {
+              final messenger = ScaffoldMessenger.of(this.context);
               Navigator.pop(ctx);
               try {
                 if (targetUid.isNotEmpty) {
-                  await FirebaseFirestore.instance
-                      .collection('users')
-                      .doc(widget.myUid)
-                      .collection('blocked')
-                      .doc(targetUid)
-                      .set({
-                    'blockedAt': FieldValue.serverTimestamp(),
-                    'displayName': targetName,
-                  });
+                  await widget.socialService.blockUser(targetUid);
                 }
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  messenger.showSnackBar(
                     SnackBar(
                       content: Text('$targetName a été bloqué(e).'),
                       backgroundColor: Colors.grey,
@@ -1389,7 +1405,7 @@ class _SocialTabState extends State<SocialTab>
                 }
               } catch (e) {
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  messenger.showSnackBar(
                     SnackBar(content: Text('Erreur: $e'), backgroundColor: Colors.red),
                   );
                 }

@@ -1,15 +1,9 @@
 //main.dart
 import 'dart:io';
 
-// 1. DONNEZ UN ALIAS EXPLICITE À FLUTTER
-import 'package:flutter/material.dart' as flutter;
-// Gardez aussi l'import normal pour que le reste du fichier fonctionne sans préfixe
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'l10n/app_localizations.dart';
-import 'package:provider/provider.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
-import 'package:purchases_ui_flutter/purchases_ui_flutter.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'screens/menu_planning_tab.dart';
@@ -22,7 +16,6 @@ import 'package:intl/intl.dart';
 import 'dart:async';
 import 'dart:math';
 import 'package:image_picker/image_picker.dart';
-import 'package:uuid/uuid.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -31,6 +24,8 @@ import 'screens/activities/exercise_library_screen.dart';
 import 'services/service_locator.dart';
 import 'services/notification_service.dart';
 import 'services/exercise_library_service.dart';
+import 'services/habit_service.dart';
+import 'services/long_term_memory_service.dart';
 import 'onboarding_flow_screen.dart';
 import 'models/badge_model.dart';
 import 'services/badge_service.dart';
@@ -40,7 +35,7 @@ import 'screens/social_tab.dart';
 import 'models/ranking_models.dart';
 import 'services/ranking_service.dart';
 
-// Firebase imports... (inchangés)
+// Firebase imports
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -64,128 +59,30 @@ export 'models/meal_plan_entry.dart';
 export 'models/user_profile.dart';
 export 'services/usage_tracker_service.dart';
 
-// NOUVEAU: Notifier global pour le mode de thème (Clair / Sombre / Système)
+// Notifier global pour le mode de thème (Clair / Sombre / Système)
 final ValueNotifier<ThemeMode> appThemeNotifier = ValueNotifier(
   ThemeMode.system,
 );
-
-class AppStateProvider extends ChangeNotifier {
-  final FirestoreService _firestoreService;
-  List<FoodEntry> allFoodEntries = [];
-  List<ActivityEntry> allActivities = [];
-  List<WeightEntry> allWeightEntries = [];
-
-  AppStateProvider(this._firestoreService) {
-    loadData();
-  }
-
-  DateTime selectedMonth = DateTime.now();
-
-  Future<void> loadData() async {
-    allFoodEntries = await _firestoreService.getCollectionForMonth<FoodEntry>(
-      'foodEntries',
-      selectedMonth,
-      FoodEntry.fromFirestore,
-      (e) => e.toFirestore(),
-    );
-    allActivities = await _firestoreService
-        .getCollectionForMonth<ActivityEntry>(
-          'activities',
-          selectedMonth,
-          ActivityEntry.fromFirestore,
-          (e) => e.toFirestore(),
-        );
-    allWeightEntries = await _firestoreService.getCollection<WeightEntry>(
-      'weightEntries',
-      WeightEntry.fromFirestore,
-      (e) => e.toFirestore(),
-    );
-    notifyListeners();
-  }
-
-  Future<void> loadFoodEntriesForMonth(DateTime month) async {
-    selectedMonth = month;
-    allFoodEntries = await _firestoreService.getCollectionForMonth<FoodEntry>(
-      'foodEntries',
-      month,
-      FoodEntry.fromFirestore,
-      (e) => e.toFirestore(),
-    );
-    allActivities = await _firestoreService
-        .getCollectionForMonth<ActivityEntry>(
-          'activities',
-          month,
-          ActivityEntry.fromFirestore,
-          (e) => e.toFirestore(),
-        );
-    notifyListeners();
-  }
-
-  Future<void> addFoodEntry(FoodEntry entry) async {
-    allFoodEntries.add(entry);
-    notifyListeners();
-    await _firestoreService.addDocument(
-      'foodEntries',
-      entry,
-      (e) => e.toFirestore(),
-    );
-  }
-
-  Future<void> addActivityEntry(ActivityEntry entry) async {
-    allActivities.add(entry);
-    notifyListeners();
-    await _firestoreService.addDocument(
-      'activities',
-      entry,
-      (e) => e.toFirestore(),
-    );
-  }
-
-  Future<void> addWeightEntry(WeightEntry entry) async {
-    final existingIndex = allWeightEntries.indexWhere(
-      (e) => isSameDay(e.date, entry.date),
-    );
-    if (existingIndex != -1) {
-      allWeightEntries[existingIndex] = entry;
-    } else {
-      allWeightEntries.add(entry);
-    }
-    notifyListeners();
-    if (existingIndex != -1) {
-      await _firestoreService.setDocument(
-        'weightEntries',
-        allWeightEntries[existingIndex].id,
-        entry,
-        WeightEntry.fromFirestore,
-        (e) => e.toFirestore(),
-      );
-    } else {
-      await _firestoreService.addDocument(
-        'weightEntries',
-        entry,
-        (e) => e.toFirestore(),
-      );
-    }
-  }
-}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  // 1. Activation de Play Integrity via Firebase App Check
+  // 1. Activation de Play Integrity / App Attest via Firebase App Check
   await FirebaseAppCheck.instance.activate(
-    androidProvider: kReleaseMode 
-        ? AndroidProvider.playIntegrity 
-        : AndroidProvider.debug,
-    appleProvider: kReleaseMode 
-        ? AppleProvider.deviceCheck 
-        : AppleProvider.debug,
+    providerAndroid: kReleaseMode
+        ? const AndroidPlayIntegrityProvider()
+        : const AndroidDebugProvider(),
+    providerApple: kReleaseMode
+        ? const AppleAppAttestWithDeviceCheckFallbackProvider()
+        : const AppleDebugProvider(),
   );
 
   // 2. Initialisation de RevenueCat avec la clé API
-  await _initRevenueCat();
+  if (!kIsWeb) {
+    await _initRevenueCat();
+  }
 
   await initializeDateFormatting(null, null);
 
@@ -211,6 +108,7 @@ Future<void> main() async {
 }
 
 Future<void> _initRevenueCat() async {
+  if (kIsWeb) return;
   try {
     await Purchases.setLogLevel(kReleaseMode ? LogLevel.warn : LogLevel.debug);
 
@@ -218,8 +116,8 @@ Future<void> _initRevenueCat() async {
     if (Platform.isAndroid) {
       configuration = PurchasesConfiguration("goog_HVIfiZfbRqOIwijjumdYlaQVkPy");
     } else if (Platform.isIOS) {
-      const iosKey = "appl_VOTRE_CLE_ICI";
-      if (iosKey.startsWith("appl_") && iosKey != "appl_VOTRE_CLE_ICI") {
+      const iosKey = String.fromEnvironment('REVENUECAT_IOS_KEY');
+      if (iosKey.startsWith("appl_") && iosKey.length > 10) {
         configuration = PurchasesConfiguration(iosKey);
       } else {
         debugPrint("RevenueCat iOS: clé d'API en attente de configuration.");
@@ -229,9 +127,7 @@ Future<void> _initRevenueCat() async {
       return;
     }
 
-    if (configuration != null) {
-      await Purchases.configure(configuration);
-    }
+    await Purchases.configure(configuration);
   } catch (e) {
     debugPrint("Erreur initialisation RevenueCat: $e");
   }
@@ -247,22 +143,32 @@ class NutritionApp extends StatelessWidget {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: appThemeNotifier,
       builder: (context, currentMode, _) {
-        return flutter.MaterialApp(
+        return MaterialApp(
           title: 'NutriZen',
           debugShowCheckedModeBanner: false,
           themeMode: currentMode,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
+          localeResolutionCallback: (locale, supportedLocales) {
+            if (locale != null) {
+              for (final supported in supportedLocales) {
+                if (supported.languageCode == locale.languageCode) {
+                  return supported;
+                }
+              }
+            }
+            return const Locale('fr');
+          },
 
           // --- THÈME CLAIR (MODERNE) ---
-          theme: flutter.ThemeData(
+          theme: ThemeData(
             colorScheme: ColorScheme.fromSeed(
-              seedColor: flutter.Colors.teal,
+              seedColor: Colors.teal,
               brightness: Brightness.light,
             ),
             useMaterial3: true,
             visualDensity: VisualDensity.adaptivePlatformDensity,
-            scaffoldBackgroundColor: flutter.Colors.grey.shade50,
+            scaffoldBackgroundColor: Colors.grey.shade50,
             cardTheme: const CardThemeData(
               elevation: 2.0,
               margin: EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
@@ -270,9 +176,9 @@ class NutritionApp extends StatelessWidget {
                 borderRadius: BorderRadius.all(Radius.circular(20.0)),
               ),
             ),
-            appBarTheme: flutter.AppBarTheme(
-              backgroundColor: flutter.Colors.teal.shade700,
-              foregroundColor: flutter.Colors.white,
+            appBarTheme: AppBarTheme(
+              backgroundColor: Colors.teal.shade700,
+              foregroundColor: Colors.white,
               centerTitle: true,
               elevation: 0,
               shape: const RoundedRectangleBorder(
@@ -283,13 +189,13 @@ class NutritionApp extends StatelessWidget {
               titleTextStyle: const TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
-                color: flutter.Colors.white,
+                color: Colors.white,
               ),
             ),
-            elevatedButtonTheme: flutter.ElevatedButtonThemeData(
-              style: flutter.ElevatedButton.styleFrom(
-                foregroundColor: flutter.Colors.white,
-                backgroundColor: flutter.Colors.teal.shade600,
+            elevatedButtonTheme: ElevatedButtonThemeData(
+              style: ElevatedButton.styleFrom(
+                foregroundColor: Colors.white,
+                backgroundColor: Colors.teal.shade600,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 24,
@@ -304,18 +210,18 @@ class NutritionApp extends StatelessWidget {
                 ),
               ),
             ),
-            textButtonTheme: flutter.TextButtonThemeData(
-              style: flutter.TextButton.styleFrom(
-                foregroundColor: flutter.Colors.teal.shade700,
+            textButtonTheme: TextButtonThemeData(
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.teal.shade700,
                 textStyle: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
               ),
             ),
-            floatingActionButtonTheme: flutter.FloatingActionButtonThemeData(
-              backgroundColor: flutter.Colors.teal.shade700,
-              foregroundColor: flutter.Colors.white,
+            floatingActionButtonTheme: FloatingActionButtonThemeData(
+              backgroundColor: Colors.teal.shade700,
+              foregroundColor: Colors.white,
               elevation: 3,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
@@ -324,7 +230,7 @@ class NutritionApp extends StatelessWidget {
           ),
 
           // --- THÈME SOMBRE (STRICTEMENT NOIR ET BLANC - DESIGN AMÉLIORÉ) ---
-          darkTheme: flutter.ThemeData(
+          darkTheme: ThemeData(
             brightness: Brightness.dark,
             colorScheme: const ColorScheme.dark(
               primary: Colors.white,
@@ -333,8 +239,6 @@ class NutritionApp extends StatelessWidget {
               onSecondary: Colors.black,
               surface: Colors.black,
               onSurface: Colors.white,
-              background: Colors.black,
-              onBackground: Colors.white,
               error: Colors.white,
               onError: Colors.black,
               outline: Color(0xFF333333),
@@ -360,7 +264,7 @@ class NutritionApp extends StatelessWidget {
             ),
 
             // --- APP BAR ---
-            appBarTheme: const flutter.AppBarTheme(
+            appBarTheme: const AppBarTheme(
               backgroundColor: Colors.black,
               foregroundColor: Colors.white,
               centerTitle: true,
@@ -379,8 +283,8 @@ class NutritionApp extends StatelessWidget {
             ),
 
             // --- BOUTONS ÉLEVÉS (Inversé : Blanc sur Noir) ---
-            elevatedButtonTheme: flutter.ElevatedButtonThemeData(
-              style: flutter.ElevatedButton.styleFrom(
+            elevatedButtonTheme: ElevatedButtonThemeData(
+              style: ElevatedButton.styleFrom(
                 foregroundColor: Colors.black,
                 backgroundColor: Colors.white,
                 elevation: 0,
@@ -399,8 +303,8 @@ class NutritionApp extends StatelessWidget {
             ),
 
             // --- BOUTONS TEXTE ---
-            textButtonTheme: flutter.TextButtonThemeData(
-              style: flutter.TextButton.styleFrom(
+            textButtonTheme: TextButtonThemeData(
+              style: TextButton.styleFrom(
                 foregroundColor: Colors.white,
                 textStyle: const TextStyle(
                   fontSize: 16,
@@ -410,7 +314,7 @@ class NutritionApp extends StatelessWidget {
             ),
 
             // --- FAB (Bouton Flottant) ---
-            floatingActionButtonTheme: flutter.FloatingActionButtonThemeData(
+            floatingActionButtonTheme: FloatingActionButtonThemeData(
               backgroundColor: Colors.white,
               foregroundColor: Colors.black,
               elevation: 0,
@@ -501,9 +405,10 @@ class AuthService {
         email: email,
         password: password,
       );
+      await SL.notificationService.updateDeviceToken();
       return userCredential;
     } on FirebaseAuthException catch (e) {
-      print('Sign-in error: ${e.message}');
+      debugPrint('Sign-in error: ${e.message}');
       rethrow;
     }
   }
@@ -516,19 +421,37 @@ class AuthService {
       UserCredential userCredential = await _auth
           .createUserWithEmailAndPassword(email: email, password: password);
 
-      // Initialisation synchrone et sécurisée de l'utilisateur avec RevenueCat et Firestore
       final subService = SubscriptionService(userId: userCredential.user!.uid);
       await subService.syncUser();
-      await subService.initializeSubscriptionDoc();
+      await SL.notificationService.updateDeviceToken();
 
       return userCredential;
     } on FirebaseAuthException catch (e) {
-      print('Registration error: ${e.message}');
+      debugPrint('Registration error: ${e.message}');
       rethrow;
     }
   }
 
   Future<void> signOut() async {
+    await SL.notificationService.deleteDeviceToken();
+    try {
+      if (!kIsWeb) await Purchases.logOut();
+    } catch (_) {}
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final keysToRemove = prefs.getKeys().where((k) =>
+          k == 'isFastingActive' ||
+          k == 'loginStreak' ||
+          k.startsWith('daily_challenge_') ||
+          k.startsWith('fasting_'));
+      for (final key in keysToRemove) {
+        await prefs.remove(key);
+      }
+      await HabitService.clearAll();
+      await LongTermMemoryService.clearAll();
+    } catch (e) {
+      debugPrint('Erreur nettoyage cache local au signOut: $e');
+    }
     await _auth.signOut();
   }
 }
@@ -652,14 +575,17 @@ class FirestoreService {
     T Function(Map<String, dynamic>, String) fromFirestore,
     Map<String, dynamic> Function(T) toFirestore,
   ) async {
+    if (userId == null) return;
     try {
-      await _userCollection<T>(
-        collectionName,
-        fromFirestore,
-        toFirestore,
-      ).doc(docId).set(toFirestore(data) as T);
+      await _db
+          .collection('users')
+          .doc(userId)
+          .collection(collectionName)
+          .doc(docId)
+          .set(toFirestore(data));
     } catch (e) {
-      print("Error setting document in $collectionName (ID: $docId): $e");
+      debugPrint("Error setting document in $collectionName (ID: $docId): $e");
+      rethrow;
     }
   }
 
@@ -701,22 +627,16 @@ class FirestoreService {
   // Specific method for daily goals (usually a single document per user)
   Future<DailyGoal?> getDailyGoals() async {
     if (userId == null) return null;
-    try {
-      final doc =
-          await _db
-              .collection('users')
-              .doc(userId)
-              .collection('goals')
-              .doc('currentGoals')
-              .get();
-      if (doc.exists) {
-        return DailyGoal.fromFirestore(doc.data()!, doc.id);
-      }
-      return null;
-    } catch (e) {
-      print("Error fetching daily goals: $e");
-      return null;
+    final doc = await _db
+        .collection('users')
+        .doc(userId)
+        .collection('goals')
+        .doc('currentGoals')
+        .get();
+    if (doc.exists) {
+      return DailyGoal.fromFirestore(doc.data()!, doc.id);
     }
+    return null;
   }
 
   Future<void> updateDailyGoals(DailyGoal goals) async {
@@ -736,29 +656,22 @@ class FirestoreService {
   // User Profile
   Future<UserProfile?> getUserProfile() async {
     if (userId == null) return null;
-    try {
-      // Get user email from FirebaseAuth
-      final user = FirebaseAuth.instance.currentUser;
-      final email = user?.email ?? '';
+    final user = FirebaseAuth.instance.currentUser;
+    final email = user?.email ?? '';
 
-      final doc =
-          await _db
-              .collection('users')
-              .doc(userId)
-              .collection('profile')
-              .doc('userProfile')
-              .get();
+    final doc = await _db
+        .collection('users')
+        .doc(userId)
+        .collection('profile')
+        .doc('userProfile')
+        .get();
 
-      if (doc.exists) {
-        var profile = UserProfile.fromFirestore(doc.data()!, doc.id);
-        profile.email = email; // Ensure email is up-to-date
-        return profile;
-      }
-      return null;
-    } catch (e) {
-      print("Error fetching user profile: $e");
-      return null;
+    if (doc.exists) {
+      var profile = UserProfile.fromFirestore(doc.data()!, doc.id);
+      profile.email = email;
+      return profile;
     }
+    return null;
   }
 
   Future<void> updateUserProfile(UserProfile profile) async {
@@ -811,29 +724,40 @@ class FirestoreService {
   Future<void> deleteEntireUserAccount() async {
     if (userId == null) return;
     final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    // Vérifier la fraîcheur de la connexion AVANT de supprimer les données (évite une perte partielle si requires-recent-login)
+    final lastSignIn = user.metadata.lastSignInTime;
+    if (lastSignIn != null && DateTime.now().difference(lastSignIn).inMinutes > 5) {
+      throw FirebaseAuthException(
+        code: 'requires-recent-login',
+        message: 'Pour des raisons de sécurité, veuillez vous reconnecter avant de supprimer votre compte.',
+      );
+    }
 
     try {
       // 1. Nettoyer l'intégralité des sous-collections Firestore de l'utilisateur (RGPD Art. 17)
       final List<String> subcollections = [
+        'profile',
         'foodEntries',
         'activities',
         'weightEntries',
         'waterEntries',
         'fastingSessions',
+        'fastingPrograms',
         'scannedProducts',
+        'mealPlans',
         'mealPlanEntries',
+        'customRecipes',
         'badges',
         'friends',
-        'usage',
+        'usageTracking',
         'subscription',
         'goals',
-        'habitHistory',
         'progressPhotos',
         'userTabs',
         'blocked',
         'scoreHistory',
-        'customFoodItems',
-        'favoriteRecipes',
       ];
 
       for (final sub in subcollections) {
@@ -846,6 +770,27 @@ class FirestoreService {
           debugPrint("Erreur suppression sous-collection $sub: $e");
         }
       }
+
+      // 1b. Nettoyer les documents globaux liés à l'utilisateur
+      try {
+        await _db.collection('public_profiles').doc(userId).delete();
+      } catch (_) {}
+      try {
+        final feedSnap = await _db.collection('social_feed').where('userId', isEqualTo: userId).get();
+        for (final doc in feedSnap.docs) {
+          await doc.reference.delete();
+        }
+      } catch (_) {}
+      try {
+        final c1 = await _db.collection('challenges').where('creatorUid', isEqualTo: userId).get();
+        for (final doc in c1.docs) {
+          await doc.reference.delete();
+        }
+        final c2 = await _db.collection('challenges').where('opponentUid', isEqualTo: userId).get();
+        for (final doc in c2.docs) {
+          await doc.reference.delete();
+        }
+      } catch (_) {}
 
       // 2. Nettoyer les fichiers Firebase Storage (photos de progression, avatars, etc.)
       try {
@@ -867,19 +812,24 @@ class FirestoreService {
         debugPrint("Erreur suppression Firebase Storage: $e");
       }
 
-      // 3. Supprimer le profil et document principal Firestore
+      // 3. Supprimer le document principal Firestore
       await _db.collection('users').doc(userId).delete();
 
-      // 4. Vider les SharedPreferences locales
+      // 4. Déconnecter RevenueCat & vider les SharedPreferences locales
+      try {
+        if (!kIsWeb) await Purchases.logOut();
+      } catch (_) {}
       try {
         final prefs = await SharedPreferences.getInstance();
         await prefs.clear();
+        await HabitService.clearAll();
+        await LongTermMemoryService.clearAll();
       } catch (e) {
         debugPrint("Erreur vidage SharedPreferences: $e");
       }
 
       // 5. Supprimer le compte Firebase Auth
-      await user?.delete();
+      await user.delete();
     } catch (e) {
       debugPrint("Erreur suppression de compte: $e");
       rethrow;
@@ -892,15 +842,14 @@ class SubscriptionService {
   final String userId;
   static const String entitlementId = "premium";
 
-  SubscriptionService({required this.userId}) {
-    syncUser();
-  }
+  SubscriptionService({required this.userId});
 
   /// Synchronise explicitement l'identifiant Firebase avec RevenueCat
   Future<void> syncUser() async {
+    if (kIsWeb) return;
     try {
-      final info = await Purchases.getCustomerInfo();
-      if (info.originalAppUserId != userId) {
+      final currentAppUserId = await Purchases.appUserID;
+      if (currentAppUserId != userId) {
         await Purchases.logIn(userId);
       }
     } catch (e) {
@@ -908,17 +857,8 @@ class SubscriptionService {
     }
   }
 
-  /// Vérifie le statut Premium (Priorité à RevenueCat SDK puis fallback Firestore)
+  /// Vérifie le statut Premium (Firestore fait foi pour le backend; fallback SDK si besoin)
   Future<bool> getIsPremium() async {
-    try {
-      final info = await Purchases.getCustomerInfo();
-      final hasActive = info.entitlements.all[entitlementId]?.isActive ?? 
-                        info.entitlements.active.isNotEmpty;
-      if (hasActive) return true;
-    } catch (e) {
-      debugPrint("Erreur vérification RevenueCat: $e");
-    }
-
     try {
       final doc = await _db
           .collection('users')
@@ -926,26 +866,19 @@ class SubscriptionService {
           .collection('subscription')
           .doc('status')
           .get();
-      return doc.exists && (doc.data()?['isPremium'] ?? false);
-    } catch (_) {
-      return false;
-    }
-  }
+      if (doc.exists && (doc.data()?['isPremium'] ?? false)) {
+        return true;
+      }
+    } catch (_) {}
 
-  /// Initialise le document d'abonnement à l'inscription
-  Future<void> initializeSubscriptionDoc() async {
+    if (kIsWeb) return false;
     try {
-      await _db
-          .collection('users')
-          .doc(userId)
-          .collection('subscription')
-          .doc('status')
-          .set({
-        'isPremium': false,
-        'createdAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      final info = await Purchases.getCustomerInfo();
+      return info.entitlements.all[entitlementId]?.isActive ??
+          info.entitlements.active.isNotEmpty;
     } catch (e) {
-      debugPrint("Erreur initialisation souscription Firestore: $e");
+      debugPrint("Erreur vérification RevenueCat: $e");
+      return false;
     }
   }
 
@@ -958,25 +891,9 @@ class SubscriptionService {
         .snapshots()
         .map((doc) => doc.exists && (doc.data()?['isPremium'] ?? false));
   }
-
-  Future<void> setPremiumStatus(bool status) async {
-    try {
-      await _db
-          .collection('users')
-          .doc(userId)
-          .collection('subscription')
-          .doc('status')
-          .set({
-        'isPremium': status,
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-    } catch (e) {
-      debugPrint("Erreur mise à jour statut premium: $e");
-    }
-  }
 }
 
-const uuid = Uuid();
+
 
 class ScannedProduct {
   final String id;
@@ -1159,7 +1076,7 @@ class _SetNewGoalScreenState extends State<SetNewGoalScreen> {
   }
 
   void _validateTargetWeight(String value) {
-    final target = double.tryParse(value);
+    final target = parseLocalizedDouble(value);
     if (target == null) return;
 
     setState(() {
@@ -1189,15 +1106,8 @@ class _SetNewGoalScreenState extends State<SetNewGoalScreen> {
     final updatedHistory = List<GoalHistoryEntry>.from(
       widget.userProfile.goalHistory,
     );
-    // On archive l'ancien objectif
-    final lastGoalIndex = updatedHistory.lastIndexWhere(
-      (g) => g.status == GoalStatus.achieved,
-    );
-    if (lastGoalIndex != -1) {
-      // L'ancien objectif est déjà marqué comme 'achieved', pas besoin de le modifier.
-    }
 
-    // On crée le nouvel objectif
+    // Créer le nouvel objectif
     final newGoal = GoalHistoryEntry(
       goalType: _goalType,
       startWeight: widget.userProfile.weight,
@@ -1206,39 +1116,83 @@ class _SetNewGoalScreenState extends State<SetNewGoalScreen> {
     );
     updatedHistory.add(newGoal);
 
+    // Recalculer TDEE, calories cibles et macros pour le nouvel objectif
+    double bmr;
+    if (widget.userProfile.gender == 'male') {
+      bmr = (10 * widget.userProfile.weight) + (6.25 * widget.userProfile.height) - (5 * widget.userProfile.age) + 5;
+    } else {
+      bmr = (10 * widget.userProfile.weight) + (6.25 * widget.userProfile.height) - (5 * widget.userProfile.age) - 161;
+    }
+    double activityMultiplier = 1.55;
+    switch (widget.userProfile.activityLevel) {
+      case 'sedentary': activityMultiplier = 1.2; break;
+      case 'lightly_active': activityMultiplier = 1.375; break;
+      case 'moderately_active': activityMultiplier = 1.55; break;
+      case 'active': activityMultiplier = 1.725; break;
+      case 'very_active': activityMultiplier = 1.9; break;
+    }
+    final double tdee = bmr * activityMultiplier;
+    double newCal = tdee;
+    if (_goalType == 'lose') newCal = tdee - 500;
+    else if (_goalType == 'gain') newCal = tdee + 300;
+    final double minFloor = widget.userProfile.gender == 'male' ? 1500.0 : 1200.0;
+    newCal = newCal.clamp(minFloor, 5000.0);
+
+    final double pro = widget.userProfile.weight * (_goalType == 'gain' ? 2.0 : 1.8);
+    final double fat = widget.userProfile.weight * 0.9;
+    final double carb = ((newCal - (pro * 4) - (fat * 9)) / 4).clamp(20.0, 1000.0);
+
     final updatedProfile = widget.userProfile.copyWith(
       goalHistory: updatedHistory,
     );
     final updatedGoals = widget.currentGoals.copyWith(
       weightGoalType: _goalType,
       targetWeight: _targetWeight,
+      targetCalories: newCal.round(),
+      targetProteins: pro,
+      targetFats: fat,
+      targetCarbs: carb,
+      targetMuscleGain: _goalType == 'gain' ? (_targetWeight - widget.userProfile.weight) : null,
     );
 
     try {
       await widget.firestoreService.updateUserProfile(updatedProfile);
       await widget.firestoreService.updateDailyGoals(updatedGoals);
-      widget.onGoalSet(); // Rafraîchit les données dans l'app
+      widget.onGoalSet();
       if (mounted) Navigator.pop(context);
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text("Nouvel objectif défini ! En route vers le succès !"),
             backgroundColor: Colors.green,
           ),
         );
+      }
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text("Erreur: $e"), backgroundColor: Colors.red),
         );
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final bool canLose = widget.userProfile.bmi >= 18.5;
+    if (!canLose && _goalType == 'lose') {
+      _goalType = 'maintain';
+    }
+    final items = <DropdownMenuItem<String>>[
+      if (canLose)
+        const DropdownMenuItem(value: 'lose', child: Text('Perdre du poids')),
+      const DropdownMenuItem(value: 'maintain', child: Text('Maintenir mon poids')),
+      const DropdownMenuItem(value: 'gain', child: Text('Prendre du muscle')),
+    ];
+
     return Scaffold(
       appBar: AppBar(title: const Text('Définir un nouvel objectif')),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(24.0),
         child: Form(
           key: _formKey,
@@ -1257,20 +1211,7 @@ class _SetNewGoalScreenState extends State<SetNewGoalScreen> {
                   labelText: 'Mon prochain objectif',
                   border: OutlineInputBorder(),
                 ),
-                items: const [
-                  DropdownMenuItem(
-                    value: 'lose',
-                    child: Text('Perdre du poids'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'maintain',
-                    child: Text('Maintenir mon poids'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'gain',
-                    child: Text('Prendre du muscle'),
-                  ),
-                ],
+                items: items,
                 onChanged: (v) => setState(() => _goalType = v!),
               ),
               const SizedBox(height: 20),
@@ -1286,7 +1227,7 @@ class _SetNewGoalScreenState extends State<SetNewGoalScreen> {
                 onChanged: _validateTargetWeight,
                 validator: (v) {
                   if (v == null || v.isEmpty) return 'Champ requis.';
-                  final target = double.tryParse(v);
+                  final target = parseLocalizedDouble(v);
                   if (target == null) return 'Valeur invalide.';
                   if (_goalType == 'lose' &&
                       target >= widget.userProfile.weight) {
@@ -1298,7 +1239,7 @@ class _SetNewGoalScreenState extends State<SetNewGoalScreen> {
                   }
                   return null;
                 },
-                onSaved: (v) => _targetWeight = double.parse(v!),
+                onSaved: (v) => _targetWeight = parseLocalizedDouble(v) ?? widget.userProfile.weight,
               ),
               if (_recommendationMessage != null)
                 Padding(
@@ -1306,18 +1247,18 @@ class _SetNewGoalScreenState extends State<SetNewGoalScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.blue.shade50,
+                      color: Colors.blue.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.blue.shade200),
+                      border: Border.all(color: Colors.blue.withValues(alpha: 0.3)),
                     ),
                     child: Text(
                       _recommendationMessage!,
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.blue.shade800),
+                      style: const TextStyle(color: Colors.blue),
                     ),
                   ),
                 ),
-              const Spacer(),
+              const SizedBox(height: 32),
               ElevatedButton(
                 onPressed: _saveNewGoal,
                 style: ElevatedButton.styleFrom(
@@ -1554,12 +1495,7 @@ class AuthWrapper extends StatelessWidget {
             // Si l'utilisateur n'est pas connecté, il va à l'écran de connexion/inscription.
             return const AuthScreen();
           } else {
-            // Si l'utilisateur est connecté, il va DIRECTEMENT à l'application.
-            return ChangeNotifierProvider<AppStateProvider>(
-              create:
-                  (_) => AppStateProvider(FirestoreService(userId: user.uid)),
-              child: MyAppTabsWrapper(userId: user.uid),
-            );
+            return MyAppTabsWrapper(userId: user.uid);
           }
         }
         // Pendant le chargement initial, on affiche un indicateur de progression.
@@ -1758,6 +1694,62 @@ class _AuthScreenState extends State<AuthScreen> {
                           ),
                           child: Text(l10n?.signIn ?? 'Se connecter'),
                         ),
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () async {
+                          final emailCtrl = TextEditingController(text: _email);
+                          final confirmedEmail = await showDialog<String>(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                              title: const Text('Mot de passe oublié'),
+                              content: TextField(
+                                controller: emailCtrl,
+                                keyboardType: TextInputType.emailAddress,
+                                decoration: const InputDecoration(
+                                  labelText: 'Votre adresse e-mail',
+                                  border: OutlineInputBorder(),
+                                ),
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(ctx),
+                                  child: const Text('Annuler'),
+                                ),
+                                ElevatedButton(
+                                  onPressed: () => Navigator.pop(ctx, emailCtrl.text.trim()),
+                                  child: const Text('Envoyer'),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (confirmedEmail != null && confirmedEmail.contains('@')) {
+                            try {
+                              await FirebaseAuth.instance.sendPasswordResetEmail(email: confirmedEmail);
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('E-mail de réinitialisation envoyé !'),
+                                    backgroundColor: Colors.green,
+                                  ),
+                                );
+                              }
+                            } catch (e) {
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Impossible d\'envoyer l\'e-mail. Vérifiez l\'adresse saisie.'),
+                                    backgroundColor: Colors.red,
+                                  ),
+                                );
+                              }
+                            }
+                          }
+                        },
+                        child: const Text('Mot de passe oublié ?'),
+                      ),
+                    ),
                     const SizedBox(height: 10),
                     TextButton(
                       onPressed: () {
@@ -1876,10 +1868,12 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       if (result.data['success'] == true) {
         final awarded = List<String>.from(result.data['awarded'] ?? []);
         if (awarded.isNotEmpty && mounted) {
+          final catalog = {for (var b in BadgeCatalog.allBadges) b.id: b.title};
+          final titles = awarded.map((id) => catalog[id] ?? id).join(', ');
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                '🏆 Nouveaux badges débloqués : ${awarded.join(", ")} !',
+                '🏆 Nouveaux badges débloqués : $titles !',
               ),
               backgroundColor: Colors.amber.shade700,
             ),
@@ -1966,17 +1960,35 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
   }
 
   Future<void> _addScannedProduct(ScannedProduct product) async {
-    await _firestoreService.addDocument(
-      'scannedProducts',
-      product,
-      (p) => p.toFirestore(),
+    final existingIdx = _allScannedProducts.indexWhere(
+      (p) => p.barcode == product.barcode && product.barcode.isNotEmpty,
     );
+    if (existingIdx != -1) {
+      final existingId = _allScannedProducts[existingIdx].id;
+      await _firestoreService.setDocument(
+        'scannedProducts',
+        existingId,
+        product,
+        ScannedProduct.fromFirestore,
+        (p) => p.toFirestore(),
+      );
+    } else {
+      await _firestoreService.addDocument(
+        'scannedProducts',
+        product,
+        (p) => p.toFirestore(),
+      );
+    }
     await _loadScannedProducts();
     await _checkBadges();
     if (mounted)
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('"${product.name}" ajouté à l\'historique des scans.'),
+          content: Text(
+            existingIdx != -1
+                ? '"${product.name}" mis à jour dans l\'historique des scans.'
+                : '"${product.name}" ajouté à l\'historique des scans.',
+          ),
           backgroundColor: Colors.blue,
         ),
       );
@@ -2086,15 +2098,34 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       }
       if (steps <= 0) return;
 
-      final bool stepEntryExists = _allActivities.any(
+      final existingStepEntry = _allActivities.firstWhereOrNull(
         (a) =>
             isSameDay(a.timestamp, DateTime.now()) &&
             a.activityType == 'Marche_Auto',
       );
 
-      if (stepEntryExists) return;
-
       final double caloriesFromSteps = steps * 0.04;
+      if (existingStepEntry != null) {
+        final updatedEntry = ActivityEntry(
+          id: existingStepEntry.id,
+          description: 'Marche quotidienne ($steps pas)',
+          caloriesBurned: caloriesFromSteps,
+          duration: Duration(minutes: (steps / 100).round()),
+          activityType: 'Marche_Auto',
+          timestamp: existingStepEntry.timestamp,
+          isAiEstimated: false,
+        );
+        await _firestoreService.setDocument(
+          'activities',
+          existingStepEntry.id,
+          updatedEntry,
+          ActivityEntry.fromFirestore,
+          (e) => e.toFirestore(),
+        );
+        await _loadActivities();
+        return;
+      }
+
       final stepActivity = ActivityEntry(
         description: 'Marche quotidienne ($steps pas)',
         caloriesBurned: caloriesFromSteps,
@@ -2147,7 +2178,16 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
     }
     await _loadWeightEntries();
 
-    // NOUVEAU: Appel à la vérification d'objectif après l'enregistrement
+    // Mettre à jour UserProfile.weight si c'est la pesée la plus récente
+    if (_userProfile != null && _allWeightEntries.isNotEmpty) {
+      final latest = _allWeightEntries.last;
+      if (_userProfile!.weight != latest.weight) {
+        final updatedProfile = _userProfile!.copyWith(weight: latest.weight);
+        await _firestoreService.updateUserProfile(updatedProfile);
+        if (mounted) setState(() => _userProfile = updatedProfile);
+      }
+    }
+
     _checkGoalAchievement(entry.weight);
 
     if (mounted)
@@ -2329,16 +2369,40 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
         ),
       );
     } else {
-      if (mounted)
+      // Traiter réellement chaque code-barres scanné en lot via Open Food Facts
+      int addedCount = 0;
+      for (final code in scannedBarcodes) {
+        try {
+          final resp = await http
+              .get(Uri.parse('https://world.openfoodfacts.org/api/v2/product/$code.json'))
+              .timeout(const Duration(seconds: 6));
+          if (resp.statusCode == 200) {
+            final data = json.decode(resp.body);
+            if (data['status'] == 1 && data['product'] != null) {
+              final p = data['product'];
+              await _addScannedProduct(ScannedProduct(
+                barcode: code,
+                name: (p['product_name_fr'] ?? p['product_name'] ?? 'Produit $code').toString(),
+                nutriScore: p['nutriscore_grade']?.toString().toUpperCase(),
+                scannedDate: DateTime.now(),
+                imageUrl: p['image_front_small_url']?.toString(),
+                rawData: Map<String, dynamic>.from(p as Map),
+              ));
+              addedCount++;
+            }
+          }
+        } catch (e) {
+          debugPrint('Erreur scan lot $code: $e');
+        }
+      }
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              "Traitement de ${scannedBarcodes.length} produits en arrière-plan...",
-            ),
+            content: Text('$addedCount / ${scannedBarcodes.length} produits ajoutés à votre historique.'),
             backgroundColor: Colors.teal,
           ),
         );
-      // Ici, tu pourras plus tard boucler sur scannedBarcodes pour les ajouter à un inventaire.
+      }
     }
   }
 
@@ -2379,11 +2443,15 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
   }
 
   Future<void> _loadDailyGoals() async {
-    final goals = await _firestoreService.getDailyGoals();
-    if (goals != null) {
-      if (mounted) setState(() => _currentGoals = goals);
-    } else {
-      await _firestoreService.updateDailyGoals(_currentGoals);
+    try {
+      final goals = await _firestoreService.getDailyGoals();
+      if (goals != null) {
+        if (mounted) setState(() => _currentGoals = goals);
+      } else {
+        await _firestoreService.updateDailyGoals(_currentGoals);
+      }
+    } catch (e) {
+      debugPrint("Erreur chargement objectifs (aucun écrasement): $e");
     }
   }
 
@@ -2418,6 +2486,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       WeightEntry.fromFirestore,
       (e) => e.toFirestore(),
     );
+    weightEntries.sort((a, b) => a.date.compareTo(b.date));
     if (mounted) setState(() => _allWeightEntries = weightEntries);
   }
 
@@ -2447,19 +2516,23 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
   }
 
   Future<void> _loadUserProfile() async {
-    final profile = await _firestoreService.getUserProfile();
-    if (profile != null) {
-      if (mounted) setState(() => _userProfile = profile);
-    } else {
-      final defaultProfile = UserProfile(
-        age: 25,
-        weight: 70.0,
-        height: 170.0,
-        gender: 'male',
-        activityLevel: 'moderate',
-      );
-      await _firestoreService.updateUserProfile(defaultProfile);
-      if (mounted) setState(() => _userProfile = defaultProfile);
+    try {
+      final profile = await _firestoreService.getUserProfile();
+      if (profile != null) {
+        if (mounted) setState(() => _userProfile = profile);
+      } else {
+        final defaultProfile = UserProfile(
+          age: 25,
+          weight: 70.0,
+          height: 170.0,
+          gender: 'male',
+          activityLevel: 'moderate',
+        );
+        await _firestoreService.updateUserProfile(defaultProfile);
+        if (mounted) setState(() => _userProfile = defaultProfile);
+      }
+    } catch (e) {
+      debugPrint("Erreur chargement profil (aucun écrasement): $e");
     }
   }
 
@@ -2512,9 +2585,10 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       }
 
       final now = DateTime.now();
-      final startOfWeek = now.subtract(Duration(days: now.weekday - 1));
+      final todayMidnight = DateTime(now.year, now.month, now.day);
+      final startOfWeek = todayMidnight.subtract(Duration(days: now.weekday - 1));
       final weeklyKcal = _allActivities
-          .where((a) => a.timestamp.isAfter(startOfWeek))
+          .where((a) => !a.timestamp.isBefore(startOfWeek))
           .fold(0.0, (s, a) => s + a.caloriesBurned);
 
       // Calcul des données d'adhérence & engagement
@@ -2583,7 +2657,11 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
         ecoScore: 60.0,
       );
 
-      await _rankingService.publishMyStats(input);
+      await _rankingService.publishMyStats(
+        input,
+        privacyFriends: _userProfile?.friendsRankingVisible,
+        privacyWorld: _userProfile?.worldRankingVisible,
+      );
     } catch (e) {
       debugPrint('Erreur publication stats classement: $e');
     }
@@ -2702,6 +2780,8 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
               scannedProducts: _allScannedProducts,
               deleteScannedProduct: _deleteScannedProduct,
               onRescanProduct: _handleScanProduct,
+              isPremiumUser: _isPremium,
+              usageTrackerService: _usageTrackerService,
             ),
       ),
       UserTab(
@@ -2865,6 +2945,8 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
             scannedProducts: _allScannedProducts,
             deleteScannedProduct: _deleteScannedProduct,
             onRescanProduct: _handleScanProduct,
+            isPremiumUser: _isPremium,
+            usageTrackerService: _usageTrackerService,
           ),
       'menu_planning':
           (context) =>
@@ -3023,16 +3105,20 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
     if (!mounted) return;
 
     final visibleTabs = _userTabs.where((tab) => tab.isVisible).toList();
-
-    _tabController?.dispose();
+    final oldController = _tabController;
+    final int targetLength = visibleTabs.isEmpty ? 1 : visibleTabs.length;
+    final int previousIndex = oldController != null ? oldController.index.clamp(0, targetLength - 1) : 0;
 
     _tabController = TabController(
-      length: visibleTabs.isEmpty ? 1 : visibleTabs.length,
+      length: targetLength,
+      initialIndex: previousIndex,
       vsync: this,
     );
 
-    if (_tabController!.index >= visibleTabs.length && visibleTabs.isNotEmpty) {
-      _tabController!.animateTo(0);
+    if (oldController != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        oldController.dispose();
+      });
     }
   }
 
@@ -3453,11 +3539,24 @@ class _TabManagementScreenState extends State<TabManagementScreen> {
 
   void _onReorder(int oldIndex, int newIndex) {
     setState(() {
+      final visibleTabs = _currentTabs.where((tab) => tab.isVisible).toList();
+      if (oldIndex < 0 || oldIndex >= visibleTabs.length) return;
       if (newIndex > oldIndex) {
         newIndex -= 1;
       }
-      final UserTab item = _currentTabs.removeAt(oldIndex);
-      _currentTabs.insert(newIndex, item);
+      if (newIndex < 0 || newIndex >= visibleTabs.length) return;
+
+      final movedTab = visibleTabs[oldIndex];
+      final targetTab = visibleTabs[newIndex];
+      final realOldIndex = _currentTabs.indexWhere((t) => t.id == movedTab.id);
+      if (realOldIndex == -1) return;
+      final UserTab item = _currentTabs.removeAt(realOldIndex);
+      final realNewIndex = _currentTabs.indexWhere((t) => t.id == targetTab.id);
+      if (realNewIndex == -1) {
+        _currentTabs.add(item);
+      } else {
+        _currentTabs.insert(oldIndex < newIndex ? realNewIndex + 1 : realNewIndex, item);
+      }
     });
   }
 
@@ -3612,7 +3711,10 @@ class DashboardTab extends StatefulWidget {
   State<DashboardTab> createState() => _DashboardTabState();
 }
 
-class _DashboardTabState extends State<DashboardTab> {
+class _DashboardTabState extends State<DashboardTab>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
   DateTime _focusedDay = DateTime.now();
   DateTime? _selectedDay;
 
@@ -3802,9 +3904,10 @@ class _DashboardTabState extends State<DashboardTab> {
       final weeksNeeded = (weightToLose / weeklyChangeRate.abs()).ceil();
       return "Atteint dans env. $weeksNeeded sem.";
     } else if (goalType == 'gain') {
-      final targetGain = widget.currentGoals.targetMuscleGain ?? 0;
-      final currentGain = currentWeight - (widget.userProfile!.weight);
-      final muscleToGain = targetGain - currentGain;
+      final double targetWeight = widget.currentGoals.targetWeight;
+      final double muscleToGain = widget.currentGoals.targetMuscleGain != null
+          ? (widget.currentGoals.targetMuscleGain! - (currentWeight - widget.userProfile!.weight))
+          : (targetWeight - currentWeight);
       if (muscleToGain <= 0) return "Objectif atteint !";
       if (weeklyChangeRate <= 0) return "Rythme insuffisant";
       final weeksNeeded = (muscleToGain / weeklyChangeRate.abs()).ceil();
@@ -3817,11 +3920,11 @@ class _DashboardTabState extends State<DashboardTab> {
   // NOUVEAU: Logique pour la dépense énergétique hebdomadaire
   Map<String, double> _getWeeklyEnergyExpenditure() {
     final now = DateTime.now();
-    // Assure que le Lundi est bien le premier jour de la semaine
-    final startOfWeek = now.subtract(Duration(days: now.weekday - 1));
+    final todayMidnight = DateTime(now.year, now.month, now.day);
+    final startOfWeek = todayMidnight.subtract(Duration(days: now.weekday - 1));
 
     final caloriesBurnedThisWeek = widget.allActivities
-        .where((a) => a.timestamp.isAfter(startOfWeek))
+        .where((a) => !a.timestamp.isBefore(startOfWeek))
         .fold(0.0, (sum, item) => sum + item.caloriesBurned);
 
     final goal = widget.currentGoals.weeklyEnergyExpenditureGoal ?? 2500;
@@ -4060,7 +4163,7 @@ class _DashboardTabState extends State<DashboardTab> {
           );
       final String fastingStateStr =
           activeFastingSession != null
-              ? "En cours jusqu'à \${DateFormat('HH:mm').format(activeFastingSession.endTime)}"
+              ? "En cours jusqu'à ${DateFormat('HH:mm').format(activeFastingSession.endTime)}"
               : "Aucun jeûne en cours";
 
       final String prompt = '''
@@ -4179,6 +4282,7 @@ class _DashboardTabState extends State<DashboardTab> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final dailyNutritionSummary = _getDailyNutritionSummary(_selectedDay!);
     final dailyWaterConsumption = _getDailyWaterConsumption(_selectedDay!);
     final dailyCaloriesBurned = _getDailyCaloriesBurned(_selectedDay!);
@@ -4342,6 +4446,7 @@ class _DashboardTabState extends State<DashboardTab> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'fab_dashboard',
         onPressed: widget.onViewScanHistory,
         icon: const Icon(Icons.history),
         label: const Text('Historique des Scans'),
@@ -4356,7 +4461,7 @@ class _DashboardTabState extends State<DashboardTab> {
       return Card(
         elevation: 4.0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        color: Colors.purple.shade50,
+        color: Colors.purple.withValues(alpha: 0.1),
         child: InkWell(
           onTap: _generateDailyChallengeWithAI,
           borderRadius: BorderRadius.circular(16),
@@ -4683,14 +4788,15 @@ class _DashboardTabState extends State<DashboardTab> {
                 ),
                 onPressed: () {
                   Navigator.pop(ctx);
-                  if (mounted)
+                  if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
                         content: Text(
-                          'Allez dans l\'onglet "Profil > Mes Objectifs" et cliquez sur "Déduire l\'objectif avec l\'IA"',
+                          'Allez dans l\'icône Profil en haut à droite pour mettre à jour votre objectif.',
                         ),
                       ),
                     );
+                  }
                 },
                 child: const Text('C\'est parti'),
               ),
@@ -5606,23 +5712,27 @@ class ActivitiesTab extends StatefulWidget {
   State<ActivitiesTab> createState() => _ActivitiesTabState();
 }
 
-class _ActivitiesTabState extends State<ActivitiesTab> {
+class _ActivitiesTabState extends State<ActivitiesTab>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
   final TextEditingController _promptController = TextEditingController();
   DateTime _selectedDate = DateTime.now();
   List<dynamic> _generatedWorkout = [];
   bool _isWorkoutLoading = false;
 
-  // Calcule le début de la semaine (Lundi)
+  // Calcule le début de la semaine (Lundi minuit)
   DateTime get _startOfWeek {
     final now = DateTime.now();
-    return now.subtract(Duration(days: now.weekday - 1));
+    final todayMidnight = DateTime(now.year, now.month, now.day);
+    return todayMidnight.subtract(Duration(days: now.weekday - 1));
   }
 
   // Calcule les calories brûlées depuis le début de la semaine
   double get _caloriesBurnedThisWeek {
     final start = _startOfWeek;
     return widget.activities
-        .where((a) => a.timestamp.isAfter(start))
+        .where((a) => !a.timestamp.isBefore(start))
         .fold(0.0, (sum, item) => sum + item.caloriesBurned);
   }
 
@@ -5695,14 +5805,17 @@ class _ActivitiesTabState extends State<ActivitiesTab> {
     }
     ''';
 
+    bool isDialogVisible = true;
     try {
       final result = await SL.aiService.fetchJSONResponse(
         prompt: prompt,
         temperature: 0.3,
       );
 
-      if (mounted)
-        Navigator.pop(context); // Ferme la boîte de dialogue de chargement
+      if (isDialogVisible && mounted) {
+        Navigator.pop(context);
+        isDialogVisible = false;
+      }
 
       if (result != null) {
         final double caloriesBurned = safeParseDouble(
@@ -5712,17 +5825,16 @@ class _ActivitiesTabState extends State<ActivitiesTab> {
 
         widget.addActivity(
           ActivityEntry(
-            description: result['activity_name'] ?? 'Activité',
+            description: result['activity_name']?.toString() ?? 'Activité',
             caloriesBurned: caloriesBurned,
             duration: Duration(minutes: durationMinutes),
-            activityType: result['activity_type'] ?? 'Autre',
+            activityType: result['activity_type']?.toString() ?? 'Autre',
             timestamp: _selectedDate,
             isAiEstimated: true,
           ),
         );
 
-        // 🚀 AJUSTEMENT DU JEÛNE SI SPORT INTENSE
-        bool isIntense = caloriesBurned > 400;
+        final bool isIntense = caloriesBurned > 400;
         SL.expertSystem.adjustFastingWindow(isIntense);
 
         _promptController.clear();
@@ -5730,14 +5842,18 @@ class _ActivitiesTabState extends State<ActivitiesTab> {
         throw Exception('Réponse IA vide');
       }
     } catch (e) {
-      if (mounted) Navigator.pop(context);
-      if (mounted)
+      if (isDialogVisible && mounted) {
+        Navigator.pop(context);
+        isDialogVisible = false;
+      }
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Erreur IA: Réseau ou serveur indisponible.'),
             backgroundColor: Colors.red,
           ),
         );
+      }
     }
   }
 
@@ -5784,7 +5900,26 @@ class _ActivitiesTabState extends State<ActivitiesTab> {
     ${isAtGym ? "ATTENTION : L'utilisateur est ACTUELLEMENT À LA SALLE DE SPORT. Utilise les machines disponibles (poulies, haltères, machines guidées) pour un maximum d'efficacité." : "Équipement disponible: ${widget.userProfile!.gymMode ? 'Salle complète' : widget.userProfile!.availableEquipment.join(', ')}"}
 
     Tâche : générer un plan détaillé adapté UNIQUEMENT au matériel disponible pour ${isWeekly ? 'la semaine complète (7 jours)' : 'la séance du jour'}.
-    ... (Reste du JSON inchangé)
+    Renvoie UNIQUEMENT un JSON strict avec la structure suivante :
+    {
+      "workout_plan": [
+        {
+          "day_index": 0,
+          "day_name": "Lundi",
+          "focus": "Haut du corps",
+          "duration_minutes": 45,
+          "estimated_calories": 320,
+          "exercises": [
+            {
+              "name": "Pompes",
+              "sets": 3,
+              "reps": "12",
+              "rest_seconds": 60
+            }
+          ]
+        }
+      ]
+    }
     ''';
 
     try {
@@ -6031,6 +6166,7 @@ class _ActivitiesTabState extends State<ActivitiesTab> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final dailyActivities =
         widget.activities
             .where((a) => isSameDay(a.timestamp, _selectedDate))
@@ -6505,7 +6641,10 @@ class EvolutionTab extends StatefulWidget {
   State<EvolutionTab> createState() => _EvolutionTabState();
 }
 
-class _EvolutionTabState extends State<EvolutionTab> {
+class _EvolutionTabState extends State<EvolutionTab>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
   DateTime? _selectedDate;
   double _currentWeightInput = 0.0;
   List<FlSpot> _projectedSpots = [];
@@ -6776,7 +6915,7 @@ class _EvolutionTabState extends State<EvolutionTab> {
             _projectedSpots = newSpots;
             _projectionData = {
               'message':
-                  "Les projections ci-dessus ont été générées par l'intelligence artificielle Mistral.",
+                  "Les projections ci-dessus ont été générées par l'intelligence artificielle NutriZen (Qwen).",
               'projections': aiProjectionData,
               'time_message': "Projections IA activées",
             };
@@ -6840,9 +6979,10 @@ class _EvolutionTabState extends State<EvolutionTab> {
                 suffixText: 'kg',
               ),
               onChanged:
-                  (value) =>
-                      _currentWeightInput =
-                          double.tryParse(value) ?? _currentWeightInput,
+                  (value) {
+                    final parsed = parseLocalizedDouble(value);
+                    if (parsed != null) _currentWeightInput = parsed;
+                  },
             ),
             actions: [
               TextButton(
@@ -6851,7 +6991,9 @@ class _EvolutionTabState extends State<EvolutionTab> {
               ),
               ElevatedButton(
                 onPressed: () {
-                  if (_currentWeightInput > 0) {
+                  final typed = parseLocalizedDouble(controller.text);
+                  if (typed != null) _currentWeightInput = typed;
+                  if (_currentWeightInput >= 20 && _currentWeightInput <= 300) {
                     Navigator.pop(ctx);
                     final existingEntry = widget.allWeightEntries
                         .firstWhereOrNull(
@@ -6862,21 +7004,25 @@ class _EvolutionTabState extends State<EvolutionTab> {
                       date: _selectedDate!,
                       weight: _currentWeightInput,
                     );
-                    widget.addWeightEntry(
-                      entryToSave,
-                    ); // Le didUpdateWidget se chargera de rafraîchir
+                    widget.addWeightEntry(entryToSave);
 
-                    // 🚀 DÉTECTION DE PLATEAU MÉTABOLIQUE
-                    final recentWeights =
-                        widget.allWeightEntries.map((e) => e.weight).toList()
-                          ..add(_currentWeightInput);
-                    if (recentWeights.length >= 3) {
-                      final lastThree =
-                          recentWeights.sublist(recentWeights.length - 3);
-                      SL.expertSystem.evaluateMetabolicAdaptationDetailed(
-                        recentWeights: lastThree,
-                        averageCaloricDeficit: -500.0,
-                      );
+                    // Détection de plateau uniquement en phase de perte de poids
+                    if (widget.currentGoals.weightGoalType == 'lose' && widget.userProfile != null) {
+                      final sorted = List<WeightEntry>.from(widget.allWeightEntries)
+                        ..sort((a, b) => a.date.compareTo(b.date));
+                      final recentWeights = sorted.map((e) => e.weight).toList()
+                        ..add(_currentWeightInput);
+                      if (recentWeights.length >= 3) {
+                        final lastThree = recentWeights.sublist(recentWeights.length - 3);
+                        final tdeeEst = (widget.userProfile!.weight * 24 * 1.4);
+                        final actualDeficit = widget.currentGoals.targetCalories - tdeeEst;
+                        if (actualDeficit < -200) {
+                          SL.expertSystem.evaluateMetabolicAdaptationDetailed(
+                            recentWeights: lastThree,
+                            averageCaloricDeficit: actualDeficit,
+                          );
+                        }
+                      }
                     }
                   } else {
                     if (mounted)
@@ -7209,33 +7355,76 @@ class _EvolutionTabState extends State<EvolutionTab> {
                                           child,
                                           loadingProgress,
                                         ) {
-                                          if (loadingProgress == null)
+                                          if (loadingProgress == null) {
                                             return child;
-                                          return Center(
-                                            child: CircularProgressIndicator(
-                                              value:
-                                                  loadingProgress
-                                                              .expectedTotalBytes !=
-                                                          null
-                                                      ? loadingProgress
-                                                              .cumulativeBytesLoaded /
-                                                          loadingProgress
-                                                              .expectedTotalBytes!
-                                                      : null,
-                                            ),
+                                          }
+                                          return const Center(
+                                            child: CircularProgressIndicator(),
                                           );
                                         },
                                         errorBuilder:
-                                            (context, error, stackTrace) =>
-                                                Container(
-                                                  color: Colors.grey.shade300,
-                                                  child: const Icon(
-                                                    Icons.broken_image,
-                                                    color: Colors.grey,
-                                                  ),
-                                                ),
+                                            (c, e, s) => const Icon(Icons.broken_image),
                                       )
-                                      : Container(color: Colors.grey.shade300)),
+                                      : const Icon(Icons.photo)),
+                        ),
+                        Positioned(
+                          top: 4,
+                          right: 4,
+                          child: GestureDetector(
+                            onTap: () async {
+                              final confirmed = await showDialog<bool>(
+                                context: context,
+                                builder: (ctx) => AlertDialog(
+                                  title: const Text('Supprimer la photo ?'),
+                                  content: const Text('Cette photo sera définitivement supprimée.'),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(ctx, false),
+                                      child: const Text('Annuler'),
+                                    ),
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(ctx, true),
+                                      child: const Text('Supprimer', style: TextStyle(color: Colors.red)),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (confirmed == true) {
+                                try {
+                                  final user = FirebaseAuth.instance.currentUser;
+                                  if (user != null) {
+                                    final snap = await FirebaseFirestore.instance
+                                        .collection('users')
+                                        .doc(user.uid)
+                                        .collection('progressPhotos')
+                                        .where('imageUrl', isEqualTo: photo.imageUrl)
+                                        .get();
+                                    for (final doc in snap.docs) {
+                                      await doc.reference.delete();
+                                    }
+                                    if (photo.imageUrl != null && photo.imageUrl!.isNotEmpty) {
+                                      try {
+                                        await FirebaseStorage.instance.refFromURL(photo.imageUrl!).delete();
+                                      } catch (_) {}
+                                    }
+                                  }
+                                  if (mounted) {
+                                    setState(() => _progressPhotos.removeAt(index));
+                                  }
+                                } catch (e) {
+                                  debugPrint('Erreur suppression photo: $e');
+                                }
+                              }
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: const BoxDecoration(
+                                color: Colors.black54,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.delete_outline, color: Colors.white, size: 16),
+                            ),
+                          ),
                         ),
                         Positioned(
                           bottom: 8,
@@ -7351,10 +7540,19 @@ class _EvolutionTabState extends State<EvolutionTab> {
     minWeight = (minWeight - 2).clamp(0.0, double.infinity);
     maxWeight = maxWeight + 2;
 
+    final DateTime? firstDate = sortedEntries.isNotEmpty ? sortedEntries.first.date : null;
     List<FlSpot> spots = [];
     for (int i = 0; i < sortedEntries.length; i++) {
-      spots.add(FlSpot(i.toDouble(), sortedEntries[i].weight));
+      final double daysSinceFirst = firstDate != null
+          ? sortedEntries[i].date.difference(firstDate).inHours / 24.0
+          : i.toDouble();
+      spots.add(FlSpot(daysSinceFirst, sortedEntries[i].weight));
     }
+
+    final double lastSpotX = spots.isNotEmpty ? spots.last.x : 0.0;
+    final double targetEndX = _projectedSpots.isNotEmpty
+        ? _projectedSpots.last.x
+        : (lastSpotX > 0 ? lastSpotX : 7.0);
 
     List<LineChartBarData> lineBarsData = [
       LineChartBarData(
@@ -7373,8 +7571,8 @@ class _EvolutionTabState extends State<EvolutionTab> {
           show: true,
           gradient: LinearGradient(
             colors: [
-              Theme.of(context).colorScheme.primary.withOpacity(0.3),
-              Theme.of(context).colorScheme.primary.withOpacity(0),
+              Theme.of(context).colorScheme.primary.withValues(alpha: 0.3),
+              Theme.of(context).colorScheme.primary.withValues(alpha: 0),
             ],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
@@ -7394,13 +7592,7 @@ class _EvolutionTabState extends State<EvolutionTab> {
         LineChartBarData(
           spots: [
             FlSpot(0, targetWeight),
-            FlSpot(
-              (_projectedSpots.isNotEmpty
-                      ? _projectedSpots.last.x
-                      : (sortedEntries.length - 1))
-                  .toDouble(),
-              targetWeight,
-            ),
+            FlSpot(targetEndX, targetWeight),
           ],
           isCurved: false,
           color: Colors.red.shade400,
@@ -7487,6 +7679,7 @@ class _EvolutionTabState extends State<EvolutionTab> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final goalType = widget.currentGoals.weightGoalType;
     String fabLabel = 'Enregistrer mon poids';
     if (goalType == 'gain') {
@@ -7698,6 +7891,7 @@ class _EvolutionTabState extends State<EvolutionTab> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'addWeightFab',
         onPressed: _addWeightDialog,
         label: Text(fabLabel),
         icon: const Icon(Icons.add),
@@ -8925,7 +9119,10 @@ class CaloriesTab extends StatefulWidget {
   _CaloriesTabState createState() => _CaloriesTabState();
 }
 
-class _CaloriesTabState extends State<CaloriesTab> {
+class _CaloriesTabState extends State<CaloriesTab>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
   DateTime _selectedDate = DateTime.now();
   MealType _selectedMealFilter = MealType.unknown;
 
@@ -9058,19 +9255,19 @@ class _CaloriesTabState extends State<CaloriesTab> {
                 ),
                 TextField(
                   decoration: const InputDecoration(labelText: 'Protéines (g)'),
-                  keyboardType: TextInputType.number,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   onChanged:
-                      (value) => proteins = double.tryParse(value) ?? 0.0,
+                      (value) => proteins = parseLocalizedDouble(value) ?? 0.0,
                 ),
                 TextField(
                   decoration: const InputDecoration(labelText: 'Glucides (g)'),
-                  keyboardType: TextInputType.number,
-                  onChanged: (value) => carbs = double.tryParse(value) ?? 0.0,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  onChanged: (value) => carbs = parseLocalizedDouble(value) ?? 0.0,
                 ),
                 TextField(
                   decoration: const InputDecoration(labelText: 'Lipides (g)'),
-                  keyboardType: TextInputType.number,
-                  onChanged: (value) => fats = double.tryParse(value) ?? 0.0,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  onChanged: (value) => fats = parseLocalizedDouble(value) ?? 0.0,
                 ),
                 DropdownButtonFormField<MealType>(
                   initialValue: selectedMealType,
@@ -9564,6 +9761,7 @@ class _CaloriesTabState extends State<CaloriesTab> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return Scaffold(
       body: Column(
         children: [
@@ -10202,7 +10400,10 @@ class FastingTab extends StatefulWidget {
   _FastingTabState createState() => _FastingTabState();
 }
 
-class _FastingTabState extends State<FastingTab> {
+class _FastingTabState extends State<FastingTab>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
   // --- State pour le timer de jeûne actif ---
   Timer? _timer;
   bool _isFastingActive = false;
@@ -10631,6 +10832,7 @@ class _FastingTabState extends State<FastingTab> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return Scaffold(
       body:
           _isLoadingProgram
@@ -11483,12 +11685,16 @@ class ScanHistoryTab extends StatefulWidget {
   final List<ScannedProduct> scannedProducts;
   final Function(String) deleteScannedProduct;
   final Function(String barcode) onRescanProduct;
+  final bool isPremiumUser;
+  final UsageTrackerService usageTrackerService;
 
   const ScanHistoryTab({
     super.key,
     required this.scannedProducts,
     required this.deleteScannedProduct,
     required this.onRescanProduct,
+    required this.isPremiumUser,
+    required this.usageTrackerService,
   });
 
   @override
@@ -11596,12 +11802,8 @@ class _ScanHistoryTabState extends State<ScanHistoryTab> {
                                   barcode: product.barcode,
                                   onProductScanned: (p) => {},
                                   onAddFoodEntry: (e) => {},
-                                  isPremiumUser:
-                                      true, // Assurez-vous d'avoir le vrai statut premium ici
-                                  usageTrackerService: UsageTrackerService(
-                                    userId:
-                                        FirebaseAuth.instance.currentUser!.uid,
-                                  ),
+                                  isPremiumUser: widget.isPremiumUser,
+                                  usageTrackerService: widget.usageTrackerService,
                                 ),
                           ),
                         );
@@ -11739,12 +11941,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     if (!mounted) return;
 
     final weight =
-        double.tryParse(_weightController.text) ?? _editableProfile.weight;
+        parseLocalizedDouble(_weightController.text) ?? _editableProfile.weight;
     final bodyFatPercentage =
-        double.tryParse(_bodyFatController.text) ??
+        parseLocalizedDouble(_bodyFatController.text) ??
         _editableProfile.bodyFatPercentage;
     final height =
-        double.tryParse(_heightController.text) ?? _editableProfile.height;
+        parseLocalizedDouble(_heightController.text) ?? _editableProfile.height;
     final age = int.tryParse(_ageController.text) ?? _editableProfile.age;
 
     _editableProfile = _editableProfile.copyWith(
@@ -11791,12 +11993,28 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               )
               .toList();
 
-      if (recentEntries.isNotEmpty) {
-        // Ajustement léger (+/- 5%) selon la réponse métabolique réelle
-        double adaptiveFactor =
-            SL.mealVision.adjustTDEE(calculatedTdee, 0.5, 0.5, 7) /
+      if (recentEntries.length >= 2 && calculatedTdee > 0) {
+        recentEntries.sort((a, b) => a.date.compareTo(b.date));
+        final actualWeightDelta =
+            recentEntries.last.weight - recentEntries.first.weight;
+        final daysSpan =
+            recentEntries.last.date
+                .difference(recentEntries.first.date)
+                .inDays
+                .clamp(1, 30);
+        final expectedWeeklyDelta =
+            _editableGoals.weightGoalType == 'lose'
+                ? -0.5
+                : (_editableGoals.weightGoalType == 'gain' ? 0.3 : 0.0);
+        final adaptiveFactor =
+            SL.mealVision.adjustTDEE(
+              calculatedTdee,
+              actualWeightDelta,
+              expectedWeeklyDelta,
+              daysSpan,
+            ) /
             calculatedTdee;
-        calculatedTdee *= adaptiveFactor;
+        calculatedTdee *= adaptiveFactor.clamp(0.9, 1.1);
       }
     }
 
@@ -11834,7 +12052,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         targetProteins: targetProteins.clamp(0, double.infinity),
         targetFats: targetFats.clamp(0, double.infinity),
         targetCarbs: targetCarbs.clamp(0, double.infinity),
-        weeklyEnergyExpenditureGoal: calculatedTdee * 7,
+        weeklyEnergyExpenditureGoal: 2500.0,
       );
 
       _targetCaloriesController.text = _editableGoals.targetCalories.toString();
@@ -11865,7 +12083,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
       final newGoalType = _editableGoals.weightGoalType;
       final newTargetWeight =
-          double.tryParse(_targetWeightController.text) ??
+          parseLocalizedDouble(_targetWeightController.text) ??
           _editableGoals.targetWeight;
 
       bool goalHasChanged =
@@ -12198,7 +12416,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                               if (value == null || value.isEmpty) {
                                 return 'Champ requis.';
                               }
-                              final targetWeight = double.tryParse(value);
+                              final targetWeight = parseLocalizedDouble(value);
                               if (targetWeight == null) {
                                 return 'Valeur invalide.';
                               }
@@ -12890,7 +13108,7 @@ class _GoalsTabState extends State<GoalsTab> {
                     onChanged:
                         (value) =>
                             _editableGoals.targetWeight =
-                                double.tryParse(value) ??
+                                parseLocalizedDouble(value) ??
                                 _editableGoals.targetWeight,
                   ),
                   const SizedBox(height: 12),
@@ -12966,7 +13184,7 @@ class _GoalsTabState extends State<GoalsTab> {
                     onChanged:
                         (value) =>
                             _editableGoals.targetProteins =
-                                double.tryParse(value) ??
+                                parseLocalizedDouble(value) ??
                                 _editableGoals.targetProteins,
                   ),
                   const SizedBox(height: 12),
@@ -12976,7 +13194,7 @@ class _GoalsTabState extends State<GoalsTab> {
                     onChanged:
                         (value) =>
                             _editableGoals.targetCarbs =
-                                double.tryParse(value) ??
+                                parseLocalizedDouble(value) ??
                                 _editableGoals.targetCarbs,
                   ),
                   const SizedBox(height: 12),
@@ -12986,7 +13204,7 @@ class _GoalsTabState extends State<GoalsTab> {
                     onChanged:
                         (value) =>
                             _editableGoals.targetFats =
-                                double.tryParse(value) ??
+                                parseLocalizedDouble(value) ??
                                 _editableGoals.targetFats,
                   ),
                   const SizedBox(height: 12),
@@ -12996,7 +13214,7 @@ class _GoalsTabState extends State<GoalsTab> {
                     onChanged:
                         (value) =>
                             _editableGoals.targetWater =
-                                double.tryParse(value) ??
+                                parseLocalizedDouble(value) ??
                                 _editableGoals.targetWater,
                   ),
                 ],
@@ -13371,20 +13589,30 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       context: context,
       builder:
           (ctx) => AlertDialog(
-            title: const Text('Annuler l\'abonnement ?'),
-            content: const Text('Voulez-vous simuler l\'annulation ?'),
+            title: const Text('Gérer l\'abonnement'),
+            content: const Text(
+              'Les abonnements NutriZen VIP sont gérés directement par votre boutique d\'applications (Google Play / App Store). Vous pouvez annuler ou modifier votre renouvellement à tout moment depuis vos paramètres d\'abonnement.',
+            ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('Non'),
+                child: const Text('Fermer'),
               ),
               ElevatedButton(
                 onPressed: () async {
-                  await widget.subscriptionService.setPremiumStatus(false);
                   Navigator.pop(ctx);
+                  String? managementUrl;
+                  try {
+                    final info = await Purchases.getCustomerInfo();
+                    managementUrl = info.managementURL;
+                  } catch (_) {}
+                  final fallbackUrl =
+                      !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
+                          ? 'https://apps.apple.com/account/subscriptions'
+                          : 'https://play.google.com/store/account/subscriptions';
+                  await _launchLegalUrl(managementUrl ?? fallbackUrl);
                 },
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-                child: const Text('Oui, Annuler'),
+                child: const Text('Ouvrir la gestion'),
               ),
             ],
           ),
@@ -13394,18 +13622,11 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   Future<void> _restorePurchases(BuildContext context) async {
     try {
       final customerInfo = await Purchases.restorePurchases();
-      final isPremium = customerInfo.entitlements.all[SubscriptionService.entitlementId]?.isActive ?? false;
+      final isPremium =
+          customerInfo.entitlements.all[SubscriptionService.entitlementId]?.isActive ??
+          false;
 
       if (isPremium) {
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(widget.subscriptionService.userId)
-            .collection('subscription')
-            .doc('status')
-            .set({
-          'isPremium': true,
-          'updatedAt': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true));
         await FirebaseAuth.instance.currentUser?.getIdToken(true);
       }
 
@@ -13414,7 +13635,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
           SnackBar(
             content: Text(
               isPremium
-                  ? 'Achats restaurés avec succès ! Statut VIP activé 🎉'
+                  ? 'Achats restaurés avec succès ! Statut VIP en cours de synchronisation 🎉'
                   : 'Aucun abonnement actif trouvé à restaurer.',
             ),
             backgroundColor: isPremium ? Colors.green : Colors.grey.shade800,
@@ -13565,7 +13786,7 @@ class _GoalTextField extends StatelessWidget {
               }
               if (keyboardType == TextInputType.number &&
                   (value != null && value.isNotEmpty) &&
-                  double.tryParse(value) == null) {
+                  parseLocalizedDouble(value) == null) {
                 return 'Veuillez entrer un nombre valide.';
               }
               return null;
@@ -14941,18 +15162,6 @@ class _VipPaywallDialogState extends State<VipPaywallDialog> {
       final isVip = customerInfo.entitlements.all[SubscriptionService.entitlementId]?.isActive ?? false;
 
       if (isVip) {
-        // Mettre à jour Firestore immédiatement
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(widget.subscriptionService.userId)
-            .collection('subscription')
-            .doc('status')
-            .set({
-          'isPremium': true,
-          'planType': _selectedOption,
-          'updatedAt': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true));
-
         await FirebaseAuth.instance.currentUser?.getIdToken(true);
 
         if (mounted) {

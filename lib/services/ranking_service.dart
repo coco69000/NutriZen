@@ -10,41 +10,33 @@ class LeaderboardResult {
   LeaderboardResult({required this.entries, this.me, this.myRank});
 }
 
-/// Données brutes de l'utilisateur pour calculer le score
 class UserStatsInput {
   final String displayName;
   final String countryCode;
 
-  // Nutrition
-  final double nutritionAdherence; // 0-100
+  final double nutritionAdherence;
   final int mealsLogged;
 
-  // Hydratation
-  final double waterAdherence; // 0-100
+  final double waterAdherence;
 
-  // Activité
   final double weeklyKcal;
   final int steps;
   final int workoutsCount;
 
-  // Jeûne
   final int fastingSessions;
-  final double fastingAdherence; // 0-100
+  final double fastingAdherence;
 
-  // Objectif
-  final double goalProgress; // 0-100
+  final double goalProgress;
   final String goalType;
   final double weightDelta;
   final double currentWeight;
 
-  // Engagement
   final int streak;
   final int badgesUnlocked;
   final int aiAnalyses;
   final int scansCount;
 
-  // Éco
-  final double ecoScore; // 0-100
+  final double ecoScore;
 
   const UserStatsInput({
     required this.displayName,
@@ -75,37 +67,26 @@ class RankingService {
 
   RankingService({required this.userId});
 
-  // ═══════════════════════════════════════════════════════════
-  // CALCUL DU SCORE GLOBAL
-  // ═══════════════════════════════════════════════════════════
-
   static ScoreBreakdown computeBreakdown(UserStatsInput stats) {
-    // 🍽️ Nutrition (max ~150)
     final nutrition = (stats.nutritionAdherence.clamp(0.0, 100.0) * 1.0) +
         (stats.mealsLogged.clamp(0, 10) * 5.0);
 
-    // 💧 Hydratation (max ~50)
     final hydration = stats.waterAdherence.clamp(0.0, 100.0) * 0.5;
 
-    // 🏃 Activité (max ~100)
     final activity = (stats.weeklyKcal / 500).clamp(0.0, 30.0) +
         (stats.steps / 10000).clamp(0.0, 1.0) * 20.0 +
         (stats.workoutsCount.clamp(0, 10) * 5.0);
 
-    // ⏱️ Jeûne (max ~50)
     final fasting = (stats.fastingSessions.clamp(0, 5) * 5.0) +
         (stats.fastingAdherence.clamp(0.0, 100.0) * 0.25);
 
-    // 🎯 Objectif (max ~100)
     final goal = stats.goalProgress.clamp(0.0, 100.0) * 1.0;
 
-    // 🔥 Engagement (max ~200)
     final engagement = (stats.streak.clamp(0, 60) * 2.0) +
         (stats.badgesUnlocked.clamp(0, 50) * 1.0) +
         (stats.aiAnalyses.clamp(0, 10) * 2.0) +
         (stats.scansCount.clamp(0, 10) * 1.0);
 
-    // 🌿 Éco (max ~30)
     final eco = stats.ecoScore.clamp(0.0, 100.0) * 0.3;
 
     return ScoreBreakdown(
@@ -130,31 +111,33 @@ class RankingService {
         .toStringAsFixed(1));
   }
 
-  // ═══════════════════════════════════════════════════════════
-  // PUBLICATION DES STATS + HISTORIQUE POUR ÉVOLUTION
-  // ═══════════════════════════════════════════════════════════
+  Future<Set<String>> _getBlockedUserIds() async {
+    if (userId.isEmpty) return {};
+    try {
+      final snap = await _db.collection('users').doc(userId).collection('blocked').get();
+      return snap.docs.map((d) => d.id).toSet();
+    } catch (_) {
+      return {};
+    }
+  }
 
-  Future<void> publishMyStats(UserStatsInput stats) async {
+  Future<void> publishMyStats(UserStatsInput stats, {bool? privacyFriends, bool? privacyWorld}) async {
     if (userId.isEmpty) return;
     try {
       final breakdown = computeBreakdown(stats);
-      final score = computeTotalScore(breakdown);
+      final score = computeTotalScore(breakdown).clamp(0.0, 700.0);
 
-      // 1. Récupérer l'historique pour calculer les évolutions
       final history = await _getScoreHistory();
       final lastWeekEntry = _getLastWeekEntry(history);
 
-      // 2. Calculer les évolutions
       double? evoScore, evoWeight, evoActivity, evoNutrition;
 
       if (lastWeekEntry != null) {
-        // Évolution du score global
         if (lastWeekEntry['score'] != null && (lastWeekEntry['score'] as num) > 0) {
           evoScore = ((score - (lastWeekEntry['score'] as num).toDouble()) /
                   (lastWeekEntry['score'] as num).toDouble()) *
               100;
         }
-        // Évolution du poids (négatif = perte = positif pour 'lose')
         if (lastWeekEntry['weight'] != null) {
           final lastWeight = (lastWeekEntry['weight'] as num).toDouble();
           if (lastWeight > 0) {
@@ -162,7 +145,6 @@ class RankingService {
             if (stats.goalType == 'lose') evoWeight = -evoWeight;
           }
         }
-        // Évolution activité
         if (lastWeekEntry['activity'] != null &&
             (lastWeekEntry['activity'] as num) > 0) {
           evoActivity = ((breakdown.activity -
@@ -170,7 +152,6 @@ class RankingService {
                   (lastWeekEntry['activity'] as num).toDouble()) *
               100;
         }
-        // Évolution nutrition
         if (lastWeekEntry['nutrition'] != null &&
             (lastWeekEntry['nutrition'] as num) > 0) {
           evoNutrition = ((breakdown.nutrition -
@@ -180,13 +161,14 @@ class RankingService {
         }
       }
 
-      // 3. Sauvegarder le snapshot actuel dans l'historique
       await _saveScoreSnapshot(score, breakdown, stats.currentWeight);
 
-      // 4. Publier dans le document utilisateur avec gardes de sécurité
-      await _db.collection('users').doc(userId).set({
+      // Publication dans public_profiles (séparé des données privées users/{uid})
+      await _db.collection('public_profiles').doc(userId).set({
         'displayName': stats.displayName,
         'countryCode': stats.countryCode,
+        if (privacyFriends != null) 'privacyFriends': privacyFriends,
+        if (privacyWorld != null) 'privacyWorld': privacyWorld,
         'rank_score': score,
         'rank_breakdown': breakdown.toMap(),
         'rank_streak': stats.streak.clamp(0, 365),
@@ -208,16 +190,11 @@ class RankingService {
         'rank_lastActive': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
 
-      debugPrint(
-          '✅ Stats publiées: score=$score, evo=${evoScore?.toStringAsFixed(1)}%');
+      debugPrint('✅ Stats publiques publiées: score=$score');
     } catch (e) {
       debugPrint('Erreur publication stats: $e');
     }
   }
-
-  // ═══════════════════════════════════════════════════════════
-  // HISTORIQUE DES SCORES (pour les évolutions)
-  // ═══════════════════════════════════════════════════════════
 
   Future<List<Map<String, dynamic>>> _getScoreHistory() async {
     try {
@@ -274,13 +251,10 @@ class RankingService {
     }
   }
 
-  // ═══════════════════════════════════════════════════════════
-  // VISIBILITÉ
-  // ═══════════════════════════════════════════════════════════
-
   Future<void> setVisibility({bool? friends, bool? world}) async {
+    if (userId.isEmpty) return;
     try {
-      await _db.collection('users').doc(userId).set({
+      await _db.collection('public_profiles').doc(userId).set({
         if (friends != null) 'privacyFriends': friends,
         if (world != null) 'privacyWorld': world,
       }, SetOptions(merge: true));
@@ -289,26 +263,21 @@ class RankingService {
     }
   }
 
-  // ═══════════════════════════════════════════════════════════
-  // CLASSEMENTS
-  // ═══════════════════════════════════════════════════════════
-
-  Future<LeaderboardResult> getFriendsLeaderboard(
-      List<String> friendIds) async {
+  Future<LeaderboardResult> getFriendsLeaderboard(List<String> friendIds) async {
     try {
-      final ids = <String>{...friendIds, userId}.toList();
+      final blocked = await _getBlockedUserIds();
+      final ids = <String>{...friendIds.where((id) => !blocked.contains(id)), userId}.toList();
       if (ids.isEmpty) return LeaderboardResult(entries: []);
 
       final List<RankingEntry> pool = [];
       for (var i = 0; i < ids.length; i += 30) {
-        final chunk =
-            ids.sublist(i, (i + 30) > ids.length ? ids.length : (i + 30));
+        final chunk = ids.sublist(i, (i + 30) > ids.length ? ids.length : (i + 30));
         final snap = await _db
-            .collection('users')
+            .collection('public_profiles')
             .where(FieldPath.documentId, whereIn: chunk)
             .get();
         for (final doc in snap.docs) {
-          if (doc.data()['privacyFriends'] == true) {
+          if (doc.id == userId || doc.data()['privacyFriends'] == true) {
             pool.add(RankingEntry.fromFirestore(doc));
           }
         }
@@ -328,15 +297,18 @@ class RankingService {
 
   Future<LeaderboardResult> getCountryLeaderboard(String countryCode) async {
     try {
+      final blocked = await _getBlockedUserIds();
       final snap = await _db
-          .collection('users')
+          .collection('public_profiles')
           .where('countryCode', isEqualTo: countryCode)
           .where('privacyWorld', isEqualTo: true)
           .orderBy('rank_score', descending: true)
           .limit(100)
           .get();
-      final entries =
-          snap.docs.map((d) => RankingEntry.fromFirestore(d)).toList();
+      final entries = snap.docs
+          .where((d) => !blocked.contains(d.id))
+          .map((d) => RankingEntry.fromFirestore(d))
+          .toList();
       return await _attachMyRank(entries);
     } catch (e) {
       debugPrint('Erreur classement pays: $e');
@@ -346,14 +318,17 @@ class RankingService {
 
   Future<LeaderboardResult> getWorldLeaderboard() async {
     try {
+      final blocked = await _getBlockedUserIds();
       final snap = await _db
-          .collection('users')
+          .collection('public_profiles')
           .where('privacyWorld', isEqualTo: true)
           .orderBy('rank_score', descending: true)
           .limit(100)
           .get();
-      final entries =
-          snap.docs.map((d) => RankingEntry.fromFirestore(d)).toList();
+      final entries = snap.docs
+          .where((d) => !blocked.contains(d.id))
+          .map((d) => RankingEntry.fromFirestore(d))
+          .toList();
       return await _attachMyRank(entries);
     } catch (e) {
       debugPrint('Erreur classement monde: $e');
@@ -370,11 +345,11 @@ class RankingService {
     RankingEntry? me;
     int? rank;
     try {
-      final myDoc = await _db.collection('users').doc(userId).get();
+      final myDoc = await _db.collection('public_profiles').doc(userId).get();
       if (myDoc.exists && myDoc.data()?['privacyWorld'] == true) {
         me = RankingEntry.fromFirestore(myDoc);
         final countSnap = await _db
-            .collection('users')
+            .collection('public_profiles')
             .where('privacyWorld', isEqualTo: true)
             .where('rank_score', isGreaterThan: me.score)
             .count()
@@ -387,17 +362,15 @@ class RankingService {
     return LeaderboardResult(entries: entries, me: me, myRank: rank);
   }
 
-  // ═══════════════════════════════════════════════════════════
-  // PROFIL PUBLIC
-  // ═══════════════════════════════════════════════════════════
-
   Future<RankingEntry?> getPublicProfile(String uid) async {
     try {
-      final doc = await _db.collection('users').doc(uid).get();
+      final blocked = await _getBlockedUserIds();
+      if (blocked.contains(uid)) return null;
+      final doc = await _db.collection('public_profiles').doc(uid).get();
       if (!doc.exists) return null;
       final d = doc.data() ?? {};
       final isPublic =
-          (d['privacyFriends'] == true) || (d['privacyWorld'] == true);
+          (d['privacyFriends'] == true) || (d['privacyWorld'] == true) || uid == userId;
       if (!isPublic) return null;
       return RankingEntry.fromFirestore(doc);
     } catch (e) {

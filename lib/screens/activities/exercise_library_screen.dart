@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../l10n/app_localizations.dart';
 import '../../services/service_locator.dart';
 import '../../services/exercise_library_service.dart';
+import '../../utils/helpers.dart';
 
 class ExerciseLibraryScreen extends StatefulWidget {
   final Function(String description, double caloriesBurned, int durationMinutes, String activityType) onAddActivity;
@@ -38,20 +39,19 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
     });
   }
 
-  Future<void> _showAddActivityDialog(BuildContext context, ExerciseItem exercise) async {
-    final l10n = AppLocalizations.of(context);
+  Future<void> _showAddActivityDialog(BuildContext parentContext, ExerciseItem exercise) async {
+    final l10n = AppLocalizations.of(parentContext);
     final durationController = TextEditingController(text: '10');
     final intensityController = TextEditingController(text: l10n?.intensityMedium ?? 'Moyenne');
     final kcalController = TextEditingController();
 
-    // Default weight
     final double userWeight = widget.userWeight;
 
     await showDialog(
-      context: context,
-      builder: (context) {
+      context: parentContext,
+      builder: (dialogContext) {
         return StatefulBuilder(
-          builder: (context, setStateBuilder) {
+          builder: (ctx, setStateBuilder) {
             final lowText = l10n?.intensityLow ?? 'Faible';
             final medText = l10n?.intensityMedium ?? 'Moyenne';
             final highText = l10n?.intensityHigh ?? 'Élevée';
@@ -68,7 +68,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
                       keyboardType: TextInputType.number,
                     ),
                     DropdownButtonFormField<String>(
-                      value: intensityController.text,
+                      initialValue: intensityController.text,
                       items: <String>[lowText, medText, highText].map((String e) => DropdownMenuItem<String>(value: e, child: Text(e))).toList(),
                       onChanged: (val) {
                         if (val != null) setStateBuilder(() => intensityController.text = val);
@@ -78,7 +78,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
                     TextField(
                       controller: kcalController,
                       decoration: InputDecoration(labelText: l10n?.caloriesBurnedOptional ?? 'Calories brûlées (optionnel)'),
-                      keyboardType: TextInputType.number,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       autofocus: false,
                     ),
                   ],
@@ -86,27 +86,33 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
               ),
               actions: [
                 TextButton(
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: () => Navigator.pop(dialogContext),
                   child: Text(l10n?.cancel ?? 'Annuler'),
                 ),
                 ElevatedButton(
                   onPressed: () {
-                    final duration = int.tryParse(durationController.text) ?? 10;
-                    double? kcal = double.tryParse(kcalController.text);
-                    
+                    final duration = int.tryParse(durationController.text.trim()) ?? 10;
+                    double? kcal = parseLocalizedDouble(kcalController.text);
+
                     if (kcal == null) {
-                      double met = 5.0; // Moyenne
-                      if (intensityController.text == lowText) met = 3.5;
-                      else if (intensityController.text == highText) met = 6.0;
+                      double met = 5.0;
+                      if (intensityController.text == lowText) {
+                        met = 3.5;
+                      } else if (intensityController.text == highText) {
+                        met = 6.0;
+                      }
                       kcal = met * userWeight * (duration / 60.0);
                     }
 
-                    widget.onAddActivity(exercise.name, kcal, duration, 'Musculation');
-                    if (mounted) Navigator.pop(context);
-                    
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('${exercise.name} (${kcal.toStringAsFixed(0)} kcal)')),
-                    );
+                    final activityType = exercise.category.isNotEmpty ? exercise.category : 'Musculation';
+                    widget.onAddActivity(exercise.name, kcal, duration, activityType);
+                    Navigator.pop(dialogContext);
+
+                    if (mounted) {
+                      ScaffoldMessenger.of(this.context).showSnackBar(
+                        SnackBar(content: Text('${exercise.name} (${kcal.toStringAsFixed(0)} kcal)')),
+                      );
+                    }
                   },
                   child: Text(l10n?.confirm ?? 'Valider'),
                 ),

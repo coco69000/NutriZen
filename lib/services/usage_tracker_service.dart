@@ -7,8 +7,7 @@ class UsageTrackerService {
   final String userId;
   int currentStreak = 0;
 
-  int get aiLimit => 5 + ((currentStreak ~/ 5) * 3);
-  int get deepSeekLimit => aiLimit;
+  int get aiLimit => (5 + ((currentStreak ~/ 5) * 3)).clamp(5, 25);
 
   UsageTrackerService({required this.userId});
 
@@ -36,12 +35,5 @@ class UsageTrackerService {
 
   Future<int> getPhotoAnalysisCount() => getApiCallCount('photo_analysis_ia');
   Future<int> getScanAnalysisCount() => getApiCallCount('scan_analysis_ia');
-
-  Future<int> getAiApiCallCount() async {
-    final aiCount = await getApiCallCount('ai_api_calls');
-    final legacyCount = await getApiCallCount('deepseek_api_calls');
-    return aiCount + legacyCount;
-  }
-
-  Future<int> getDeepSeekApiCallCount() => getAiApiCallCount();
+  Future<int> getAiApiCallCount() => getApiCallCount('ai_api_calls');
 }

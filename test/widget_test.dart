@@ -1,30 +1,26 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:podometre/main.dart';
+import 'package:podometre/utils/helpers.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const NutritionApp(onboardingCompleted: true));
+  group('Localized number parsing helpers', () {
+    test('parseLocalizedDouble handles dots, commas, and spaces', () {
+      expect(parseLocalizedDouble('72.5'), 72.5);
+      expect(parseLocalizedDouble('72,5'), 72.5);
+      expect(parseLocalizedDouble(' 1250,75 '), 1250.75);
+      expect(parseLocalizedDouble('invalid'), isNull);
+    });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    test('safeParseDouble falls back to 0.0 on invalid input', () {
+      expect(safeParseDouble('18,4'), 18.4);
+      expect(safeParseDouble(42), 42.0);
+      expect(safeParseDouble(null), 0.0);
+      expect(safeParseDouble('abc'), 0.0);
+    });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    test('safeParseInt handles num and localized strings', () {
+      expect(safeParseInt(10), 10);
+      expect(safeParseInt('12,8'), 13);
+      expect(safeParseInt('abc'), 0);
+    });
   });
 }

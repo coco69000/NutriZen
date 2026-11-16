@@ -474,9 +474,9 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
               padding: const EdgeInsets.all(12),
               margin: const EdgeInsets.only(bottom: 16),
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primaryContainer.withOpacity(0.15),
+                color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Theme.of(context).colorScheme.primary.withOpacity(0.25)),
+                border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.25)),
               ),
               child: bmiMessage,
             ),
@@ -488,7 +488,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                   loc?.goalGain ?? 'Prendre du muscle': 'gain',
                   maintainLabel: 'maintain',
                 },
-                disabledOptions: recommendedGoal == null ? {} : {'lose', 'gain', 'maintain'}.difference({recommendedGoal}),
+                disabledOptions: const {},
                 onChanged: (value) => setState(() {})
             ),
           ],
@@ -728,20 +728,39 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20.0, horizontal: 24.0),
-              child: TweenAnimationBuilder<double>(
-                duration: const Duration(milliseconds: 300),
-                curve: Curves.easeInOut,
-                tween: Tween<double>(begin: 0, end: (_currentPage + 1) / pages.length),
-                builder: (context, value, _) => ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: LinearProgressIndicator(
-                    value: value,
-                    backgroundColor: Colors.grey[200],
-                    valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor),
-                    minHeight: 10,
+              padding: const EdgeInsets.symmetric(vertical: 12.0, horizontal: 16.0),
+              child: Row(
+                children: [
+                  if (_currentPage > 0)
+                    IconButton(
+                      icon: const Icon(Icons.arrow_back),
+                      onPressed: () {
+                        _pageController.previousPage(
+                          duration: const Duration(milliseconds: 300),
+                          curve: Curves.easeInOut,
+                        );
+                      },
+                    )
+                  else
+                    const SizedBox(width: 48),
+                  Expanded(
+                    child: TweenAnimationBuilder<double>(
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeInOut,
+                      tween: Tween<double>(begin: 0, end: (_currentPage + 1) / pages.length),
+                      builder: (context, value, _) => ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: LinearProgressIndicator(
+                          value: value,
+                          backgroundColor: Colors.grey[200],
+                          valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor),
+                          minHeight: 10,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 48),
+                ],
               ),
             ),
             Expanded(
@@ -868,7 +887,10 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
               onChanged?.call(entry.value);
               // Optionnel : auto-next si ce n'est pas la page des objectifs qui demande de rester sur la page
               if (onChanged == null) {
-                Future.delayed(const Duration(milliseconds: 300), () => _nextPage(_buildPages(context)));
+                Future.delayed(const Duration(milliseconds: 300), () {
+                  if (!mounted) return;
+                  _nextPage(_buildPages(context));
+                });
               }
             },
             child: AnimatedContainer(
@@ -878,7 +900,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
               padding: const EdgeInsets.symmetric(vertical: 20),
               decoration: BoxDecoration(
                 color: isSelected 
-                    ? Theme.of(context).primaryColor.withOpacity(0.15) 
+                    ? Theme.of(context).primaryColor.withValues(alpha: 0.15) 
                     : (isDisabled ? (isDark ? Colors.grey.shade800 : Colors.grey.shade200) : (isDark ? Colors.grey.shade900 : Colors.white)),
                 border: Border.all(
                   color: isSelected ? Theme.of(context).primaryColor : (isDisabled ? Colors.grey.shade300 : Colors.grey.shade300),
@@ -1112,29 +1134,30 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
           case 'lose': targetCalories = tdee - 500; break;
           default: targetCalories = tdee;
         }
+        final double minCalFloor = finalProfile.gender == 'male' ? 1500.0 : 1200.0;
+        targetCalories = targetCalories.clamp(minCalFloor, 5000.0);
 
         double? targetMuscleGain;
         if (widget.onboardingData['weightGoalType'] == 'gain' && widget.onboardingData['targetWeight'] != null) {
           targetMuscleGain = safeParseDouble(widget.onboardingData['targetWeight']) - finalProfile.weight;
         }
 
-        // Définir l'objectif d'eau en fonction de la réponse
-        double targetWater;
-        switch (widget.onboardingData['waterIntake']) {
-          case 'peu': targetWater = 1.8; break;
-          case 'beaucoup': targetWater = 2.5; break;
-          default: targetWater = 2.2;
-        }
+        // Objectif d'eau basé sur le poids corporel (~33 ml/kg, borné entre 1.8L et 3.5L)
+        final double targetWater = double.parse((finalProfile.weight * 0.033).clamp(1.8, 3.5).toStringAsFixed(1));
+
+        final double targetProteins = finalProfile.weight * (widget.onboardingData['weightGoalType'] == 'gain' ? 2.0 : 1.8);
+        final double targetFats = finalProfile.weight * 0.9;
+        final double targetCarbs = ((targetCalories - (targetProteins * 4) - (targetFats * 9)) / 4).clamp(20.0, 1000.0);
 
         final DailyGoal finalGoals = DailyGoal(
           weightGoalType: widget.onboardingData['weightGoalType'] ?? 'maintain',
           targetWeight: targetWeightVal,
           targetCalories: targetCalories.round(),
-          targetProteins: finalProfile.weight * (widget.onboardingData['weightGoalType'] == 'gain' ? 2.0 : 1.8),
-          targetFats: finalProfile.weight * 0.9,
-          targetCarbs: (targetCalories - (finalProfile.weight * (widget.onboardingData['weightGoalType'] == 'gain' ? 2.0 : 1.8) * 4) - (finalProfile.weight * 0.9 * 9)) / 4,
+          targetProteins: targetProteins,
+          targetFats: targetFats,
+          targetCarbs: targetCarbs,
           targetMuscleGain: targetMuscleGain,
-          targetWater: targetWater, // On sauvegarde l'objectif d'eau
+          targetWater: targetWater,
         );
         // =================================================================
 
@@ -1159,6 +1182,8 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
       }
     } on FirebaseAuthException catch (e) {
       setState(() => _errorMessage = e.message ?? 'Une erreur est survenue.');
+    } catch (e) {
+      setState(() => _errorMessage = 'Erreur lors de la création du profil : $e');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
