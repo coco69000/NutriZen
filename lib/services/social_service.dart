@@ -56,6 +56,19 @@ extension ChallengeTypeExt on ChallengeType {
         return 'Jeûne ⏱️';
     }
   }
+
+  String get unit {
+    switch (this) {
+      case ChallengeType.steps:
+        return 'pas';
+      case ChallengeType.calories:
+        return 'kcal';
+      case ChallengeType.water:
+        return 'ml';
+      case ChallengeType.fasting:
+        return 'heures';
+    }
+  }
 }
 
 enum ChallengeStatus { pending, active, finished, declined }
@@ -93,18 +106,7 @@ class SocialChallenge {
     this.winnerUid,
   });
 
-  String get unit {
-    switch (type) {
-      case ChallengeType.steps:
-        return 'pas';
-      case ChallengeType.calories:
-        return 'kcal';
-      case ChallengeType.water:
-        return 'ml';
-      case ChallengeType.fasting:
-        return 'heures';
-    }
-  }
+  String get unit => type.unit;
 
   String get typeLabel {
     switch (type) {
@@ -147,6 +149,7 @@ class SocialChallenge {
 
 class FriendActivityFeed {
   final String id;
+  final String friendId;
   final String friendName;
   final String badgeTitle;
   final String description;
@@ -156,6 +159,7 @@ class FriendActivityFeed {
 
   FriendActivityFeed({
     required this.id,
+    this.friendId = '',
     required this.friendName,
     required this.badgeTitle,
     required this.description,
@@ -402,11 +406,17 @@ class SocialService {
 
         return snap.docs.fold<double>(0.0, (acc, doc) {
           final data = doc.data();
-          final amountL = (data['amount'] as num?)?.toDouble();
-          if (amountL != null) {
-            return acc + (amountL * 1000.0); // Litres vers ml
+          final amount = (data['amount'] as num?)?.toDouble();
+          if (amount != null) {
+            // Dans WaterEntry, amount est typiquement stocké en Litres (ex: 0.5 pour 500ml).
+            // Si la valeur est <= 15, il s'agit de Litres -> conversion en ml.
+            if (amount <= 15.0) {
+              return acc + (amount * 1000.0);
+            }
+            return acc + amount;
           }
-          return acc + ((data['amountMl'] ?? 0.0) as num).toDouble();
+          final amountMl = (data['amountMl'] as num?)?.toDouble();
+          return acc + (amountMl ?? 0.0);
         });
       } else if (type == ChallengeType.fasting) {
         final snap =
@@ -546,6 +556,7 @@ class SocialService {
         final data = doc.data();
         return FriendActivityFeed(
           id: doc.id,
+          friendId: data['userId'] ?? '',
           friendName: data['displayName'] ?? 'Ami',
           badgeTitle: data['badgeTitle'] ?? 'Succès',
           description: data['description'] ?? '',

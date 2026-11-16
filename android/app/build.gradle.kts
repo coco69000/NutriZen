@@ -1,15 +1,23 @@
+import java.util.Properties
+import java.io.FileInputStream
+
 plugins {
     id("com.android.application")
+    // Le plugin Flutter doit être appliqué après Android (Kotlin est désormais géré nativement par Flutter)
+    id("dev.flutter.flutter-gradle-plugin")
     // START: FlutterFire Configuration
     id("com.google.gms.google-services")
     // END: FlutterFire Configuration
-    id("kotlin-android")
-    // Le plugin Flutter doit être appliqué après Android et Kotlin
-    id("dev.flutter.flutter-gradle-plugin")
+}
+
+val keystorePropertiesFile = rootProject.file("key.properties")
+val keystoreProperties = Properties()
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
 android {
-    namespace = "com.parrel.podometre"
+    namespace = "com.parrel.nutrizen"
     compileSdk = flutter.compileSdkVersion
 
     // ✅ Forcer la version du NDK la plus récente requise par les dépendances
@@ -27,12 +35,13 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.parrel.podometre"
+        applicationId = "com.parrel.nutrizen"
         // ✅ Requis par certaines dépendances Android Health et notifications
         minSdk = 26
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        multiDexEnabled = true
 
         ndk {
             abiFilters.add("armeabi-v7a")
@@ -40,10 +49,25 @@ android {
         }
     }
 
+    signingConfigs {
+        create("release") {
+            keyAlias = keystoreProperties.getProperty("keyAlias")
+            keyPassword = keystoreProperties.getProperty("keyPassword")
+            val storeFilePath = keystoreProperties.getProperty("storeFile")
+            storeFile = if (storeFilePath != null) file(storeFilePath) else null
+            storePassword = keystoreProperties.getProperty("storePassword")
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: ajouter une vraie config de signature si nécessaire
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (keystorePropertiesFile.exists()) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
     }
 }

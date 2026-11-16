@@ -14,7 +14,7 @@ class AIService {
     required String prompt,
     String model = 'Qwen/Qwen2.5-7B-Instruct',
     double temperature = 0.5,
-    String apiType = 'deepseek_api_calls',
+    String apiType = 'ai_api_calls',
   }) async {
     return _callFunction(
       prompt: prompt,
@@ -57,12 +57,18 @@ class AIService {
     required String model,
     String? imageBase64,
     double temperature = 0.5,
-    String apiType = 'deepseek_api_calls',
+    String apiType = 'ai_api_calls',
   }) async {
     try {
+      final currentLocale = PlatformDispatcher.instance.locale.languageCode.toLowerCase();
+      String localizedPrompt = prompt;
+      if (currentLocale != 'fr') {
+        localizedPrompt = "$prompt\n\n[SYSTEM LOCALIZATION DIRECTIVE: The user's device language is '$currentLocale'. You MUST write all titles, meal names, descriptions, coaching advice, and human-readable text strictly in '$currentLocale'. Retain all strict JSON keys as originally specified.]";
+      }
+
       final HttpsCallable callable = _functions.httpsCallable('callAI');
       final HttpsCallableResult result = await callable.call({
-        'prompt': prompt,
+        'prompt': localizedPrompt,
         'model': model,
         'temperature': temperature,
         'apiType': apiType,

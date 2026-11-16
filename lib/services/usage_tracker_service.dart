@@ -38,11 +38,9 @@ class UsageTrackerService {
   Future<int> getScanAnalysisCount() => getApiCallCount('scan_analysis_ia');
 
   Future<int> getAiApiCallCount() async {
-    final count = await getApiCallCount('ai_api_calls');
-    if (count == 0) {
-      return getApiCallCount('deepseek_api_calls');
-    }
-    return count;
+    final aiCount = await getApiCallCount('ai_api_calls');
+    final legacyCount = await getApiCallCount('deepseek_api_calls');
+    return aiCount + legacyCount;
   }
 
   Future<int> getDeepSeekApiCallCount() => getAiApiCallCount();

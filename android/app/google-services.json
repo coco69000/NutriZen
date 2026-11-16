@@ -1,13 +1,32 @@
 {
   "project_info": {
-    "project_number": "951551760211",
-    "project_id": "scancalo-9ca41",
-    "storage_bucket": "scancalo-9ca41.firebasestorage.app"
+    "project_number": "135868371432",
+    "project_id": "nutrizen-6f499",
+    "storage_bucket": "nutrizen-6f499.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:951551760211:android:47be2b86bd1bd09e1b73a6",
+        "mobilesdk_app_id": "1:135868371432:android:c542ef596780e7785dd45d",
+        "android_client_info": {
+          "package_name": "com.parrel.nutrizen"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDeldD9Rnq8ChMykQdQSdAmwbwktraItIQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:135868371432:android:11e9f0989a98ce8d5dd45d",
         "android_client_info": {
           "package_name": "com.parrel.podometre"
         }
@@ -15,7 +34,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyDxjxQZGZ_fwP4WongPsstUJsyuqXCCPjg"
+          "current_key": "AIzaSyDeldD9Rnq8ChMykQdQSdAmwbwktraItIQ"
         }
       ],
       "services": {

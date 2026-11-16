@@ -47,29 +47,28 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyAyajlCk3QmZw1L2XP0GgKDlts9KpNDnHI',
-    appId: '1:951551760211:web:3f61f3aa52c264ed1b73a6',
-    messagingSenderId: '951551760211',
-    projectId: 'scancalo-9ca41',
-    authDomain: 'scancalo-9ca41.firebaseapp.com',
-    storageBucket: 'scancalo-9ca41.firebasestorage.app',
-    measurementId: 'G-HG84MG50H2',
+    apiKey: 'AIzaSyCX-I4bKYbwCQPdYD3RUU-iX2SIB_YnDPg',
+    appId: '1:135868371432:web:50f21a0193b944b05dd45d',
+    messagingSenderId: '135868371432',
+    projectId: 'nutrizen-6f499',
+    authDomain: 'nutrizen-6f499.firebaseapp.com',
+    storageBucket: 'nutrizen-6f499.firebasestorage.app',
+    measurementId: 'G-M0JK3ZH2CY',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyDxjxQZGZ_fwP4WongPsstUJsyuqXCCPjg',
-    appId: '1:951551760211:android:47be2b86bd1bd09e1b73a6',
-    messagingSenderId: '951551760211',
-    projectId: 'scancalo-9ca41',
-    storageBucket: 'scancalo-9ca41.firebasestorage.app',
+    apiKey: 'AIzaSyDeldD9Rnq8ChMykQdQSdAmwbwktraItIQ',
+    appId: '1:135868371432:android:c542ef596780e7785dd45d',
+    messagingSenderId: '135868371432',
+    projectId: 'nutrizen-6f499',
+    storageBucket: 'nutrizen-6f499.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyD6sIjPd3DZET7_27qo1ZxE2yXAn9RC0NU',
-    appId: '1:951551760211:ios:a3468c513b9f07061b73a6',
-    messagingSenderId: '951551760211',
-    projectId: 'scancalo-9ca41',
-    storageBucket: 'scancalo-9ca41.firebasestorage.app',
+    apiKey: 'AIzaSyBt3bZ__-UG7-9qwqEZO4gG1gx9Z9uPlNc',
+    appId: '1:135868371432:ios:674daa299090a0f25dd45d',
+    messagingSenderId: '135868371432',
+    projectId: 'nutrizen-6f499',
+    storageBucket: 'nutrizen-6f499.firebasestorage.app',
     iosBundleId: 'com.parrel.scannutri',
   );
 }

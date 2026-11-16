@@ -17,7 +17,6 @@ class ActivityService {
     final permissions = types.map((e) => HealthDataAccess.READ).toList();
 
     await Permission.activityRecognition.request();
-    await Permission.location.request();
 
     try {
       bool authorized = await _health.requestAuthorization(types, permissions: permissions);

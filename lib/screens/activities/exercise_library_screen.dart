@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
+import '../../l10n/app_localizations.dart';
 import '../../services/service_locator.dart';
 import '../../services/exercise_library_service.dart';
 
@@ -38,8 +39,9 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
   }
 
   Future<void> _showAddActivityDialog(BuildContext context, ExerciseItem exercise) async {
+    final l10n = AppLocalizations.of(context);
     final durationController = TextEditingController(text: '10');
-    final intensityController = TextEditingController(text: 'Moyenne');
+    final intensityController = TextEditingController(text: l10n?.intensityMedium ?? 'Moyenne');
     final kcalController = TextEditingController();
 
     // Default weight
@@ -50,28 +52,32 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setStateBuilder) {
+            final lowText = l10n?.intensityLow ?? 'Faible';
+            final medText = l10n?.intensityMedium ?? 'Moyenne';
+            final highText = l10n?.intensityHigh ?? 'Élevée';
+
             return AlertDialog(
-              title: Text('Ajouter ${exercise.name}'),
+              title: Text(exercise.name),
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     TextField(
                       controller: durationController,
-                      decoration: const InputDecoration(labelText: 'Durée (minutes)'),
+                      decoration: InputDecoration(labelText: l10n?.durationMinutes ?? 'Durée (minutes)'),
                       keyboardType: TextInputType.number,
                     ),
                     DropdownButtonFormField<String>(
                       value: intensityController.text,
-                      items: ['Faible', 'Moyenne', 'Élevée'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+                      items: <String>[lowText, medText, highText].map((String e) => DropdownMenuItem<String>(value: e, child: Text(e))).toList(),
                       onChanged: (val) {
                         if (val != null) setStateBuilder(() => intensityController.text = val);
                       },
-                      decoration: const InputDecoration(labelText: 'Intensité'),
+                      decoration: InputDecoration(labelText: l10n?.intensity ?? 'Intensité'),
                     ),
                     TextField(
                       controller: kcalController,
-                      decoration: const InputDecoration(labelText: 'Kcal brulées (optionnel)'),
+                      decoration: InputDecoration(labelText: l10n?.caloriesBurnedOptional ?? 'Calories brûlées (optionnel)'),
                       keyboardType: TextInputType.number,
                       autofocus: false,
                     ),
@@ -81,7 +87,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Annuler'),
+                  child: Text(l10n?.cancel ?? 'Annuler'),
                 ),
                 ElevatedButton(
                   onPressed: () {
@@ -90,8 +96,8 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
                     
                     if (kcal == null) {
                       double met = 5.0; // Moyenne
-                      if (intensityController.text == 'Faible') met = 3.5;
-                      else if (intensityController.text == 'Élevée') met = 6.0;
+                      if (intensityController.text == lowText) met = 3.5;
+                      else if (intensityController.text == highText) met = 6.0;
                       kcal = met * userWeight * (duration / 60.0);
                     }
 
@@ -99,10 +105,10 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
                     if (mounted) Navigator.pop(context);
                     
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('${exercise.name} ajouté ! (${kcal.toStringAsFixed(0)} kcal)')),
+                      SnackBar(content: Text('${exercise.name} (${kcal.toStringAsFixed(0)} kcal)')),
                     );
                   },
-                  child: const Text('Valider'),
+                  child: Text(l10n?.confirm ?? 'Valider'),
                 ),
               ],
             );
@@ -114,9 +120,10 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Bibliothèque d\'exercices'),
+        title: Text(l10n?.exerciseLibrary ?? 'Bibliothèque d\'exercices'),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(60),
           child: Padding(
@@ -162,6 +169,7 @@ class ExerciseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final imageUrl0 = exercise.getImageUrl(0);
     final imageUrl1 = exercise.getImageUrl(1);
 
@@ -203,10 +211,10 @@ class ExerciseCard extends StatelessWidget {
                   const SizedBox(height: 4),
                 ],
                 if (exercise.equipment != null) ...[
-                  Text('Matériel: ${exercise.equipment}', style: const TextStyle(fontStyle: FontStyle.italic)),
+                  Text('${l10n?.equipment ?? 'Matériel'}: ${exercise.equipment}', style: const TextStyle(fontStyle: FontStyle.italic)),
                   const SizedBox(height: 8),
                 ],
-                const Text('Instructions:', style: TextStyle(fontWeight: FontWeight.bold)),
+                Text('${l10n?.instructions ?? 'Instructions'}:', style: const TextStyle(fontWeight: FontWeight.bold)),
                 ...exercise.instructions.map((i) => Padding(
                       padding: const EdgeInsets.only(top: 4.0),
                       child: Text('• $i', style: const TextStyle(fontSize: 14)),
@@ -217,7 +225,7 @@ class ExerciseCard extends StatelessWidget {
                     child: ElevatedButton.icon(
                       onPressed: onAdd,
                       icon: const Icon(Icons.check),
-                      label: const Text("J'ai terminé"),
+                      label: Text(l10n?.iFinished ?? "J'ai terminé"),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.green,
                         foregroundColor: Colors.white,

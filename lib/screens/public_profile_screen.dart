@@ -1,6 +1,7 @@
 // File: screens/public_profile_screen.dart
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/ranking_models.dart';
 import '../services/ranking_service.dart';
@@ -44,13 +45,189 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isMe = widget.uid == widget.myUid;
     return Scaffold(
-      appBar: AppBar(title: const Text('Profil du joueur')),
+      appBar: AppBar(
+        title: const Text('Profil du joueur'),
+        actions: [
+          if (!isMe)
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.more_vert),
+              tooltip: 'Modération',
+              onSelected: (val) {
+                if (val == 'report') {
+                  _showReportDialog();
+                } else if (val == 'block') {
+                  _showBlockDialog();
+                }
+              },
+              itemBuilder: (ctx) => [
+                const PopupMenuItem(
+                  value: 'report',
+                  child: ListTile(
+                    leading: Icon(Icons.flag_outlined, color: Colors.orange),
+                    title: Text('Signaler'),
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'block',
+                  child: ListTile(
+                    leading: Icon(Icons.block, color: Colors.red),
+                    title: Text('Bloquer'),
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _profile == null
               ? _buildLockedProfile()
               : _buildContent(),
+    );
+  }
+
+  void _showReportDialog() {
+    String selectedReason = 'Contenu inapproprié ou offensant';
+    final List<String> reasons = [
+      'Contenu inapproprié ou offensant',
+      'Photo de progression ou profil indécente',
+      'Harcèlement ou comportement abusif',
+      'Spam ou usurpation d\'identité',
+      'Autre motif',
+    ];
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Row(
+            children: [
+              Icon(Icons.flag, color: Colors.orange),
+              SizedBox(width: 8),
+              Text('Signaler cet utilisateur'),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'NutriZen applique une politique de tolérance zéro contre les contenus abusifs (EULA). Les signalements sont traités sous 24h.',
+                style: TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+              const SizedBox(height: 12),
+              const Text('Motif du signalement :', style: TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                value: selectedReason,
+                isExpanded: true,
+                items: reasons.map((r) => DropdownMenuItem(value: r, child: Text(r, style: const TextStyle(fontSize: 13)))).toList(),
+                onChanged: (val) {
+                  if (val != null) setDialogState(() => selectedReason = val);
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Annuler'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                Navigator.pop(ctx);
+                try {
+                  await FirebaseFirestore.instance.collection('reports').add({
+                    'reportedUid': widget.uid,
+                    'reporterUid': widget.myUid,
+                    'reason': selectedReason,
+                    'reportedName': _profile?.displayName ?? 'Inconnu',
+                    'timestamp': FieldValue.serverTimestamp(),
+                    'status': 'pending',
+                  });
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Signalement envoyé. Modéré sous 24h selon notre politique EULA.'),
+                        backgroundColor: Colors.green,
+                      ),
+                    );
+                  }
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Erreur: $e'), backgroundColor: Colors.red),
+                    );
+                  }
+                }
+              },
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.orange, foregroundColor: Colors.white),
+              child: const Text('Envoyer le signalement'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showBlockDialog() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.block, color: Colors.red),
+            SizedBox(width: 8),
+            Text('Bloquer cet utilisateur ?'),
+          ],
+        ),
+        content: const Text(
+          'Cet utilisateur ne pourra plus vous défier, voir vos activités sociales ou interagir avec vous. Vous pouvez le débloquer à tout moment.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Annuler'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.pop(ctx);
+              try {
+                await FirebaseFirestore.instance
+                    .collection('users')
+                    .doc(widget.myUid)
+                    .collection('blocked')
+                    .doc(widget.uid)
+                    .set({
+                  'blockedAt': FieldValue.serverTimestamp(),
+                  'displayName': _profile?.displayName ?? '',
+                });
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Utilisateur bloqué.'),
+                      backgroundColor: Colors.grey,
+                    ),
+                  );
+                  Navigator.pop(context);
+                }
+              } catch (e) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Erreur: $e'), backgroundColor: Colors.red),
+                  );
+                }
+              }
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            child: const Text('Bloquer'),
+          ),
+        ],
+      ),
     );
   }
 
@@ -286,7 +463,7 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
                       const Icon(Icons.access_time, color: Colors.blueGrey),
                   title: const Text('Dernière activité'),
                   trailing: Text(
-                    DateFormat('d MMM yyyy à HH:mm', 'fr_FR')
+                    DateFormat('d MMM yyyy à HH:mm', Localizations.maybeLocaleOf(context)?.toString())
                         .format(p.lastActive),
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),

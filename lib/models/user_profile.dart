@@ -110,20 +110,59 @@ class DailyGoal {
     'weeklyEnergyExpenditureGoal': weeklyEnergyExpenditureGoal,
   };
 
-  factory DailyGoal.fromFirestore(Map<String, dynamic> json, String docId) => DailyGoal(
-    targetCalories: json['targetCalories'] ?? 2000,
-    targetProteins: (json['targetProteins'] as num?)?.toDouble() ?? 100.0,
-    targetCarbs: (json['targetCarbs'] as num?)?.toDouble() ?? 200.0,
-    targetFats: (json['targetFats'] ?? json['fats'] as num?)?.toDouble() ?? 60.0,
-    targetWeight: (json['targetWeight'] as num?)?.toDouble() ?? 70.0,
-    weightGoalType: json['weightGoalType'] ?? 'maintain',
-    targetWater: (json['targetWater'] as num?)?.toDouble() ?? 2.0,
-    targetFastingDuration: json['targetFastingDurationSeconds'] != null
-        ? Duration(seconds: json['targetFastingDurationSeconds'])
-        : const Duration(hours: 16),
-    targetMuscleGain: (json['targetMuscleGain'] as num?)?.toDouble(),
-    weeklyEnergyExpenditureGoal: (json['weeklyEnergyExpenditureGoal'] as num?)?.toDouble(),
-  );
+  factory DailyGoal.fromFirestore(Map<String, dynamic> json, String docId) {
+    final cal = (json['targetCalories'] as num?)?.toInt() ?? 2000;
+    final pro = (json['targetProteins'] as num?)?.toDouble() ?? 100.0;
+    final carb = (json['targetCarbs'] as num?)?.toDouble() ?? 200.0;
+    final fat = ((json['targetFats'] ?? json['fats']) as num?)?.toDouble() ?? 60.0;
+    final weight = (json['targetWeight'] as num?)?.toDouble() ?? 70.0;
+    final water = (json['targetWater'] as num?)?.toDouble() ?? 2.0;
+
+    return DailyGoal(
+      targetCalories: cal > 0 ? cal : 2000,
+      targetProteins: pro > 0 ? pro : 100.0,
+      targetCarbs: carb > 0 ? carb : 200.0,
+      targetFats: fat > 0 ? fat : 60.0,
+      targetWeight: weight > 0 ? weight : 70.0,
+      weightGoalType: json['weightGoalType'] ?? 'maintain',
+      targetWater: water > 0 ? water : 2.0,
+      targetFastingDuration: json['targetFastingDurationSeconds'] != null
+          ? Duration(seconds: json['targetFastingDurationSeconds'])
+          : const Duration(hours: 16),
+      targetMuscleGain: (json['targetMuscleGain'] as num?)?.toDouble(),
+      weeklyEnergyExpenditureGoal: (json['weeklyEnergyExpenditureGoal'] as num?)?.toDouble(),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DailyGoal &&
+          runtimeType == other.runtimeType &&
+          targetCalories == other.targetCalories &&
+          targetProteins == other.targetProteins &&
+          targetCarbs == other.targetCarbs &&
+          targetFats == other.targetFats &&
+          targetWeight == other.targetWeight &&
+          weightGoalType == other.weightGoalType &&
+          targetWater == other.targetWater &&
+          targetFastingDuration == other.targetFastingDuration &&
+          targetMuscleGain == other.targetMuscleGain &&
+          weeklyEnergyExpenditureGoal == other.weeklyEnergyExpenditureGoal;
+
+  @override
+  int get hashCode => Object.hash(
+        targetCalories,
+        targetProteins,
+        targetCarbs,
+        targetFats,
+        targetWeight,
+        weightGoalType,
+        targetWater,
+        targetFastingDuration,
+        targetMuscleGain,
+        weeklyEnergyExpenditureGoal,
+      );
 }
 
 class UserProfile {

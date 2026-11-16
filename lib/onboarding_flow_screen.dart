@@ -1,12 +1,14 @@
-import 'package:uuid/uuid.dart';
-import 'dart:convert';
-import 'package:http/http.dart' as http;
+import 'dart:ui';
 // onboarding_flow_screen.dart
 
 import 'dart:math' as math;
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'l10n/app_localizations.dart';
 import 'main.dart'; // Assurez-vous que les imports vers les services et modèles sont corrects
 
 // ... (La classe ProfileCreationLoadingScreen reste inchangée)
@@ -59,16 +61,15 @@ class _ProfileCreationLoadingScreenState extends State<ProfileCreationLoadingScr
 }
 
 
-Future<String> getCountryCodeFromIP() async {
+/// Récupère le code pays depuis la locale native du smartphone (0 appel réseau, 100% conforme RGPD)
+String getDeviceCountryCode() {
   try {
-    // Utilisation de ipapi.co (gratuit, 1000 requêtes/jour)
-    final response = await http.get(Uri.parse('https://ipapi.co/json/')).timeout(const Duration(seconds: 5));
-    if (response.statusCode == 200) {
-      final data = json.decode(response.body);
-      return (data['country_code'] as String?)?.toUpperCase() ?? 'FR';
+    final code = PlatformDispatcher.instance.locale.countryCode;
+    if (code != null && code.isNotEmpty) {
+      return code.toUpperCase();
     }
   } catch (e) {
-    debugPrint('Erreur récupération pays par IP: $e');
+    debugPrint('Erreur lecture pays natif: $e');
   }
   return 'FR'; // Fallback sécurisé
 }
@@ -82,7 +83,12 @@ class OnboardingFlowScreen extends StatefulWidget {
 
 class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
   final PageController _pageController = PageController();
-  final List<GlobalKey<FormState>> _formKeys = List.generate(6, (_) => GlobalKey<FormState>());
+  final GlobalKey<FormState> _ageFormKey = GlobalKey<FormState>();
+  final GlobalKey<FormState> _weightFormKey = GlobalKey<FormState>();
+  final GlobalKey<FormState> _heightFormKey = GlobalKey<FormState>();
+  final GlobalKey<FormState> _targetWeightFormKey = GlobalKey<FormState>();
+  final GlobalKey<FormState> _bodyFatFormKey = GlobalKey<FormState>();
+  final GlobalKey<FormState> _sportsFormKey = GlobalKey<FormState>();
 
   int _currentPage = 0;
 
@@ -125,21 +131,15 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
     _initializeCountryCode();
   }
 
-  Future<void> _initializeCountryCode() async {
-    final countryCode = await getCountryCodeFromIP();
-    if (mounted) {
-      setState(() {
-        _onboardingData['countryCode'] = countryCode;
-      });
-    } else {
-      _onboardingData['countryCode'] = countryCode;
-    }
+  void _initializeCountryCode() {
+    final countryCode = getDeviceCountryCode();
+    _onboardingData['countryCode'] = countryCode;
   }
 
   double? _calculateBmi() {
-    final height = _onboardingData['height'];
-    final weight = _onboardingData['weight'];
-    if (height != null && height > 0 && weight != null && weight > 0) {
+    final height = safeParseDouble(_onboardingData['height']);
+    final weight = safeParseDouble(_onboardingData['weight']);
+    if (height > 0 && weight > 0) {
       return weight / ((height / 100) * (height / 100));
     }
     return null;
@@ -285,9 +285,9 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                 final waist = double.tryParse(waistController.text);
                 final neck = double.tryParse(neckController.text);
                 final hip = isFemale ? double.tryParse(hipController.text) : 0.0;
-                final height = _onboardingData['height'] as double?;
+                final height = safeParseDouble(_onboardingData['height']);
 
-                if (waist != null && neck != null && height != null && height > 0 && (!isFemale || hip != null)) {
+                if (waist != null && neck != null && height > 0 && (!isFemale || hip != null)) {
                   double bf = 0.0;
                   double log10(double x) => math.log(x) / math.ln10;
 
@@ -322,6 +322,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
   }
 
   List<Widget> _buildPages(BuildContext context) {
+    final loc = AppLocalizations.of(context);
     final double? bmi = _calculateBmi();
     final recommendation = _getGoalRecommendation(
         bmi,
@@ -333,30 +334,83 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
     final RichText bmiMessage = recommendation['bmiMessage'];
     final String recommendationMessage = recommendation['recommendationMessage'];
     final Color recommendationColor = recommendation['recommendationColor'];
-    final String maintainLabel = recommendation['maintainLabel'];
+    final String maintainLabel = recommendation['maintainLabel'] ?? (loc?.goalMaintain ?? "Maintenir mon poids");
 
     final List<Widget> pages = [
-      _buildQuestionPage(context: context, title: "Parlons de vous...", child: _buildChoiceSelector(key: 'gender', options: { 'Homme': 'male', 'Femme': 'female', 'Autre': 'other' })),
-      _buildTextFieldPage(formKey: _formKeys[0], title: "Quel âge avez-vous ?", child: TextFormField(controller: _ageController, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Âge', border: OutlineInputBorder()), validator: (v) => v!.isEmpty || int.tryParse(v) == null || int.parse(v) < 13 ? 'Âge invalide' : null, onSaved: (v) => _onboardingData['age'] = int.parse(v!))),
-      _buildTextFieldPage(formKey: _formKeys[1], title: "Votre poids actuel ?", child: TextFormField(controller: _weightController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Poids (kg)', border: OutlineInputBorder()), validator: (v) => v!.isEmpty || double.tryParse(v) == null || double.parse(v) < 30 ? 'Poids invalide' : null, onSaved: (v) => _onboardingData['weight'] = double.parse(v!))),
-      _buildTextFieldPage(formKey: _formKeys[2], title: "Votre taille ?", child: TextFormField(controller: _heightController, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Taille (cm)', border: OutlineInputBorder()), validator: (v) => v!.isEmpty || double.tryParse(v) == null || double.parse(v) < 100 ? 'Taille invalide' : null, onSaved: (v) => _onboardingData['height'] = double.parse(v!))),
+      _buildQuestionPage(
+        context: context, 
+        title: loc?.onboardingLetsTalk ?? "Parlons de vous...", 
+        child: _buildChoiceSelector(
+          key: 'gender', 
+          options: {
+            loc?.genderMale ?? 'Homme': 'male', 
+            loc?.genderFemale ?? 'Femme': 'female', 
+            loc?.genderOther ?? 'Autre': 'other'
+          }
+        )
+      ),
       _buildTextFieldPage(
-        formKey: _formKeys[4], 
-        title: "Quel est votre pourcentage de masse grasse ? (Optionnel)", 
+        formKey: _ageFormKey, 
+        title: loc?.onboardingAgeQuestion ?? "Quel âge avez-vous ?", 
+        child: TextFormField(
+          controller: _ageController, 
+          keyboardType: TextInputType.number, 
+          decoration: InputDecoration(labelText: loc?.age ?? 'Âge', border: const OutlineInputBorder()), 
+          validator: (v) {
+            if (v == null || v.isEmpty || int.tryParse(v) == null) {
+              return loc?.onboardingAgeInvalid ?? 'Âge invalide';
+            }
+            final age = int.parse(v);
+            if (age < 16) {
+              return loc?.onboardingAgeMinError ?? 'NutriZen est réservé aux personnes de 16 ans et plus.';
+            }
+            if (age > 120) {
+              return loc?.onboardingAgeInvalid ?? 'Âge invalide';
+            }
+            return null;
+          }, 
+          onSaved: (v) => _onboardingData['age'] = safeParseInt(v, 25)
+        ),
+      ),
+      _buildTextFieldPage(
+        formKey: _weightFormKey, 
+        title: loc?.onboardingWeightQuestion ?? "Votre poids actuel ?", 
+        child: TextFormField(
+          controller: _weightController, 
+          keyboardType: const TextInputType.numberWithOptions(decimal: true), 
+          decoration: InputDecoration(labelText: '${loc?.weight ?? "Poids"} (kg)', border: const OutlineInputBorder()), 
+          validator: (v) => v == null || v.isEmpty || double.tryParse(v) == null || double.parse(v) < 30 ? (loc?.onboardingWeightInvalid ?? 'Poids invalide') : null, 
+          onSaved: (v) => _onboardingData['weight'] = safeParseDouble(v, 70.0)
+        )
+      ),
+      _buildTextFieldPage(
+        formKey: _heightFormKey, 
+        title: loc?.onboardingHeightQuestion ?? "Votre taille ?", 
+        child: TextFormField(
+          controller: _heightController, 
+          keyboardType: const TextInputType.numberWithOptions(decimal: true), 
+          decoration: InputDecoration(labelText: '${loc?.height ?? "Taille"} (cm)', border: const OutlineInputBorder()), 
+          validator: (v) => v == null || v.isEmpty || double.tryParse(v) == null || double.parse(v) < 100 ? (loc?.onboardingHeightInvalid ?? 'Taille invalide') : null, 
+          onSaved: (v) => _onboardingData['height'] = safeParseDouble(v, 170.0)
+        )
+      ),
+      _buildTextFieldPage(
+        formKey: _bodyFatFormKey, 
+        title: loc?.onboardingBodyFatQuestion ?? "Quel est votre pourcentage de masse grasse ? (Optionnel)", 
         child: Column(
           children: [
             TextFormField(
               controller: _bodyFatController, 
               keyboardType: const TextInputType.numberWithOptions(decimal: true), 
-              decoration: const InputDecoration(
-                labelText: 'Masse grasse (%)', 
-                border: OutlineInputBorder(),
-                hintText: 'Ex: 15.5',
+              decoration: InputDecoration(
+                labelText: '${loc?.evolution ?? "Masse grasse"} (%)', 
+                border: const OutlineInputBorder(),
+                hintText: loc?.onboardingBodyFatHint ?? 'Ex: 15.5',
               ), 
               validator: (v) {
                 if (v == null || v.isEmpty) return null; // Optionnel
                 final val = double.tryParse(v);
-                if (val == null || val < 1 || val > 70) return 'Pourcentage invalide (1 - 70)';
+                if (val == null || val < 1 || val > 70) return loc?.onboardingBodyFatInvalid ?? 'Pourcentage invalide (1 - 70)';
                 return null;
               }, 
               onSaved: (v) {
@@ -368,26 +422,52 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
               }
             ),
             const SizedBox(height: 16),
-            const Text(
-              "Vous pouvez l'estimer avec la méthode de l'US Navy (tour de taille, cou, hanches) ou le laisser vide si vous ne le connaissez pas.",
-              style: TextStyle(color: Colors.grey, fontSize: 12),
+            Text(
+              loc?.onboardingBodyFatExpl ?? "Vous pouvez l'estimer avec la méthode de l'US Navy (tour de taille, cou, hanches) ou le laisser vide si vous ne le connaissez pas.",
+              style: const TextStyle(color: Colors.grey, fontSize: 12),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             TextButton.icon(
               onPressed: _showUSNavyCalculator,
               icon: const Icon(Icons.calculate),
-              label: const Text("Estimer via méthode US Navy"),
+              label: Text(loc?.onboardingUsNavyBtn ?? "Estimer via méthode US Navy"),
             )
           ]
         )
       ),
-      _buildQuestionPage(context: context, title: "Quel est votre niveau d'activité ?", child: _buildChoiceSelector(key: 'activityLevel', options: { 'Sédentaire': 'sedentary', 'Léger': 'light', 'Modéré': 'moderate', 'Actif': 'active', 'Très actif': 'very_active' })),
-      _buildQuestionPage(context: context, title: "Quelle est votre condition physique ?", child: _buildChoiceSelector(key: 'physicalCondition', options: { 'Mince': 'mince', 'Légèrement musclé(e)': 'legerement_muscle', 'Musclé(e)': 'muscle', 'En surpoids': 'en_surpoids', 'Obèse': 'obese' })),
+      _buildQuestionPage(
+        context: context, 
+        title: loc?.onboardingActivityQuestion ?? "Quel est votre niveau d'activité ?", 
+        child: _buildChoiceSelector(
+          key: 'activityLevel', 
+          options: {
+            loc?.activitySedentary ?? 'Sédentaire': 'sedentary', 
+            loc?.activityLight ?? 'Léger': 'light', 
+            loc?.activityModerate ?? 'Modéré': 'moderate', 
+            loc?.activityActive ?? 'Actif': 'active', 
+            loc?.activityVeryActive ?? 'Très actif': 'very_active'
+          }
+        )
+      ),
+      _buildQuestionPage(
+        context: context, 
+        title: loc?.onboardingPhysicalConditionQuestion ?? "Quelle est votre condition physique ?", 
+        child: _buildChoiceSelector(
+          key: 'physicalCondition', 
+          options: {
+            loc?.condSlim ?? 'Mince': 'mince', 
+            loc?.condSlightlyMuscular ?? 'Légèrement musclé(e)': 'legerement_muscle', 
+            loc?.condMuscular ?? 'Musclé(e)': 'muscle', 
+            loc?.condOverweight ?? 'En surpoids': 'en_surpoids', 
+            loc?.condObese ?? 'Obèse': 'obese'
+          }
+        )
+      ),
 
       _buildQuestionPage(
         context: context,
-        title: "Quel est votre objectif principal ?",
+        title: loc?.onboardingMainGoalQuestion ?? "Quel est votre objectif principal ?",
         child: Column(
           children: [
             Container(
@@ -404,8 +484,8 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
             _buildChoiceSelector(
                 key: 'weightGoalType',
                 options: {
-                  'Perdre du poids': 'lose',
-                  'Prendre du muscle': 'gain',
+                  loc?.goalLose ?? 'Perdre du poids': 'lose',
+                  loc?.goalGain ?? 'Prendre du muscle': 'gain',
                   maintainLabel: 'maintain',
                 },
                 disabledOptions: recommendedGoal == null ? {} : {'lose', 'gain', 'maintain'}.difference({recommendedGoal}),
@@ -417,102 +497,186 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
 
       if (_onboardingData['weightGoalType'] == 'lose' || _onboardingData['weightGoalType'] == 'gain')
         _buildTextFieldPage(
-          formKey: _formKeys[3],
-          title: _onboardingData['weightGoalType'] == 'lose' ? "Quel est votre poids cible ?" : "Quel poids visez-vous (muscle inclus) ?",
+          formKey: _targetWeightFormKey,
+          title: _onboardingData['weightGoalType'] == 'lose' 
+              ? (loc?.onboardingTargetWeightQuestion ?? "Quel est votre poids cible ?")
+              : (loc?.onboardingTargetWeightGainQuestion ?? "Quel poids visez-vous (muscle inclus) ?"),
           child: TextFormField(
             controller: _targetWeightController,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Poids cible (kg)', border: OutlineInputBorder()),
+            decoration: InputDecoration(labelText: '${loc?.weight ?? "Poids"} cible (kg)', border: const OutlineInputBorder()),
             validator: (v) {
-              if (v == null || v.isEmpty || double.tryParse(v) == null) return 'Poids invalide';
+              if (v == null || v.isEmpty || double.tryParse(v) == null) return loc?.onboardingTargetWeightInvalid ?? 'Poids invalide';
               final targetWeight = double.parse(v);
-              final currentWeight = _onboardingData['weight'] as double;
+              final currentWeight = safeParseDouble(_onboardingData['weight']);
               if (_onboardingData['weightGoalType'] == 'lose' && targetWeight >= currentWeight) {
-                return 'Le poids cible doit être inférieur au poids actuel.';
+                return loc?.onboardingTargetWeightLoseError ?? 'Le poids cible doit être inférieur au poids actuel.';
               }
               if (_onboardingData['weightGoalType'] == 'gain' && targetWeight <= currentWeight) {
-                return 'Le poids cible doit être supérieur au poids actuel.';
+                return loc?.onboardingTargetWeightGainError ?? 'Le poids cible doit être supérieur au poids actuel.';
               }
               return null;
             },
-            onSaved: (v) => _onboardingData['targetWeight'] = double.parse(v!),
+            onSaved: (v) => _onboardingData['targetWeight'] = safeParseDouble(v),
           ),
         ),
 
-      // ================== QUESTIONS MODIFIÉES ET AJOUTÉES ==================
-      _buildQuestionPage(context: context, title: "Qualité de votre alimentation ?", child: _buildChoiceSelector(key: 'dietQuality', options: {'Plutôt saine': 'saine', 'Assez variable': 'moyenne', 'Peu équilibrée': 'peu_saine'})),
-      _buildQuestionPage(context: context, title: "Combien d'eau buvez-vous par jour ?", child: _buildChoiceSelector(key: 'waterIntake', options: {'Moins de 1L': 'peu', 'Entre 1L et 2L': 'moyen', 'Plus de 2L': 'beaucoup'})),
-      _buildQuestionPage(context: context, title: "Combien d'heures dormez-vous par nuit ?", child: _buildChoiceSelector(key: 'sleepHours', options: { 'Moins de 5h': 4, '5-6 heures': 5, '7-8 heures': 7, 'Plus de 8h': 9 })),
-      _buildQuestionPage(context: context, title: "Votre niveau de stress général ?", child: _buildChoiceSelector(key: 'stressLevel', options: { 'Faible': 'low', 'Modéré': 'moderate', 'Élevé': 'high' })),
-      _buildQuestionPage(context: context, title: "Votre motivation principale ?", child: _buildChoiceSelector(key: 'mainMotivation', options: { 'Améliorer ma santé': 'health', 'Améliorer mon apparence': 'aesthetics', 'Augmenter mes performances': 'performance' })),
-      // =========================================================================
+      // ================== QUESTIONS LOCALISÉES ==================
+      _buildQuestionPage(
+        context: context, 
+        title: loc?.onboardingDietQualityQuestion ?? "Qualité de votre alimentation ?", 
+        child: _buildChoiceSelector(
+          key: 'dietQuality', 
+          options: {
+            loc?.dietHealthy ?? 'Plutôt saine': 'saine', 
+            loc?.dietMedium ?? 'Assez variable': 'moyenne', 
+            loc?.dietPoor ?? 'Peu équilibrée': 'peu_saine'
+          }
+        )
+      ),
+      _buildQuestionPage(
+        context: context, 
+        title: loc?.onboardingWaterIntakeQuestion ?? "Combien d'eau buvez-vous par jour ?", 
+        child: _buildChoiceSelector(
+          key: 'waterIntake', 
+          options: {
+            loc?.waterLess1L ?? 'Moins de 1L': 'peu', 
+            loc?.water1To2L ?? 'Entre 1L et 2L': 'moyen', 
+            loc?.waterMore2L ?? 'Plus de 2L': 'beaucoup'
+          }
+        )
+      ),
+      _buildQuestionPage(
+        context: context, 
+        title: loc?.onboardingSleepHoursQuestion ?? "Combien d'heures dormez-vous par nuit ?", 
+        child: _buildChoiceSelector(
+          key: 'sleepHours', 
+          options: {
+            loc?.sleepUnder5h ?? 'Moins de 5h': 4, 
+            loc?.sleep5to6h ?? '5-6 heures': 5, 
+            loc?.sleep7to8h ?? '7-8 heures': 7, 
+            loc?.sleepOver8h ?? 'Plus de 8h': 9
+          }
+        )
+      ),
+      _buildQuestionPage(
+        context: context, 
+        title: loc?.onboardingStressLevelQuestion ?? "Votre niveau de stress général ?", 
+        child: _buildChoiceSelector(
+          key: 'stressLevel', 
+          options: {
+            loc?.stressLow ?? 'Faible': 'low', 
+            loc?.stressModerate ?? 'Modéré': 'moderate', 
+            loc?.stressHigh ?? 'Élevé': 'high'
+          }
+        )
+      ),
+      _buildQuestionPage(
+        context: context, 
+        title: loc?.onboardingMotivationQuestion ?? "Votre motivation principale ?", 
+        child: _buildChoiceSelector(
+          key: 'mainMotivation', 
+          options: {
+            loc?.motivationHealth ?? 'Améliorer ma santé': 'health', 
+            loc?.motivationAesthetics ?? 'Améliorer mon apparence': 'aesthetics', 
+            loc?.motivationPerformance ?? 'Augmenter mes performances': 'performance'
+          }
+        )
+      ),
       _buildQuestionPage(
         context: context,
-        title: "Aimez-vous cuisiner ?",
+        title: loc?.onboardingCookingQuestion ?? "Aimez-vous cuisiner ?",
         child: _buildChoiceSelector(
           key: 'likesCooking',
           options: {
-            "J'adore ça !": 'loves',
-            "Ça va, de temps en temps": 'likes',
-            "Pas vraiment, je préfère la simplicité": 'dislikes',
+            loc?.cookLove ?? "J'adore ça !": 'loves',
+            loc?.cookLike ?? "Ça va, de temps en temps": 'likes',
+            loc?.cookDislike ?? "Pas vraiment, je préfère la simplicité": 'dislikes',
           },
         ),
       ),
       _buildQuestionPage(
         context: context,
-        title: "À quelle fréquence cuisinez-vous ?",
+        title: loc?.onboardingCookingFrequencyQuestion ?? "À quelle fréquence cuisinez-vous ?",
         child: _buildChoiceSelector(
           key: 'cookingFrequency',
           options: {
-            "Tous les jours": 'daily',
-            "Quelques fois par semaine": 'few_times_week',
-            "Le week-end uniquement": 'weekends_only',
-            "Très rarement": 'rarely',
+            loc?.cookFreqDaily ?? "Tous les jours": 'daily',
+            loc?.cookFreqFewTimes ?? "Quelques fois par semaine": 'few_times_week',
+            loc?.cookFreqWeekends ?? "Le week-end uniquement": 'weekends_only',
+            loc?.cookFreqRarely ?? "Très rarement": 'rarely',
           },
         ),
       ),
       _buildQuestionPage(
         context: context,
-        title: "Lieu d'entraînement principal ?",
+        title: loc?.onboardingGymModeQuestion ?? "Lieu d'entraînement principal ?",
         child: _buildChoiceSelector(
           key: 'gymMode',
-          options: { 'À la salle de sport (Machines)': true, 'À la maison / Dehors': false },
+          options: { 
+            loc?.gymModeGym ?? 'À la salle de sport (Machines)': true, 
+            loc?.gymModeHome ?? 'À la maison / Dehors': false 
+          },
         ),
       ),
       if (_onboardingData['gymMode'] == false)
         _buildMultiSelectChipPage(
           context: context,
-          title: "Quel matériel avez-vous à la maison ?",
+          title: loc?.onboardingHomeEquipmentQuestion ?? "Quel matériel avez-vous à la maison ?",
           options: ['Haltères', 'Bande de résistance', 'Barre de traction', 'Kettlebell', 'Tapis de sol', 'Banc'],
           selected: List<String>.from(_onboardingData['availableEquipment'] ?? <String>[]),
           onSelectionChanged: (selected) => setState(() => _onboardingData['availableEquipment'] = selected),
         ),
       _buildTextFieldPage(
-        formKey: _formKeys[5],
-        title: "Vos préférences sportives",
+        formKey: _sportsFormKey,
+        title: loc?.onboardingSportsPreferencesQuestion ?? "Vos préférences sportives",
         child: Column(
           children: [
             TextFormField(
-              decoration: const InputDecoration(
-                labelText: 'Sports que vous aimez (ex: Vélo, Musculation)',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: loc?.onboardingLikedSportsLabel ?? 'Sports que vous aimez (ex: Vélo, Musculation)',
+                border: const OutlineInputBorder(),
               ),
               onSaved: (v) => _onboardingData['likedSports'] = v?.trim() ?? '',
             ),
             const SizedBox(height: 16),
             TextFormField(
-              decoration: const InputDecoration(
-                labelText: 'Sports que vous détestez (ex: Course à pied)',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: loc?.onboardingDislikedSportsLabel ?? 'Sports que vous détestez (ex: Course à pied)',
+                border: const OutlineInputBorder(),
               ),
               onSaved: (v) => _onboardingData['dislikedSports'] = v?.trim() ?? '',
             ),
           ],
         ),
       ),
-      _buildQuestionPage(context: context, title: "Votre expérience avec le jeûne ?", child: _buildChoiceSelector(key: 'fastingExperience', options: { 'Débutant(e)': 'beginner', 'Intermédiaire': 'intermediate', 'Expérimenté(e)': 'expert' })),
-      _buildMultiSelectChipPage(context: context, title: "Avez-vous des préférences alimentaires ?", options: ['Végétarien', 'Végétalien', 'Sans Gluten', 'Sans Lactose', 'Halal', 'Casher'], selected: _onboardingData['dietaryPreferences'], onSelectionChanged: (selected) => setState(() => _onboardingData['dietaryPreferences'] = selected)),
-      _buildMultiSelectChipPage(context: context, title: "Avez-vous des conditions de santé à noter ?", encouragement: "Vous avez presque fini !", options: ['Diabète', 'Hypertension', 'Maladie Cœliaque', 'Allergies'], selected: _onboardingData['healthConditions'], onSelectionChanged: (selected) => setState(() => _onboardingData['healthConditions'] = selected)),
+      _buildQuestionPage(
+        context: context, 
+        title: loc?.onboardingFastingExperienceQuestion ?? "Votre expérience avec le jeûne ?", 
+        child: _buildChoiceSelector(
+          key: 'fastingExperience', 
+          options: {
+            loc?.fastingBeginner ?? 'Débutant(e)': 'beginner', 
+            loc?.fastingIntermediate ?? 'Intermédiaire': 'intermediate', 
+            loc?.fastingExpert ?? 'Expérimenté(e)': 'expert'
+          }
+        )
+      ),
+      _buildMultiSelectChipPage(
+        context: context, 
+        title: loc?.onboardingDietaryPreferencesQuestion ?? "Avez-vous des préférences alimentaires ?", 
+        options: ['Végétarien', 'Végétalien', 'Sans Gluten', 'Sans Lactose', 'Halal', 'Casher'], 
+        selected: _onboardingData['dietaryPreferences'], 
+        onSelectionChanged: (selected) => setState(() => _onboardingData['dietaryPreferences'] = selected)
+      ),
+      _buildMultiSelectChipPage(
+        context: context, 
+        title: loc?.onboardingHealthConditionsQuestion ?? "Avez-vous des conditions de santé à noter ?", 
+        encouragement: "Vous avez presque fini !", 
+        options: ['Diabète', 'Hypertension', 'Maladie Cœliaque', 'Allergies'], 
+        selected: _onboardingData['healthConditions'], 
+        onSelectionChanged: (selected) => setState(() => _onboardingData['healthConditions'] = selected)
+      ),
     ];
     return pages;
   }
@@ -556,6 +720,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context);
     final List<Widget> pages = _buildPages(context);
 
     return Scaffold(
@@ -594,12 +759,14 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                   ElevatedButton(
                     onPressed: () => _nextPage(pages),
                     style: ElevatedButton.styleFrom(minimumSize: const Size(double.infinity, 50)),
-                    child: Text(_currentPage < pages.length - 1 ? 'Suivant' : 'Terminer et créer mon compte'),
+                    child: Text(_currentPage < pages.length - 1 
+                        ? (loc?.onboardingNext ?? 'Suivant') 
+                        : (loc?.onboardingFinishAndCreate ?? 'Terminer et créer mon compte')),
                   ),
                   const SizedBox(height: 16),
                   TextButton(
-                    onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) => const AuthScreen())),
-                    child: const Text("J'ai déjà un compte, me connecter"),
+                    onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (context) => const AuthWrapper())),
+                    child: Text(loc?.onboardingAlreadyHaveAccount ?? "J'ai déjà un compte, me connecter"),
                   ),
                 ],
               ),
@@ -808,7 +975,6 @@ class OnboardingAuthScreen extends StatefulWidget {
 }
 
 class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
-  final uuid = const Uuid();
   final AuthService _auth = AuthService();
   final _formKey = GlobalKey<FormState>();
   String _email = '';
@@ -817,6 +983,21 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
   String _lastName = '';
   String _errorMessage = '';
   bool _isLoading = false;
+
+  // Consentement légal obligatoire (RGPD, Apple & Google)
+  bool _acceptedTerms = false;
+
+  // URLs officielles des mentions légales
+  final String _privacyUrl = 'https://parrel.vercel.app/nutrizen/privacy';
+  final String _termsUrl = 'https://parrel.vercel.app/nutrizen/terms';
+  final String _eulaUrl = 'https://parrel.vercel.app/nutrizen/terms';
+
+  Future<void> _launchUrl(String url) async {
+    final uri = Uri.parse(url);
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      debugPrint("Impossible d'ouvrir l'URL: $url");
+    }
+  }
 
   // ================== NOUVELLE FONCTION ==================
   /// Calcule le niveau de rigueur initial du plan sur une échelle de 1 à 5.
@@ -845,6 +1026,14 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
 
   void _submitAuthForm() async {
     if (!_formKey.currentState!.validate()) return;
+
+    if (!_acceptedTerms) {
+      setState(() {
+        _errorMessage = 'Vous devez accepter les CGU, la Politique de Confidentialité et le CLUF pour continuer.';
+      });
+      return;
+    }
+
     _formKey.currentState!.save();
     setState(() { _isLoading = true; _errorMessage = ''; });
 
@@ -857,11 +1046,18 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
 
         final int initialStrictness = _calculateInitialPlanStrictness(widget.onboardingData);
 
+        final double currentWeight = safeParseDouble(widget.onboardingData['weight'], 70.0);
+        final double currentHeight = safeParseDouble(widget.onboardingData['height'], 170.0);
+        final int currentAge = safeParseInt(widget.onboardingData['age'], 25);
+        final double targetWeightVal = widget.onboardingData['targetWeight'] != null
+            ? safeParseDouble(widget.onboardingData['targetWeight'], currentWeight)
+            : currentWeight;
+
         // 1. Crée la première entrée d'historique d'objectif
         final initialGoalEntry = GoalHistoryEntry(
-          goalType: widget.onboardingData['weightGoalType'],
-          startWeight: widget.onboardingData['weight'],
-          targetWeight: widget.onboardingData['targetWeight'] ?? widget.onboardingData['weight'],
+          goalType: widget.onboardingData['weightGoalType'] ?? 'maintain',
+          startWeight: currentWeight,
+          targetWeight: targetWeightVal,
           startDate: DateTime.now(),
           status: GoalStatus.inProgress,
         );
@@ -871,25 +1067,27 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
           firstName: _firstName,
           lastName: _lastName,
           email: _email,
-          age: widget.onboardingData['age'],
-          weight: widget.onboardingData['weight'],
-          height: widget.onboardingData['height'],
-          gender: widget.onboardingData['gender'],
-          activityLevel: widget.onboardingData['activityLevel'],
-          physicalCondition: widget.onboardingData['physicalCondition'],
-          fastingExperience: widget.onboardingData['fastingExperience'],
-          dietaryPreferences: List<String>.from(widget.onboardingData['dietaryPreferences']),
-          healthConditions: List<String>.from(widget.onboardingData['healthConditions']),
-          sleepHours: widget.onboardingData['sleepHours'],
-          stressLevel: widget.onboardingData['stressLevel'],
-          mainMotivation: widget.onboardingData['mainMotivation'],
-          dietQuality: widget.onboardingData['dietQuality'],
+          age: currentAge,
+          weight: currentWeight,
+          height: currentHeight,
+          gender: widget.onboardingData['gender'] ?? 'male',
+          activityLevel: widget.onboardingData['activityLevel'] ?? 'moderate',
+          physicalCondition: widget.onboardingData['physicalCondition'] ?? 'mince',
+          fastingExperience: widget.onboardingData['fastingExperience'] ?? 'beginner',
+          dietaryPreferences: List<String>.from(widget.onboardingData['dietaryPreferences'] ?? []),
+          healthConditions: List<String>.from(widget.onboardingData['healthConditions'] ?? []),
+          sleepHours: safeParseInt(widget.onboardingData['sleepHours'], 7),
+          stressLevel: widget.onboardingData['stressLevel'] ?? 'moderate',
+          mainMotivation: widget.onboardingData['mainMotivation'] ?? 'health',
+          dietQuality: widget.onboardingData['dietQuality'] ?? 'moyenne',
           planStrictness: initialStrictness,
-          likesCooking: widget.onboardingData['likesCooking'],
-          cookingFrequency: widget.onboardingData['cookingFrequency'],
+          likesCooking: widget.onboardingData['likesCooking'] ?? 'likes',
+          cookingFrequency: widget.onboardingData['cookingFrequency'] ?? 'few_times_week',
           likedSports: widget.onboardingData['likedSports'] ?? '',
           dislikedSports: widget.onboardingData['dislikedSports'] ?? '',
-          bodyFatPercentage: widget.onboardingData['bodyFatPercentage'],
+          bodyFatPercentage: widget.onboardingData['bodyFatPercentage'] != null
+              ? safeParseDouble(widget.onboardingData['bodyFatPercentage'])
+              : null,
           countryCode: widget.onboardingData['countryCode'] ?? 'FR',
           goalHistory: [initialGoalEntry],
         );
@@ -917,7 +1115,7 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
 
         double? targetMuscleGain;
         if (widget.onboardingData['weightGoalType'] == 'gain' && widget.onboardingData['targetWeight'] != null) {
-          targetMuscleGain = (widget.onboardingData['targetWeight'] as double) - finalProfile.weight;
+          targetMuscleGain = safeParseDouble(widget.onboardingData['targetWeight']) - finalProfile.weight;
         }
 
         // Définir l'objectif d'eau en fonction de la réponse
@@ -929,8 +1127,8 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
         }
 
         final DailyGoal finalGoals = DailyGoal(
-          weightGoalType: widget.onboardingData['weightGoalType'],
-          targetWeight: widget.onboardingData['targetWeight'] ?? finalProfile.weight,
+          weightGoalType: widget.onboardingData['weightGoalType'] ?? 'maintain',
+          targetWeight: targetWeightVal,
           targetCalories: targetCalories.round(),
           targetProteins: finalProfile.weight * (widget.onboardingData['weightGoalType'] == 'gain' ? 2.0 : 1.8),
           targetFats: finalProfile.weight * 0.9,
@@ -943,6 +1141,12 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
         await firestoreService.updateUserProfile(finalProfile);
         await firestoreService.updateDailyGoals(finalGoals);
         await firestoreService.setOnboardingComplete();
+
+        // Enregistrement de la date d'acceptation des termes légaux et du CLUF
+        await FirebaseFirestore.instance.collection('users').doc(userId).set({
+          'legalAcceptedAt': FieldValue.serverTimestamp(),
+          'eulaAccepted': true,
+        }, SetOptions(merge: true));
 
         final prefs = await SharedPreferences.getInstance();
         await prefs.setBool('onboardingCompleted', true);
@@ -975,19 +1179,128 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    Text("Créez votre compte pour sauvegarder vos objectifs", style: Theme.of(context).textTheme.headlineSmall, textAlign: TextAlign.center),
+                    Text(
+                      "Créez votre compte pour sauvegarder vos objectifs", 
+                      style: Theme.of(context).textTheme.headlineSmall, 
+                      textAlign: TextAlign.center
+                    ),
                     const SizedBox(height: 20),
-                    TextFormField(decoration: const InputDecoration(labelText: 'Prénom'), validator: (v) => v!.isEmpty ? 'Veuillez entrer un prénom.' : null, onSaved: (v) => _firstName = v!),
+                    TextFormField(
+                      decoration: const InputDecoration(labelText: 'Prénom'), 
+                      validator: (v) => v!.isEmpty ? 'Veuillez entrer un prénom.' : null, 
+                      onSaved: (v) => _firstName = v!
+                    ),
                     const SizedBox(height: 16),
-                    TextFormField(decoration: const InputDecoration(labelText: 'Nom'), validator: (v) => v!.isEmpty ? 'Veuillez entrer un nom.' : null, onSaved: (v) => _lastName = v!),
+                    TextFormField(
+                      decoration: const InputDecoration(labelText: 'Nom'), 
+                      validator: (v) => v!.isEmpty ? 'Veuillez entrer un nom.' : null, 
+                      onSaved: (v) => _lastName = v!
+                    ),
                     const SizedBox(height: 16),
-                    TextFormField(keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Adresse E-mail'), validator: (v) => v!.isEmpty || !v.contains('@') ? 'Email invalide.' : null, onSaved: (v) => _email = v!),
+                    TextFormField(
+                      keyboardType: TextInputType.emailAddress, 
+                      decoration: const InputDecoration(labelText: 'Adresse E-mail'), 
+                      validator: (v) => v!.isEmpty || !v.contains('@') ? 'Email invalide.' : null, 
+                      onSaved: (v) => _email = v!
+                    ),
                     const SizedBox(height: 16),
-                    TextFormField(obscureText: true, decoration: const InputDecoration(labelText: 'Mot de passe'), validator: (v) => v!.length < 6 ? 'Le mot de passe doit faire au moins 6 caractères.' : null, onSaved: (v) => _password = v!),
+                    TextFormField(
+                      obscureText: true, 
+                      decoration: const InputDecoration(labelText: 'Mot de passe'), 
+                      validator: (v) => v!.length < 6 ? 'Le mot de passe doit faire au moins 6 caractères.' : null, 
+                      onSaved: (v) => _password = v!
+                    ),
+                    const SizedBox(height: 16),
+
+                    // AVERTISSEMENT MÉDICAL EXPLICITE (Apple 1.4.1 & Google Play Health Policy)
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.shade50,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.amber.shade300),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.info_outline, color: Colors.amber.shade900, size: 22),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              "NutriZen ne dispense pas d'avis médical. Consultez un professionnel de santé avant tout changement diététique ou jeûne prolongé.",
+                              style: TextStyle(fontSize: 11, color: Colors.amber.shade900),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // CHECKBOX LÉGALE : CGU, Confidentialité et CLUF / EULA
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Checkbox(
+                          value: _acceptedTerms,
+                          onChanged: (bool? val) {
+                            setState(() {
+                              _acceptedTerms = val ?? false;
+                              if (_acceptedTerms) _errorMessage = '';
+                            });
+                          },
+                        ),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 10.0),
+                            child: RichText(
+                              text: TextSpan(
+                                style: TextStyle(
+                                  fontSize: 12, 
+                                  color: Theme.of(context).brightness == Brightness.dark ? Colors.white70 : Colors.black87
+                                ),
+                                children: [
+                                  const TextSpan(text: "J'accepte sans réserve les "),
+                                  TextSpan(
+                                    text: "Conditions Générales d'Utilisation (CGU)",
+                                    style: const TextStyle(color: Colors.teal, fontWeight: FontWeight.bold, decoration: TextDecoration.underline),
+                                    recognizer: TapGestureRecognizer()..onTap = () => _launchUrl(_termsUrl),
+                                  ),
+                                  const TextSpan(text: ", la "),
+                                  TextSpan(
+                                    text: "Politique de Confidentialité",
+                                    style: const TextStyle(color: Colors.teal, fontWeight: FontWeight.bold, decoration: TextDecoration.underline),
+                                    recognizer: TapGestureRecognizer()..onTap = () => _launchUrl(_privacyUrl),
+                                  ),
+                                  const TextSpan(text: " et le "),
+                                  TextSpan(
+                                    text: "Contrat de Licence Utilisateur Final (CLUF / EULA)",
+                                    style: const TextStyle(color: Colors.teal, fontWeight: FontWeight.bold, decoration: TextDecoration.underline),
+                                    recognizer: TapGestureRecognizer()..onTap = () => _launchUrl(_eulaUrl),
+                                  ),
+                                  const TextSpan(text: "."),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    if (_errorMessage.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        _errorMessage, 
+                        style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 13),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
                     const SizedBox(height: 20),
-                    if (_errorMessage.isNotEmpty) Text(_errorMessage, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                    const SizedBox(height: 10),
-                    _isLoading ? const CircularProgressIndicator() : ElevatedButton(onPressed: _submitAuthForm, style: ElevatedButton.styleFrom(minimumSize: const Size(double.infinity, 50)), child: const Text('Accéder à l\'application')),
+                    _isLoading 
+                        ? const CircularProgressIndicator() 
+                        : ElevatedButton(
+                            onPressed: _submitAuthForm, 
+                            style: ElevatedButton.styleFrom(minimumSize: const Size(double.infinity, 50)), 
+                            child: const Text('Accéder à l\'application')
+                          ),
                   ],
                 ),
               ),

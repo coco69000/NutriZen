@@ -1,4 +1,4 @@
-package com.parrel.podometre
+package com.parrel.nutrizen
 
 import io.flutter.embedding.android.FlutterActivity
 

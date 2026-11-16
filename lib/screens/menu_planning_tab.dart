@@ -7,8 +7,9 @@ import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
 
+import '../l10n/app_localizations.dart';
 import '../main.dart' hide isSameDay;
-import 'package:podometre/services/service_locator.dart';
+import '../services/service_locator.dart';
 
 class MenuPlanningTab extends StatefulWidget {
   final List<MealPlanEntry> mealPlans;
@@ -137,7 +138,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                                       child: Text(
                                         DateFormat(
                                           'EEEE d MMMM',
-                                          'fr_FR',
+                                          Localizations.maybeLocaleOf(context)?.toString(),
                                         ).format(date).toUpperCase(),
                                         style: TextStyle(
                                           fontWeight: FontWeight.bold,
@@ -458,10 +459,10 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
               cleanMeasure,
             );
 
-            totalCalories += macros['calories'] ?? 0;
-            totalProteins += macros['proteins'] ?? 0;
-            totalCarbs += macros['carbs'] ?? 0;
-            totalFats += macros['fats'] ?? 0;
+            totalCalories += (macros['calories'] as num?)?.toDouble() ?? 0.0;
+            totalProteins += (macros['proteins'] as num?)?.toDouble() ?? 0.0;
+            totalCarbs += (macros['carbs'] as num?)?.toDouble() ?? 0.0;
+            totalFats += (macros['fats'] as num?)?.toDouble() ?? 0.0;
           }
         }
 
@@ -519,13 +520,16 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
 
   Future<void> _generateMenuWithIA({bool isWeekly = false}) async {
     if (_isProcessing) return;
+
+    if (!widget.isPremiumUser) {
+      await _generateFreeMealDBMenu();
+      return;
+    }
+
     setState(() => _isProcessing = true);
+    bool isDialogVisible = false;
 
     try {
-      if (!widget.isPremiumUser) {
-        return await _generateFreeMealDBMenu();
-      }
-
       // 1. CALCUL DU RESTE MACRONUTRITIONNEL DE LA JOURNÉE
       final dailyEntries =
           widget.mealPlans
@@ -568,6 +572,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
               ),
             ),
       );
+      isDialogVisible = true;
 
       final String prompt = '''
       Génère un plan de repas pour ${isWeekly ? "7 JOURS (du Lundi au Dimanche)" : "1 JOUR"}.
@@ -591,6 +596,10 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
               {"name": "poulet", "measure": "100g"},
               {"name": "riz", "measure": "50g"}
             ],
+            "estimatedCalories": 450,
+            "estimatedProteins": 35.0,
+            "estimatedCarbs": 40.0,
+            "estimatedFats": 12.0,
             "recipe_instructions": "1. Coupez le poulet en dés. 2. Faites chauffer la poêle... etc."
           }
         ]
@@ -601,7 +610,10 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
         prompt: prompt,
         temperature: 0.6,
       );
-      if (mounted) Navigator.pop(context);
+      if (isDialogVisible && mounted) {
+        Navigator.pop(context);
+        isDialogVisible = false;
+      }
 
       if (result != null) {
         final List<dynamic> mealsRaw = result['meals'] ?? [];
@@ -618,28 +630,49 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
 
           List<dynamic> rawIngs = m['ingredients'] ?? [];
           List<String> combinedIngredients = [];
-          double totalCal = 0, totalPro = 0, totalCarb = 0, totalFat = 0;
+
+          final parsedCalories = (m['estimatedCalories'] ?? m['calories'] as num?)?.toDouble();
+          final parsedProteins = (m['estimatedProteins'] ?? m['proteins'] as num?)?.toDouble();
+          final parsedCarbs = (m['estimatedCarbs'] ?? m['carbs'] as num?)?.toDouble();
+          final parsedFats = (m['estimatedFats'] ?? m['fats'] as num?)?.toDouble();
+
+          double totalCal = parsedCalories ?? 0;
+          double totalPro = parsedProteins ?? 0;
+          double totalCarb = parsedCarbs ?? 0;
+          double totalFat = parsedFats ?? 0;
+
+          final List<Map<String, String>> ingredientsToFetch = [];
 
           for (var ing in rawIngs) {
             String name = '';
             String measure = '';
 
-            // ✅ CORRECTION : Gestion robuste des types (Map ou String)
+            // ✅ Gestion robuste des types (Map ou String)
             if (ing is Map) {
               name = ing['name']?.toString() ?? '';
               measure = ing['measure']?.toString() ?? '';
             } else if (ing is String) {
               name = ing;
-              measure = '1 portion'; // Valeur par défaut si c'est juste une chaîne
+              measure = '1 portion';
             }
 
             combinedIngredients.add("${measure.trim()} ${name.trim()}".trim());
-            
-            final macros = await SL.usdaNlp.getMacrosFromUSDA(name, measure);
-            totalCal += macros['calories'] ?? 0;
-            totalPro += macros['proteins'] ?? 0;
-            totalCarb += macros['carbs'] ?? 0;
-            totalFat += macros['fats'] ?? 0;
+            if (parsedCalories == null) {
+              ingredientsToFetch.add({'name': name, 'measure': measure});
+            }
+          }
+
+          // Si l'IA n'a pas fourni les macros globales, calcul USDA en parallèle pour éviter les blocages
+          if (parsedCalories == null && ingredientsToFetch.isNotEmpty) {
+            final results = await Future.wait(
+              ingredientsToFetch.map((e) => SL.usdaNlp.getMacrosFromUSDA(e['name']!, e['measure']!)),
+            );
+            for (var macros in results) {
+              totalCal += (macros['calories'] as num?)?.toDouble() ?? 0.0;
+              totalPro += (macros['proteins'] as num?)?.toDouble() ?? 0.0;
+              totalCarb += (macros['carbs'] as num?)?.toDouble() ?? 0.0;
+              totalFat += (macros['fats'] as num?)?.toDouble() ?? 0.0;
+            }
           }
 
           String? scrapedImageUrl = await _fetchImageUrl(m['mealName']);
@@ -669,8 +702,11 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
         }
       }
     } catch (e) {
-      if (mounted) {
+      if (isDialogVisible && mounted) {
         Navigator.pop(context);
+        isDialogVisible = false;
+      }
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Erreur IA: $e'), backgroundColor: Colors.red),
         );
@@ -681,6 +717,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
   }
 
   void _showRecipeDialog(MealPlanEntry meal) {
+    final loc = AppLocalizations.of(context);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -742,7 +779,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                         Icon(Icons.timer, color: Colors.grey.shade700),
                         const SizedBox(width: 8),
                         Text(
-                          "Temps de préparation : ${meal.prepTime ?? '?'} minutes",
+                          "${loc?.prepTime ?? 'Temps de préparation'} : ${meal.prepTime ?? '?'} minutes",
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ],
@@ -752,7 +789,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                     // --- USTENSILES ---
                     if (meal.utensils != null && meal.utensils!.isNotEmpty) ...[
                       Text(
-                        "Ustensiles Nécessaires",
+                        loc?.utensils ?? "Ustensiles Nécessaires",
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
                           color: Theme.of(context).primaryColor,
@@ -1093,7 +1130,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
           const SizedBox(height: 24),
 
           Text(
-            'Plan pour le ${DateFormat('d MMMM yyyy', 'fr_FR').format(_selectedDay!)}',
+            'Plan : ${DateFormat('d MMMM yyyy', Localizations.localeOf(context).toString()).format(_selectedDay!)}',
             style: Theme.of(
               context,
             ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
@@ -1149,7 +1186,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
       child: Padding(
         padding: const EdgeInsets.all(8.0),
         child: TableCalendar(
-          locale: 'fr_FR',
+          locale: Localizations.maybeLocaleOf(context)?.toString(),
           firstDay: DateTime.utc(2020, 1, 1),
           lastDay: DateTime.utc(2030, 12, 31),
           focusedDay: _focusedDay,

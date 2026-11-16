@@ -30,10 +30,12 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   provider: ^6.1.2
   http: ^1.6.0 # Pour faire des requêtes à l'API
   mobile_scanner: ^6.0.4
-  intl: ^0.19.0 # Ajoutez cette ligne
+  intl: ^0.20.2 # Pour le support i18n/l10n
   table_calendar: ^3.1.2 # Ajoutez cette ligne pour le calendrier
   image_picker: ^1.2.1
   uuid: ^4.5.3
@@ -54,6 +56,10 @@ dependencies:
   flutter_local_notifications: ^21.0.0
   timezone: ^0.11.0
   flutter_timezone: ^3.0.1
+  purchases_flutter: ^10.15.2
+  purchases_ui_flutter: ^10.15.2
+  firebase_app_check: ^0.4.8
+  url_launcher: ^6.3.0
 
 dependency_overrides:
   device_info_plus: 12.2.0
@@ -76,6 +82,7 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
+  generate: true
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

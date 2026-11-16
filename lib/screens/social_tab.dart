@@ -1,6 +1,6 @@
-// File: screens/social_tab.dart
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../services/social_service.dart';
 import '../services/challenge_comparator.dart';
 import '../services/ranking_service.dart';
@@ -71,7 +71,8 @@ class _SocialTabState extends State<SocialTab>
     if (difference.inMinutes < 60) return "Il y a ${difference.inMinutes} min";
     if (difference.inHours < 24) return "Il y a ${difference.inHours}h";
     if (difference.inDays < 7) return "Il y a ${difference.inDays}j";
-    return DateFormat('d MMM', 'fr_FR').format(timestamp);
+    final locale = Localizations.maybeLocaleOf(context)?.toString();
+    return DateFormat('d MMM', locale).format(timestamp);
   }
 
   Future<void> _loadSocialData() async {
@@ -260,7 +261,7 @@ class _SocialTabState extends State<SocialTab>
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    'Objectif (${selectedType.name}) :',
+                    'Objectif (${selectedType.unit}) :',
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 6),
@@ -269,6 +270,7 @@ class _SocialTabState extends State<SocialTab>
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      suffixText: selectedType.unit,
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -813,6 +815,44 @@ class _SocialTabState extends State<SocialTab>
                                     fontWeight: FontWeight.bold, fontSize: 15),
                               ),
                             ),
+                            if (!isMyInvitation)
+                              PopupMenuButton<String>(
+                                icon: const Icon(Icons.more_vert, size: 20),
+                                tooltip: 'Modération',
+                                onSelected: (val) {
+                                  if (val == 'report') {
+                                    _showReportContentDialog(
+                                      reportedUid: duel.creatorUid,
+                                      reportedName: duel.creatorName,
+                                      contentType: 'duel_wager',
+                                      contentDetails: 'Défi: ${duel.targetValue} ${duel.unit}, Gage: ${duel.wager}',
+                                    );
+                                  } else if (val == 'block') {
+                                    _showBlockUserDialog(
+                                      targetUid: duel.creatorUid,
+                                      targetName: duel.creatorName,
+                                    );
+                                  }
+                                },
+                                itemBuilder: (ctx) => [
+                                  const PopupMenuItem(
+                                    value: 'report',
+                                    child: ListTile(
+                                      leading: Icon(Icons.flag_outlined, color: Colors.orange),
+                                      title: Text('Signaler ce défi / gage'),
+                                      contentPadding: EdgeInsets.zero,
+                                    ),
+                                  ),
+                                  const PopupMenuItem(
+                                    value: 'block',
+                                    child: ListTile(
+                                      leading: Icon(Icons.block, color: Colors.red),
+                                      title: Text('Bloquer l\'utilisateur'),
+                                      contentPadding: EdgeInsets.zero,
+                                    ),
+                                  ),
+                                ],
+                              ),
                           ],
                         ),
                         const SizedBox(height: 6),
@@ -922,13 +962,56 @@ class _SocialTabState extends State<SocialTab>
                               duel.typeLabel,
                               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                             ),
-                            Chip(
-                              label: Text(iAmLeading ? 'Vous menez 👑' : 'Meneur : $opponentName'),
-                              backgroundColor: iAmLeading ? Colors.green.shade50 : Colors.orange.shade50,
-                              labelStyle: TextStyle(
-                                  color: iAmLeading ? Colors.green.shade800 : Colors.orange.shade800,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Chip(
+                                  label: Text(iAmLeading ? 'Vous menez 👑' : 'Meneur : $opponentName'),
+                                  backgroundColor: iAmLeading ? Colors.green.shade50 : Colors.orange.shade50,
+                                  labelStyle: TextStyle(
+                                      color: iAmLeading ? Colors.green.shade800 : Colors.orange.shade800,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold),
+                                ),
+                                PopupMenuButton<String>(
+                                  icon: const Icon(Icons.more_vert, size: 20),
+                                  tooltip: 'Modération',
+                                  onSelected: (val) {
+                                    final targetUid = duel.creatorUid == widget.myUid ? duel.opponentUid : duel.creatorUid;
+                                    if (val == 'report') {
+                                      _showReportContentDialog(
+                                        reportedUid: targetUid,
+                                        reportedName: opponentName,
+                                        contentType: 'duel_wager',
+                                        contentDetails: 'Défi: ${duel.targetValue} ${duel.unit}, Gage: ${duel.wager}',
+                                      );
+                                    } else if (val == 'block') {
+                                      _showBlockUserDialog(
+                                        targetUid: targetUid,
+                                        targetName: opponentName,
+                                      );
+                                    }
+                                  },
+                                  itemBuilder: (ctx) => [
+                                    const PopupMenuItem(
+                                      value: 'report',
+                                      child: ListTile(
+                                        leading: Icon(Icons.flag_outlined, color: Colors.orange),
+                                        title: Text('Signaler ce duel / gage'),
+                                        contentPadding: EdgeInsets.zero,
+                                      ),
+                                    ),
+                                    const PopupMenuItem(
+                                      value: 'block',
+                                      child: ListTile(
+                                        leading: Icon(Icons.block, color: Colors.red),
+                                        title: Text('Bloquer l\'utilisateur'),
+                                        contentPadding: EdgeInsets.zero,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -986,9 +1069,14 @@ class _SocialTabState extends State<SocialTab>
                           ],
                         ),
                         const SizedBox(height: 10),
-                        Text(
-                          'Fin du duel : ${DateFormat('d MMM à HH:mm', 'fr_FR').format(duel.endDate)}',
-                          style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                        Builder(
+                          builder: (context) {
+                            final locale = Localizations.maybeLocaleOf(context)?.toString();
+                            return Text(
+                              'Fin du duel : ${DateFormat('d MMM à HH:mm', locale).format(duel.endDate)}',
+                              style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                            );
+                          },
                         ),
                       ],
                     ),
@@ -1090,33 +1178,228 @@ class _SocialTabState extends State<SocialTab>
                 ),
               ],
             ),
-            trailing: IconButton(
-              icon: Icon(
-                activity.isLiked ? Icons.favorite : Icons.favorite_border,
-                color: activity.isLiked ? Colors.red : Colors.grey,
-              ),
-              onPressed: () async {
-                final messenger = ScaffoldMessenger.of(context);
-                final bool wasLiked = activity.isLiked;
-                setState(() {
-                  activity.isLiked = !wasLiked;
-                  activity.likesCount += activity.isLiked ? 1 : -1;
-                });
-
-                await widget.socialService.toggleLikeOnFeed(activity.id, wasLiked);
-
-                messenger.showSnackBar(
-                  SnackBar(
-                    content: Text(activity.isLiked
-                        ? 'Félicitations envoyées à ${activity.friendName} ! 👏'
-                        : 'Mention J\'aime retirée.'),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  icon: Icon(
+                    activity.isLiked ? Icons.favorite : Icons.favorite_border,
+                    color: activity.isLiked ? Colors.red : Colors.grey,
                   ),
-                );
-              },
+                  onPressed: () async {
+                    final messenger = ScaffoldMessenger.of(context);
+                    final bool wasLiked = activity.isLiked;
+                    setState(() {
+                      activity.isLiked = !wasLiked;
+                      activity.likesCount += activity.isLiked ? 1 : -1;
+                    });
+
+                    await widget.socialService.toggleLikeOnFeed(activity.id, wasLiked);
+
+                    messenger.showSnackBar(
+                      SnackBar(
+                        content: Text(activity.isLiked
+                            ? 'Félicitations envoyées à ${activity.friendName} ! 👏'
+                            : 'Mention J\'aime retirée.'),
+                      ),
+                    );
+                  },
+                ),
+                PopupMenuButton<String>(
+                  icon: const Icon(Icons.more_vert, size: 20),
+                  tooltip: 'Options',
+                  onSelected: (val) {
+                    if (val == 'report') {
+                      _showReportContentDialog(
+                        reportedUid: activity.friendId,
+                        reportedName: activity.friendName,
+                        contentType: 'feed_activity',
+                        contentDetails: '${activity.badgeTitle} - ${activity.description}',
+                      );
+                    } else if (val == 'block') {
+                      _showBlockUserDialog(
+                        targetUid: activity.friendId,
+                        targetName: activity.friendName,
+                      );
+                    }
+                  },
+                  itemBuilder: (ctx) => [
+                    const PopupMenuItem(
+                      value: 'report',
+                      child: ListTile(
+                        leading: Icon(Icons.flag_outlined, color: Colors.orange),
+                        title: Text('Signaler'),
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
+                    const PopupMenuItem(
+                      value: 'block',
+                      child: ListTile(
+                        leading: Icon(Icons.block, color: Colors.red),
+                        title: Text('Bloquer'),
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
         );
       },
+    );
+  }
+
+  void _showReportContentDialog({
+    required String reportedUid,
+    required String reportedName,
+    required String contentType,
+    String? contentDetails,
+  }) {
+    String selectedReason = 'Contenu inapproprié ou offensant';
+    final List<String> reasons = [
+      'Contenu inapproprié ou offensant',
+      'Gage ou texte de défi vulgaire/inapproprié',
+      'Harcèlement ou provocation abusive',
+      'Spam',
+      'Autre motif',
+    ];
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Row(
+            children: [
+              Icon(Icons.flag, color: Colors.orange),
+              SizedBox(width: 8),
+              Expanded(child: Text('Signaler ce contenu')),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'NutriZen applique une politique de tolérance zéro envers les contenus inappropriés. Tout contenu signalé est modéré sous 24h.',
+                style: TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+              const SizedBox(height: 12),
+              const Text('Motif du signalement :', style: TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                value: selectedReason,
+                isExpanded: true,
+                items: reasons.map((r) => DropdownMenuItem(value: r, child: Text(r, style: const TextStyle(fontSize: 13)))).toList(),
+                onChanged: (val) {
+                  if (val != null) setDialogState(() => selectedReason = val);
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Annuler'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                Navigator.pop(ctx);
+                try {
+                  await FirebaseFirestore.instance.collection('reports').add({
+                    'reportedUid': reportedUid,
+                    'reporterUid': widget.myUid,
+                    'contentType': contentType,
+                    'contentDetails': contentDetails ?? '',
+                    'reason': selectedReason,
+                    'reportedName': reportedName,
+                    'timestamp': FieldValue.serverTimestamp(),
+                    'status': 'pending',
+                  });
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Signalement envoyé. Notre équipe modère sous 24h.'),
+                        backgroundColor: Colors.green,
+                      ),
+                    );
+                  }
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Erreur: $e'), backgroundColor: Colors.red),
+                    );
+                  }
+                }
+              },
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.orange, foregroundColor: Colors.white),
+              child: const Text('Envoyer le signalement'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showBlockUserDialog({
+    required String targetUid,
+    required String targetName,
+  }) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.block, color: Colors.red),
+            SizedBox(width: 8),
+            Expanded(child: Text('Bloquer cet utilisateur ?')),
+          ],
+        ),
+        content: Text(
+          '$targetName ne pourra plus vous défier, voir vos activités sociales ou interagir avec vous.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Annuler'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.pop(ctx);
+              try {
+                if (targetUid.isNotEmpty) {
+                  await FirebaseFirestore.instance
+                      .collection('users')
+                      .doc(widget.myUid)
+                      .collection('blocked')
+                      .doc(targetUid)
+                      .set({
+                    'blockedAt': FieldValue.serverTimestamp(),
+                    'displayName': targetName,
+                  });
+                }
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('$targetName a été bloqué(e).'),
+                      backgroundColor: Colors.grey,
+                    ),
+                  );
+                  _loadSocialData();
+                }
+              } catch (e) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Erreur: $e'), backgroundColor: Colors.red),
+                  );
+                }
+              }
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            child: const Text('Bloquer'),
+          ),
+        ],
+      ),
     );
   }
 }

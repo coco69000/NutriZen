@@ -5,7 +5,13 @@ import 'dart:io';
 import 'package:flutter/material.dart' as flutter;
 // Gardez aussi l'import normal pour que le reste du fichier fonctionne sans préfixe
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'l10n/app_localizations.dart';
 import 'package:provider/provider.dart';
+import 'package:purchases_flutter/purchases_flutter.dart';
+import 'package:purchases_ui_flutter/purchases_ui_flutter.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'screens/menu_planning_tab.dart';
 
 import 'package:http/http.dart' as http;
@@ -167,7 +173,21 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  await initializeDateFormatting('fr_FR', null);
+
+  // 1. Activation de Play Integrity via Firebase App Check
+  await FirebaseAppCheck.instance.activate(
+    androidProvider: kReleaseMode 
+        ? AndroidProvider.playIntegrity 
+        : AndroidProvider.debug,
+    appleProvider: kReleaseMode 
+        ? AppleProvider.deviceCheck 
+        : AppleProvider.debug,
+  );
+
+  // 2. Initialisation de RevenueCat avec la clé API
+  await _initRevenueCat();
+
+  await initializeDateFormatting(null, null);
 
   // Initialisation des services IA et Intelligence Locale
   await SL.initAll();
@@ -190,6 +210,33 @@ Future<void> main() async {
   runApp(NutritionApp(onboardingCompleted: onboardingCompleted));
 }
 
+Future<void> _initRevenueCat() async {
+  try {
+    await Purchases.setLogLevel(kReleaseMode ? LogLevel.warn : LogLevel.debug);
+
+    PurchasesConfiguration? configuration;
+    if (Platform.isAndroid) {
+      configuration = PurchasesConfiguration("goog_HVIfiZfbRqOIwijjumdYlaQVkPy");
+    } else if (Platform.isIOS) {
+      const iosKey = "appl_VOTRE_CLE_ICI";
+      if (iosKey.startsWith("appl_") && iosKey != "appl_VOTRE_CLE_ICI") {
+        configuration = PurchasesConfiguration(iosKey);
+      } else {
+        debugPrint("RevenueCat iOS: clé d'API en attente de configuration.");
+        return;
+      }
+    } else {
+      return;
+    }
+
+    if (configuration != null) {
+      await Purchases.configure(configuration);
+    }
+  } catch (e) {
+    debugPrint("Erreur initialisation RevenueCat: $e");
+  }
+}
+
 class NutritionApp extends StatelessWidget {
   final bool onboardingCompleted;
 
@@ -204,6 +251,8 @@ class NutritionApp extends StatelessWidget {
           title: 'NutriZen',
           debugShowCheckedModeBanner: false,
           themeMode: currentMode,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
 
           // --- THÈME CLAIR (MODERNE) ---
           theme: flutter.ThemeData(
@@ -466,13 +515,12 @@ class AuthService {
     try {
       UserCredential userCredential = await _auth
           .createUserWithEmailAndPassword(email: email, password: password);
-      // SUPPRIMÉ : La création du document est maintenant gérée par le flow d'onboarding
-      // ou par le AuthScreen classique.
 
-      // Laisser l'initialisation de l'abonnement ici est une bonne idée.
-      await SubscriptionService(
-        userId: userCredential.user!.uid,
-      )._initializeSubscription();
+      // Initialisation synchrone et sécurisée de l'utilisateur avec RevenueCat et Firestore
+      final subService = SubscriptionService(userId: userCredential.user!.uid);
+      await subService.syncUser();
+      await subService.initializeSubscriptionDoc();
+
       return userCredential;
     } on FirebaseAuthException catch (e) {
       print('Registration error: ${e.message}');
@@ -535,8 +583,9 @@ class FirestoreService {
     String collectionName,
     DateTime focusMonth,
     T Function(Map<String, dynamic>, String) fromFirestore,
-    Map<String, dynamic> Function(T) toFirestore,
-  ) async {
+    Map<String, dynamic> Function(T) toFirestore, {
+    String dateFieldName = 'timestamp',
+  }) async {
     try {
       final startOfMonth = DateTime(focusMonth.year, focusMonth.month, 1);
       final endOfMonth = DateTime(
@@ -551,11 +600,11 @@ class FirestoreService {
       final snapshot =
           await _userCollection<T>(collectionName, fromFirestore, toFirestore)
               .where(
-                'timestamp',
+                dateFieldName,
                 isGreaterThanOrEqualTo: Timestamp.fromDate(startOfMonth),
               )
               .where(
-                'timestamp',
+                dateFieldName,
                 isLessThanOrEqualTo: Timestamp.fromDate(endOfMonth),
               )
               .get();
@@ -757,15 +806,149 @@ class FirestoreService {
       rethrow;
     }
   }
+
+  /// Supprime définitivement le compte utilisateur et toutes les données associées (Conformité Apple 5.1.1(v), Google Play & RGPD)
+  Future<void> deleteEntireUserAccount() async {
+    if (userId == null) return;
+    final user = FirebaseAuth.instance.currentUser;
+
+    try {
+      // 1. Nettoyer l'intégralité des sous-collections Firestore de l'utilisateur (RGPD Art. 17)
+      final List<String> subcollections = [
+        'foodEntries',
+        'activities',
+        'weightEntries',
+        'waterEntries',
+        'fastingSessions',
+        'scannedProducts',
+        'mealPlanEntries',
+        'badges',
+        'friends',
+        'usage',
+        'subscription',
+        'goals',
+        'habitHistory',
+        'progressPhotos',
+        'userTabs',
+        'blocked',
+        'scoreHistory',
+        'customFoodItems',
+        'favoriteRecipes',
+      ];
+
+      for (final sub in subcollections) {
+        try {
+          final snapshot = await _db.collection('users').doc(userId).collection(sub).get();
+          for (final doc in snapshot.docs) {
+            await doc.reference.delete();
+          }
+        } catch (e) {
+          debugPrint("Erreur suppression sous-collection $sub: $e");
+        }
+      }
+
+      // 2. Nettoyer les fichiers Firebase Storage (photos de progression, avatars, etc.)
+      try {
+        final storage = FirebaseStorage.instance;
+        final userStorageRef = storage.ref('users/$userId');
+
+        Future<void> deleteStorageFolder(Reference ref) async {
+          final listResult = await ref.listAll();
+          for (final item in listResult.items) {
+            await item.delete();
+          }
+          for (final prefix in listResult.prefixes) {
+            await deleteStorageFolder(prefix);
+          }
+        }
+
+        await deleteStorageFolder(userStorageRef);
+      } catch (e) {
+        debugPrint("Erreur suppression Firebase Storage: $e");
+      }
+
+      // 3. Supprimer le profil et document principal Firestore
+      await _db.collection('users').doc(userId).delete();
+
+      // 4. Vider les SharedPreferences locales
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.clear();
+      } catch (e) {
+        debugPrint("Erreur vidage SharedPreferences: $e");
+      }
+
+      // 5. Supprimer le compte Firebase Auth
+      await user?.delete();
+    } catch (e) {
+      debugPrint("Erreur suppression de compte: $e");
+      rethrow;
+    }
+  }
 }
 
 class SubscriptionService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
   final String userId;
+  static const String entitlementId = "premium";
 
-  SubscriptionService({required this.userId});
+  SubscriptionService({required this.userId}) {
+    syncUser();
+  }
 
-  // Get current subscription status
+  /// Synchronise explicitement l'identifiant Firebase avec RevenueCat
+  Future<void> syncUser() async {
+    try {
+      final info = await Purchases.getCustomerInfo();
+      if (info.originalAppUserId != userId) {
+        await Purchases.logIn(userId);
+      }
+    } catch (e) {
+      debugPrint("Erreur RevenueCat logIn: $e");
+    }
+  }
+
+  /// Vérifie le statut Premium (Priorité à RevenueCat SDK puis fallback Firestore)
+  Future<bool> getIsPremium() async {
+    try {
+      final info = await Purchases.getCustomerInfo();
+      final hasActive = info.entitlements.all[entitlementId]?.isActive ?? 
+                        info.entitlements.active.isNotEmpty;
+      if (hasActive) return true;
+    } catch (e) {
+      debugPrint("Erreur vérification RevenueCat: $e");
+    }
+
+    try {
+      final doc = await _db
+          .collection('users')
+          .doc(userId)
+          .collection('subscription')
+          .doc('status')
+          .get();
+      return doc.exists && (doc.data()?['isPremium'] ?? false);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Initialise le document d'abonnement à l'inscription
+  Future<void> initializeSubscriptionDoc() async {
+    try {
+      await _db
+          .collection('users')
+          .doc(userId)
+          .collection('subscription')
+          .doc('status')
+          .set({
+        'isPremium': false,
+        'createdAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint("Erreur initialisation souscription Firestore: $e");
+    }
+  }
+
   Stream<bool> get isPremiumStream {
     return _db
         .collection('users')
@@ -773,49 +956,22 @@ class SubscriptionService {
         .collection('subscription')
         .doc('status')
         .snapshots()
-        .map((snapshot) {
-          if (snapshot.exists) {
-            return snapshot.data()?['isPremium'] ?? false;
-          }
-          return false;
-        });
+        .map((doc) => doc.exists && (doc.data()?['isPremium'] ?? false));
   }
 
-  Future<bool> getIsPremium() async {
-    final doc =
-        await _db
-            .collection('users')
-            .doc(userId)
-            .collection('subscription')
-            .doc('status')
-            .get();
-    return doc.exists && (doc.data()?['isPremium'] ?? false);
-  }
-
-  // Initialize subscription for new users (called on registration)
-  Future<void> _initializeSubscription() async {
-    final docRef = _db.collection('users').doc(userId).collection('subscription').doc('status');
-    // ✅ CORRECTION : Écriture directe avec merge, éliminant la condition de course
-    await docRef.set({
-      'isPremium': false,
-      'startDate': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
-  }
-
-  // Set subscription status (e.g., after purchase)
-  Future<void> setPremiumStatus(bool isPremium) async {
+  Future<void> setPremiumStatus(bool status) async {
     try {
-      // On appelle la Cloud Function sécurisée au lieu d'écrire direct dans Firestore
-      final callable = FirebaseFunctions.instance.httpsCallable(
-        'simulatePurchase',
-      );
-      await callable.call({'isPremium': isPremium});
-
-      // Force le refresh du token utilisateur pour appliquer les nouveaux Custom Claims
-      await FirebaseAuth.instance.currentUser?.getIdToken(true);
+      await _db
+          .collection('users')
+          .doc(userId)
+          .collection('subscription')
+          .doc('status')
+          .set({
+        'isPremium': status,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
     } catch (e) {
-      debugPrint("Erreur lors de la simulation d'achat: $e");
-      rethrow;
+      debugPrint("Erreur mise à jour statut premium: $e");
     }
   }
 }
@@ -1233,13 +1389,14 @@ class WeightEntry {
   Map<String, dynamic> toFirestore() => {
     'id': id,
     'date': Timestamp.fromDate(date),
+    'timestamp': Timestamp.fromDate(date),
     'weight': weight,
   };
 
   factory WeightEntry.fromFirestore(Map<String, dynamic> json, String docId) =>
       WeightEntry(
         id: docId.isNotEmpty ? docId : (json['id'] ?? ''),
-        date: (json['date'] as Timestamp).toDate(),
+        date: ((json['date'] ?? json['timestamp']) as Timestamp).toDate(),
         weight: (json['weight'] as num).toDouble(),
       );
 }
@@ -1288,21 +1445,47 @@ class UserTab {
     'isVisible': isVisible,
   };
 
+  static IconData getIconForTabId(String? id) {
+    switch (id) {
+      case 'dashboard':
+        return Icons.dashboard;
+      case 'calories':
+        return Icons.timeline;
+      case 'fasting':
+        return Icons.watch_later_outlined;
+      case 'activities':
+        return Icons.fitness_center;
+      case 'evolution':
+        return Icons.show_chart;
+      case 'scan_history':
+        return Icons.qr_code_scanner;
+      case 'menu_planning':
+        return Icons.restaurant_menu;
+      case 'subscription':
+        return Icons.workspace_premium;
+      case 'social':
+        return Icons.groups;
+      default:
+        return Icons.tab;
+    }
+  }
+
   factory UserTab.fromFirestore(
     Map<String, dynamic> json,
     String docId,
     Map<String, WidgetBuilder> availableBuilders,
   ) {
-    if (!availableBuilders.containsKey(json['id'])) {
+    final tabId = json['id'] ?? docId;
+    if (!availableBuilders.containsKey(tabId)) {
       throw Exception(
-        "Builder for tab ID '${json['id']}' not found. Cannot restore tab.",
+        "Builder for tab ID '$tabId' not found. Cannot restore tab.",
       );
     }
     return UserTab(
-      id: json['id'] ?? docId,
-      title: json['title'],
-      icon: IconData(json['iconCodePoint'], fontFamily: 'MaterialIcons'),
-      builder: availableBuilders[json['id']]!,
+      id: tabId,
+      title: json['title'] ?? '',
+      icon: getIconForTabId(tabId),
+      builder: availableBuilders[tabId]!,
       isVisible: json['isVisible'] ?? true,
     );
   }
@@ -1321,6 +1504,35 @@ class UserTab {
       builder: builder ?? this.builder,
       isVisible: isVisible ?? this.isVisible,
     );
+  }
+}
+
+extension UserTabLocalization on UserTab {
+  String getLocalizedTitle(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    if (l10n != null) {
+      switch (id) {
+        case 'dashboard':
+          return l10n.dashboard;
+        case 'calories':
+          return l10n.calories;
+        case 'fasting':
+          return l10n.fasting;
+        case 'activities':
+          return l10n.activities;
+        case 'evolution':
+          return l10n.evolution;
+        case 'scan_history':
+          return l10n.scanHistory;
+        case 'menu_planning':
+          return l10n.menuPlanning;
+        case 'subscription':
+          return l10n.subscription;
+        case 'social':
+          return l10n.social;
+      }
+    }
+    return title;
   }
 }
 
@@ -1399,21 +1611,11 @@ class _AuthScreenState extends State<AuthScreen> {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setBool('onboardingCompleted', true);
 
-        // 3. ON FORCE LA NAVIGATION vers l'écran principal
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(
-            builder:
-                (context) => ChangeNotifierProvider<AppStateProvider>(
-                  create:
-                      (_) => AppStateProvider(
-                        FirestoreService(userId: userCredential.user!.uid),
-                      ),
-                  child: MyAppTabsWrapper(userId: userCredential.user!.uid),
-                ),
-          ),
-          (route) =>
-              false, // Ceci supprime tous les écrans précédents (login, onboarding) de l'historique
-        );
+        // Le StreamBuilder de AuthWrapper gère automatiquement le passage à MyAppTabsWrapper.
+        // Si AuthScreen a été empilé au-dessus d'un autre écran, on le dépile simplement.
+        if (Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        }
       }
     } on FirebaseAuthException catch (e) {
       String msg;
@@ -1457,10 +1659,10 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-        // CORRECTION: Le titre est maintenant fixe.
-        title: const Text('Connexion'),
+        title: Text(l10n?.signIn ?? 'Connexion'),
         centerTitle: true,
       ),
       body: Center(
@@ -1479,7 +1681,6 @@ class _AuthScreenState extends State<AuthScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
                     Text(
-                      // CORRECTION: Le titre est maintenant fixe.
                       'Bienvenue',
                       style: Theme.of(
                         context,
@@ -1489,12 +1690,11 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    // Les champs prénom/nom ont déjà été retirés, ce qui est correct.
                     TextFormField(
                       key: const ValueKey('email'),
                       keyboardType: TextInputType.emailAddress,
                       decoration: InputDecoration(
-                        labelText: 'Adresse E-mail',
+                        labelText: l10n?.email ?? 'Adresse E-mail',
                         prefixIcon: const Icon(Icons.email),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -1517,7 +1717,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       key: const ValueKey('password'),
                       obscureText: true,
                       decoration: InputDecoration(
-                        labelText: 'Mot de passe',
+                        labelText: l10n?.password ?? 'Mot de passe',
                         prefixIcon: const Icon(Icons.lock),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -1556,12 +1756,10 @@ class _AuthScreenState extends State<AuthScreen> {
                               borderRadius: BorderRadius.circular(12),
                             ),
                           ),
-                          // CORRECTION: Le texte du bouton est maintenant fixe.
-                          child: const Text('Se connecter'),
+                          child: Text(l10n?.signIn ?? 'Se connecter'),
                         ),
                     const SizedBox(height: 10),
                     TextButton(
-                      // CORRECTION MAJEURE: Le bouton navigue directement vers l'onboarding.
                       onPressed: () {
                         Navigator.of(context).pushReplacement(
                           MaterialPageRoute(
@@ -1569,8 +1767,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           ),
                         );
                       },
-                      // CORRECTION: Le texte du bouton est maintenant fixe.
-                      child: const Text('Pas encore de compte ? S\'inscrire'),
+                      child: Text('Pas encore de compte ? ${l10n?.signUp ?? "S\'inscrire"}'),
                     ),
                   ],
                 ),
@@ -1622,6 +1819,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
 
   // NOUVEAU: Liste dynamique des onglets
   List<UserTab> _userTabs = [];
+  StreamSubscription<bool>? _premiumSubscription;
 
   // Map des builders disponibles (pour recréer les onglets à partir de Firestore)
   late Map<String, WidgetBuilder> _availableTabBuilders;
@@ -1643,8 +1841,16 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
     _initializeAppData();
 
     // Listen to subscription changes
-    _subscriptionService.isPremiumStream.listen((isPremium) {
+    _premiumSubscription = _subscriptionService.isPremiumStream.listen((isPremium) async {
       if (mounted) {
+        // Si Firestore renvoie false temporairement (ex: webhook en cours de transit),
+        // on vérifie si RevenueCat a déjà validé l'abonnement en local pour ne pas écraser.
+        if (!isPremium) {
+          final rcActive = await _subscriptionService.getIsPremium();
+          if (rcActive) {
+            isPremium = true;
+          }
+        }
         setState(() {
           _isPremium = isPremium;
         });
@@ -1652,7 +1858,15 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
     });
   }
 
+  DateTime? _lastBadgeCheck;
+
   Future<void> _checkBadges() async {
+    final now = DateTime.now();
+    if (_lastBadgeCheck != null && now.difference(_lastBadgeCheck!).inMinutes < 15) {
+      return;
+    }
+    _lastBadgeCheck = now;
+
     try {
       final callable = FirebaseFunctions.instance.httpsCallable(
         'evaluateAndAwardBadges',
@@ -1835,7 +2049,8 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       final callable = FirebaseFunctions.instance.httpsCallable(
         'updateUserStreak',
       );
-      final result = await callable.call();
+      final clientDate = DateFormat('yyyy-MM-dd').format(DateTime.now());
+      final result = await callable.call({'clientDate': clientDate});
 
       final int newStreak = (result.data['streak'] as num?)?.toInt() ?? 0;
 
@@ -2962,11 +3177,6 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
     });
   }
 
-  @override
-  void dispose() {
-    _tabController?.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -3126,33 +3336,60 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
               );
             },
           ),
-          IconButton(
-            icon: const Icon(Icons.brightness_6),
-            onPressed: () => _showThemeSettings(context),
-          ),
-          IconButton(
-            icon: const Icon(Icons.menu),
-            onPressed: () async {
-              final result = await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder:
-                      (context) => TabManagementScreen(
-                        allTabs: _userTabs,
-                        availableTabBuilders: _availableTabBuilders,
-                      ),
-                ),
-              );
-              if (result != null && result is List<UserTab>) {
-                _updateUserTabs(result);
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert),
+            tooltip: 'Options',
+            onSelected: (value) async {
+              switch (value) {
+                case 'theme':
+                  _showThemeSettings(context);
+                  break;
+                case 'tabs':
+                  final result = await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder:
+                          (context) => TabManagementScreen(
+                            allTabs: _userTabs,
+                            availableTabBuilders: _availableTabBuilders,
+                          ),
+                    ),
+                  );
+                  if (result != null && result is List<UserTab>) {
+                    _updateUserTabs(result);
+                  }
+                  break;
+                case 'logout':
+                  await AuthService().signOut();
+                  break;
               }
             },
-          ),
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () async {
-              await AuthService().signOut();
-            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'tabs',
+                child: ListTile(
+                  leading: Icon(Icons.tune),
+                  title: Text('Personnaliser les onglets'),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'theme',
+                child: ListTile(
+                  leading: Icon(Icons.brightness_6),
+                  title: Text('Thème'),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'logout',
+                child: ListTile(
+                  leading: Icon(Icons.logout, color: Colors.red),
+                  title: Text('Déconnexion', style: TextStyle(color: Colors.red)),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+            ],
           ),
         ],
         bottom: TabBar(
@@ -3164,7 +3401,12 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
           indicatorWeight: 4,
           tabs:
               visibleTabs
-                  .map((tab) => Tab(icon: Icon(tab.icon), text: tab.title))
+                  .map(
+                    (tab) => Tab(
+                      icon: Icon(tab.icon),
+                      text: tab.getLocalizedTitle(context),
+                    ),
+                  )
                   .toList(),
         ),
       ),
@@ -3173,6 +3415,13 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
         children: visibleTabs.map((tab) => tab.builder(context)).toList(),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _premiumSubscription?.cancel();
+    _tabController?.dispose();
+    super.dispose();
   }
 }
 // =============================================================================
@@ -3258,7 +3507,7 @@ class _TabManagementScreenState extends State<TabManagementScreen> {
                       _toggleTabVisibility(tab.id, value ?? false);
                     },
                     secondary: Icon(tab.icon),
-                    title: Text(tab.title),
+                    title: Text(tab.getLocalizedTitle(context)),
                     subtitle: const Text('Visible'),
                     controlAffinity: ListTileControlAffinity.leading,
                   ),
@@ -3293,7 +3542,7 @@ class _TabManagementScreenState extends State<TabManagementScreen> {
                       _toggleTabVisibility(tab.id, value ?? false);
                     },
                     secondary: Icon(tab.icon),
-                    title: Text(tab.title),
+                    title: Text(tab.getLocalizedTitle(context)),
                     subtitle: const Text('Caché'),
                     controlAffinity: ListTileControlAffinity.leading,
                   ),
@@ -3628,10 +3877,6 @@ class _DashboardTabState extends State<DashboardTab> {
       return {'hasData': false, 'co2_kg': 0.0, 'eco_score_grade': 'N/A'};
     }
 
-    final Random random = Random();
-    double baseCo2 = 5.0;
-    String ecoScoreGrade = 'C';
-
     final int goodScores =
         dailyScans
             .where((p) => (p.nutriScore == 'A' || p.nutriScore == 'B'))
@@ -3641,18 +3886,21 @@ class _DashboardTabState extends State<DashboardTab> {
             .where((p) => (p.nutriScore == 'D' || p.nutriScore == 'E'))
             .length;
 
+    double baseCo2;
+    String ecoScoreGrade;
+
     if (goodScores > badScores * 2) {
-      baseCo2 = 3.0 + random.nextDouble() * 3.0;
-      ecoScoreGrade = ['A', 'B'][random.nextInt(2)];
+      baseCo2 = 3.5;
+      ecoScoreGrade = (goodScores >= 3) ? 'A' : 'B';
     } else if (badScores > goodScores * 2) {
-      baseCo2 = 8.0 + random.nextDouble() * 5.0;
-      ecoScoreGrade = ['D', 'E'][random.nextInt(2)];
+      baseCo2 = 9.0;
+      ecoScoreGrade = (badScores >= 3) ? 'E' : 'D';
     } else {
-      baseCo2 = 5.0 + random.nextDouble() * 4.0;
+      baseCo2 = 6.0;
       ecoScoreGrade = 'C';
     }
 
-    final double co2 = baseCo2 + random.nextDouble() * 2.0;
+    final double co2 = double.parse((baseCo2 * (1.0 + (dailyScans.length - 1) * 0.15)).toStringAsFixed(2));
     return {'hasData': true, 'co2_kg': co2, 'eco_score_grade': ecoScoreGrade};
   }
 
@@ -3934,6 +4182,7 @@ class _DashboardTabState extends State<DashboardTab> {
     final dailyNutritionSummary = _getDailyNutritionSummary(_selectedDay!);
     final dailyWaterConsumption = _getDailyWaterConsumption(_selectedDay!);
     final dailyCaloriesBurned = _getDailyCaloriesBurned(_selectedDay!);
+    final loc = AppLocalizations.of(context);
     final envSummary = _getEnvironmentalImpactSummary(_selectedDay!);
     final aiLifestyleData = _getAILifestyleScore();
     final manualLifestyleScore = _calculateManualLifestyleScore();
@@ -3969,7 +4218,7 @@ class _DashboardTabState extends State<DashboardTab> {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Text(
-                  DateFormat('EEEE d MMMM', 'fr_FR').format(_selectedDay!),
+                  DateFormat('EEEE d MMMM', Localizations.localeOf(context).toString()).format(_selectedDay!),
                   style: Theme.of(
                     context,
                   ).textTheme.titleLarge?.copyWith(color: Colors.white70),
@@ -3977,14 +4226,14 @@ class _DashboardTabState extends State<DashboardTab> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Total Net : $netCalories kcal',
+                  '${loc?.netCalories ?? "Total Net"} : $netCalories kcal',
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 Text(
-                  '($consumedCalories ingérés - ${dailyCaloriesBurned.toInt()} brûlés)',
+                  '($consumedCalories ${loc?.consumed ?? "ingérés"} - ${dailyCaloriesBurned.toInt()} ${loc?.burned ?? "brûlés"})',
                   style: Theme.of(
                     context,
                   ).textTheme.bodyLarge?.copyWith(color: Colors.white70),
@@ -3993,7 +4242,7 @@ class _DashboardTabState extends State<DashboardTab> {
                 ElevatedButton.icon(
                   onPressed: () => widget.onScanProduct('from_dashboard_fab'),
                   icon: const Icon(Icons.qr_code_scanner),
-                  label: const Text('Scanner un produit'),
+                  label: Text(loc?.scanProduct ?? 'Scanner un produit'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.white.withOpacity(0.2),
                     foregroundColor: Colors.white,
@@ -4023,7 +4272,7 @@ class _DashboardTabState extends State<DashboardTab> {
                 ),
                 const SizedBox(height: 24),
                 Text(
-                  'Récapitulatif Quotidien',
+                  loc?.dailyRecap ?? 'Récapitulatif Quotidien',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -4042,7 +4291,7 @@ class _DashboardTabState extends State<DashboardTab> {
                 _buildWeeklyExpenditureCard(context, weeklyEnergyData),
                 const SizedBox(height: 24),
                 Text(
-                  'Progression Nutritionnelle',
+                  loc?.nutritionalProgress ?? 'Progression Nutritionnelle',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -4486,7 +4735,7 @@ class _DashboardTabState extends State<DashboardTab> {
               ),
             ),
             TableCalendar(
-              locale: 'fr_FR',
+              locale: Localizations.maybeLocaleOf(context)?.toString(),
               firstDay: DateTime.utc(2020, 1, 1),
               lastDay: DateTime.utc(2030, 12, 31),
               focusedDay: _focusedDay,
@@ -4628,6 +4877,7 @@ class _DashboardTabState extends State<DashboardTab> {
     BuildContext context,
     Map<String, double> weeklyData,
   ) {
+    final loc = AppLocalizations.of(context);
     final double burned = weeklyData['burned']!;
     final double goal = weeklyData['goal']!;
     final double progress = (goal > 0) ? (burned / goal).clamp(0.0, 1.0) : 0.0;
@@ -4640,7 +4890,7 @@ class _DashboardTabState extends State<DashboardTab> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              "Dépense Énergétique Hebdomadaire",
+              loc?.weeklyExpenditure ?? "Dépense Énergétique Hebdomadaire",
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 12),
@@ -4718,6 +4968,7 @@ class _DashboardTabState extends State<DashboardTab> {
     int current,
     int goal,
   ) {
+    final loc = AppLocalizations.of(context);
     final percentage = (goal > 0) ? (current / goal).clamp(0.0, 1.0) : 0.0;
     return Card(
       elevation: 4.0,
@@ -4727,7 +4978,7 @@ class _DashboardTabState extends State<DashboardTab> {
         child: Column(
           children: [
             Text(
-              'Calories Journalières',
+              loc?.calories ?? 'Calories Journalières',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 20),
@@ -4757,7 +5008,7 @@ class _DashboardTabState extends State<DashboardTab> {
                               ?.copyWith(fontWeight: FontWeight.bold),
                         ),
                         Text(
-                          'sur $goal kcal',
+                          '${loc?.onTarget ?? "sur"} $goal kcal',
                           style: const TextStyle(color: Colors.grey),
                         ),
                       ],
@@ -4781,6 +5032,7 @@ class _DashboardTabState extends State<DashboardTab> {
     double f,
     double fGoal,
   ) {
+    final loc = AppLocalizations.of(context);
     return Card(
       elevation: 4.0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.0)),
@@ -4790,26 +5042,26 @@ class _DashboardTabState extends State<DashboardTab> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Macronutriments',
+              loc?.macronutrients ?? 'Macronutriments',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 20),
             _MacroProgressIndicator(
-              label: 'Protéines',
+              label: loc?.proteins ?? 'Protéines',
               currentValue: p,
               goalValue: pGoal,
               color: Colors.blue.shade600,
             ),
             const SizedBox(height: 16),
             _MacroProgressIndicator(
-              label: 'Glucides',
+              label: loc?.carbs ?? 'Glucides',
               currentValue: c,
               goalValue: cGoal,
               color: Colors.orange.shade600,
             ),
             const SizedBox(height: 16),
             _MacroProgressIndicator(
-              label: 'Lipides',
+              label: loc?.fats ?? 'Lipides',
               currentValue: f,
               goalValue: fGoal,
               color: Colors.purple.shade600,
@@ -5009,7 +5261,7 @@ class _DashboardTabState extends State<DashboardTab> {
                 ),
                 _ImpactStat(
                   score: co2.toStringAsFixed(1),
-                  label: 'kg COâ‚‚eq / jour',
+                  label: 'kg CO₂eq / jour',
                   color: impactColor,
                 ),
               ],
@@ -5038,7 +5290,7 @@ class _DashboardTabState extends State<DashboardTab> {
                 ? 'Dépassé de ${_formatDuration(remainingTime.abs())}' 
                 : 'Fin dans ${_formatDuration(remainingTime)}',
             color: isOverTime ? Colors.red : Colors.lightGreen.shade700,
-            subtext: 'Débuté le ${DateFormat('d MMM HH:mm', 'fr_FR').format(activeFastingSession.startTime)}',
+            subtext: 'Débuté le ${DateFormat('d MMM HH:mm', Localizations.maybeLocaleOf(context)?.toString()).format(activeFastingSession.startTime)}',
           ),
           const Divider(height: 16),
         ],
@@ -5863,7 +6115,7 @@ class _ActivitiesTabState extends State<ActivitiesTab> {
                         label: Text(
                           DateFormat(
                             'd MMMM yyyy',
-                            'fr_FR',
+                            Localizations.maybeLocaleOf(context)?.toString(),
                           ).format(_selectedDate),
                         ),
                         style: ElevatedButton.styleFrom(elevation: 2),
@@ -6360,6 +6612,9 @@ class _EvolutionTabState extends State<EvolutionTab> {
     final picker = ImagePicker();
     final XFile? pickedFile = await picker.pickImage(
       source: ImageSource.camera,
+      maxWidth: 1024,
+      maxHeight: 1024,
+      imageQuality: 80,
     );
 
     if (pickedFile != null && mounted) {
@@ -6573,7 +6828,7 @@ class _EvolutionTabState extends State<EvolutionTab> {
       builder:
           (ctx) => AlertDialog(
             title: Text(
-              'Enregistrer le poids pour le ${DateFormat('d MMMM yyyy', 'fr_FR').format(_selectedDate!)}',
+              'Enregistrer le poids pour le ${DateFormat('d MMMM yyyy', Localizations.maybeLocaleOf(context)?.toString()).format(_selectedDate!)}',
             ),
             content: TextField(
               controller: controller,
@@ -6616,8 +6871,10 @@ class _EvolutionTabState extends State<EvolutionTab> {
                         widget.allWeightEntries.map((e) => e.weight).toList()
                           ..add(_currentWeightInput);
                     if (recentWeights.length >= 3) {
+                      final lastThree =
+                          recentWeights.sublist(recentWeights.length - 3);
                       SL.expertSystem.evaluateMetabolicAdaptationDetailed(
-                        recentWeights: recentWeights.take(3).toList(),
+                        recentWeights: lastThree,
                         averageCaloricDeficit: -500.0,
                       );
                     }
@@ -6646,7 +6903,7 @@ class _EvolutionTabState extends State<EvolutionTab> {
           (ctx) => AlertDialog(
             title: const Text('Supprimer la pesée ?'),
             content: Text(
-              'Voulez-vous vraiment supprimer la pesée du ${DateFormat('d MMMM', 'fr_FR').format(entry.date)} ?',
+              'Voulez-vous vraiment supprimer la pesée du ${DateFormat('d MMMM', Localizations.maybeLocaleOf(context)?.toString()).format(entry.date)} ?',
             ),
             actions: [
               TextButton(
@@ -6996,7 +7253,7 @@ class _EvolutionTabState extends State<EvolutionTab> {
                             child: Text(
                               DateFormat(
                                 'dd/MM/yy',
-                                'fr_FR',
+                                Localizations.maybeLocaleOf(context)?.toString(),
                               ).format(photo.date),
                               style: const TextStyle(
                                 color: Colors.white,
@@ -7171,7 +7428,7 @@ class _EvolutionTabState extends State<EvolutionTab> {
                 showTitles: true,
                 reservedSize: 30,
                 getTitlesWidget: (value, meta) {
-                  if (value.toInt() < sortedEntries.length) {
+                  if (value.toInt() >= 0 && value.toInt() < sortedEntries.length) {
                     return Padding(
                       padding: const EdgeInsets.only(top: 8.0),
                       child: Text(
@@ -7407,7 +7664,7 @@ class _EvolutionTabState extends State<EvolutionTab> {
                                 title: Text(
                                   DateFormat(
                                     'd MMMM yyyy',
-                                    'fr_FR',
+                                    Localizations.maybeLocaleOf(context)?.toString(),
                                   ).format(entry.date),
                                 ),
                                 trailing: Row(
@@ -7520,7 +7777,12 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
   Future<void> _scanNutritionalLabelFallback() async {
     final picker = ImagePicker();
-    final XFile? image = await picker.pickImage(source: ImageSource.camera);
+    final XFile? image = await picker.pickImage(
+      source: ImageSource.camera,
+      maxWidth: 1024,
+      maxHeight: 1024,
+      imageQuality: 80,
+    );
     if (image == null) return;
 
     setState(() => _isProcessing = true);
@@ -7794,7 +8056,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         if (agribalyseData['co2_total'] != null) {
           final co2 = (agribalyseData['co2_total'] as num).toDouble();
           setState(() {
-            _co2Info = "${co2.toStringAsFixed(2)} kg COâ‚‚eq / kg de produit";
+            _co2Info = "${co2.toStringAsFixed(2)} kg CO₂eq / kg de produit";
           });
         }
 
@@ -8177,10 +8439,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     Map<String, dynamic> nutriments,
     String category,
   ) {
-    double sugar = (nutriments['sugars_100g'] as num?)?.toDouble() ?? 0.0;
-    double saturatedFat =
-        (nutriments['saturated-fat_100g'] as num?)?.toDouble() ?? 0.0;
-    double salt = (nutriments['salt_100g'] as num?)?.toDouble() ?? 0.0;
+    double sugar = safeParseDouble(nutriments['sugars_100g']);
+    double saturatedFat = safeParseDouble(nutriments['saturated-fat_100g']);
+    double salt = safeParseDouble(nutriments['salt_100g']);
     double score = 10.0;
 
     if (category.contains('candies') || category.contains('sweets')) {
@@ -8281,18 +8542,13 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       FoodEntry(
                         name: _productName!,
                         calories:
-                            (_nutriments!['energy-kcal_100g'] as num).toInt(),
+                            safeParseInt(_nutriments!['energy-kcal_100g']),
                         proteins:
-                            (_nutriments!['proteins_100g'] as num?)
-                                ?.toDouble() ??
-                            0.0,
+                            safeParseDouble(_nutriments!['proteins_100g']),
                         carbs:
-                            (_nutriments!['carbohydrates_100g'] as num?)
-                                ?.toDouble() ??
-                            0.0,
+                            safeParseDouble(_nutriments!['carbohydrates_100g']),
                         fats:
-                            (_nutriments!['fat_100g'] as num?)?.toDouble() ??
-                            0.0,
+                            safeParseDouble(_nutriments!['fat_100g']),
                         timestamp: DateTime.now(),
                         mealType: MealType.unknown,
                         source: 'Scan OFF',
@@ -8918,11 +9174,10 @@ class _CaloriesTabState extends State<CaloriesTab> {
         widget.addFoodEntry(
           FoodEntry(
             name: historicalProduct.name,
-            calories: (nutriments['energy-kcal_100g'] as num).toInt(),
-            proteins: (nutriments['proteins_100g'] as num?)?.toDouble() ?? 0.0,
-            carbs:
-                (nutriments['carbohydrates_100g'] as num?)?.toDouble() ?? 0.0,
-            fats: (nutriments['fat_100g'] as num?)?.toDouble() ?? 0.0,
+            calories: safeParseInt(nutriments['energy-kcal_100g']),
+            proteins: safeParseDouble(nutriments['proteins_100g']),
+            carbs: safeParseDouble(nutriments['carbohydrates_100g']),
+            fats: safeParseDouble(nutriments['fat_100g']),
             timestamp: _selectedDate,
             mealType: _deduceMealTypeFromTime(_selectedDate),
             source: 'Historique Scan OFF',
@@ -8949,20 +9204,15 @@ class _CaloriesTabState extends State<CaloriesTab> {
           offProduct['nutriments']['energy-kcal_100g'] != null) {
         widget.addFoodEntry(
           FoodEntry(
-            name: offProduct['product_name'],
+            name: offProduct['product_name'] ?? 'Produit scanné',
             calories:
-                (offProduct['nutriments']['energy-kcal_100g'] as num).toInt(),
+                safeParseInt(offProduct['nutriments']['energy-kcal_100g']),
             proteins:
-                (offProduct['nutriments']['proteins_100g'] as num?)
-                    ?.toDouble() ??
-                0.0,
+                safeParseDouble(offProduct['nutriments']['proteins_100g']),
             carbs:
-                (offProduct['nutriments']['carbohydrates_100g'] as num?)
-                    ?.toDouble() ??
-                0.0,
+                safeParseDouble(offProduct['nutriments']['carbohydrates_100g']),
             fats:
-                (offProduct['nutriments']['fat_100g'] as num?)?.toDouble() ??
-                0.0,
+                safeParseDouble(offProduct['nutriments']['fat_100g']),
             timestamp: _selectedDate,
             mealType: _deduceMealTypeFromTime(_selectedDate),
             source: 'Open Food Facts',
@@ -9042,7 +9292,12 @@ class _CaloriesTabState extends State<CaloriesTab> {
 
   Future<void> _estimateCaloriesFromImage() async {
     final ImagePicker picker = ImagePicker();
-    final XFile? image = await picker.pickImage(source: ImageSource.camera);
+    final XFile? image = await picker.pickImage(
+      source: ImageSource.camera,
+      maxWidth: 1024,
+      maxHeight: 1024,
+      imageQuality: 80,
+    );
     if (image == null) return;
 
     // 1. Vérifier les limites Free
@@ -9334,7 +9589,7 @@ class _CaloriesTabState extends State<CaloriesTab> {
                     },
                     icon: const Icon(Icons.calendar_today),
                     label: Text(
-                      DateFormat('d MMMM yyyy', 'fr_FR').format(_selectedDate),
+                      DateFormat('d MMMM yyyy', Localizations.maybeLocaleOf(context)?.toString()).format(_selectedDate),
                     ),
                     style: ElevatedButton.styleFrom(elevation: 2),
                   ),
@@ -10362,7 +10617,7 @@ class _FastingTabState extends State<FastingTab> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Jeûne ${plan.name} ajouté le ${DateFormat('d MMM', 'fr_FR').format(date)} !',
+              'Jeûne ${plan.name} ajouté le ${DateFormat('d MMM', Localizations.maybeLocaleOf(context)?.toString()).format(date)} !',
             ),
             backgroundColor: Colors.teal,
           ),
@@ -10400,7 +10655,7 @@ class _FastingTabState extends State<FastingTab> {
       child: Padding(
         padding: const EdgeInsets.all(8.0),
         child: TableCalendar(
-          locale: 'fr_FR',
+          locale: Localizations.maybeLocaleOf(context)?.toString(),
           firstDay: DateTime.utc(2020, 1, 1),
           lastDay: DateTime.utc(2030, 12, 31),
           focusedDay: _focusedDay,
@@ -10501,7 +10756,7 @@ class _FastingTabState extends State<FastingTab> {
         child: Column(
           children: [
             Text(
-              DateFormat('EEEE d MMMM', 'fr_FR').format(_selectedDay),
+              DateFormat('EEEE d MMMM', Localizations.maybeLocaleOf(context)?.toString()).format(_selectedDay),
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: 16),
@@ -10638,7 +10893,7 @@ class _FastingTabState extends State<FastingTab> {
                               (ctx) => AlertDialog(
                                 title: const Text('⚠️ Ajouter un jeûne'),
                                 content: Text(
-                                  'Vous êtes sur le point d\'ajouter un jeûne à votre programme le ${DateFormat('d MMMM yyyy', 'fr_FR').format(_selectedDay)}.\n\nAssurez-vous d\'être en bonne santé et de vous hydrater suffisamment.',
+                                  'Vous êtes sur le point d\'ajouter un jeûne à votre programme le ${DateFormat('d MMMM yyyy', Localizations.maybeLocaleOf(context)?.toString()).format(_selectedDay)}.\n\nAssurez-vous d\'être en bonne santé et de vous hydrater suffisamment.',
                                 ),
                                 actions: [
                                   TextButton(
@@ -10827,6 +11082,20 @@ class _FastingTabState extends State<FastingTab> {
                     Text('Fin: ${DateFormat('HH:mm').format(fastEndTime)}'),
                   ],
                 ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.teal,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                    icon: const Icon(Icons.check_circle_outline),
+                    label: const Text("Terminer et enregistrer le jeûne"),
+                    onPressed: _showStopFastDialog,
+                  ),
+                ),
                 const SizedBox(height: 24),
                 Text(
                   "Ce qui se passe dans votre corps",
@@ -10900,7 +11169,7 @@ class _FastingTabState extends State<FastingTab> {
                   'Jeûne de ${_formatSessionDuration(session.duration)}',
                 ),
                 subtitle: Text(
-                  'Terminé le ${DateFormat('d MMM yyyy à HH:mm', 'fr_FR').format(session.endTime)}',
+                  'Terminé le ${DateFormat('d MMM yyyy à HH:mm', Localizations.maybeLocaleOf(context)?.toString()).format(session.endTime)}',
                 ),
                 trailing: IconButton(
                   icon: const Icon(
@@ -11032,7 +11301,6 @@ class _FastingTabState extends State<FastingTab> {
 
   String _formatDuration(Duration d) {
     if (d.isNegative) return "00:00:00";
-    d += const Duration(microseconds: 999999);
     return '${d.inHours.toString().padLeft(2, '0')}:${d.inMinutes.remainder(60).toString().padLeft(2, '0')}:${d.inSeconds.remainder(60).toString().padLeft(2, '0')}';
   }
 
@@ -11275,7 +11543,7 @@ class _ScanHistoryTabState extends State<ScanHistoryTab> {
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       subtitle: Text(
-                        'Scanné le ${DateFormat('d/M/y HH:mm', 'fr_FR').format(product.scannedDate)}',
+                        'Scanné le ${DateFormat('d/M/y HH:mm', Localizations.maybeLocaleOf(context)?.toString()).format(product.scannedDate)}',
                       ),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -12030,9 +12298,298 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                         label: const Text('Sauvegarder les modifications'),
                       ),
                     ),
+                    const SizedBox(height: 32),
+                    // ================== AVERTISSEMENT MÉDICAL & MENTIONS LÉGALES ==================
+                    Card(
+                      elevation: 2.0,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(Icons.info_outline, color: Colors.amber.shade800),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'Avertissement Médical & Santé',
+                                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              "NutriZen ne dispense pas d'avis médical et ne constitue pas un dispositif médical. Consultez toujours un professionnel de santé avant de modifier vos habitudes alimentaires ou d'entreprendre un jeûne prolongé.",
+                              style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                            ),
+                            const Divider(height: 24),
+                            Text(
+                              'Informations Légales & RGPD',
+                              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              children: [
+                                TextButton.icon(
+                                  onPressed: () => _launchLegalUrl('https://parrel.vercel.app/nutrizen/terms'),
+                                  icon: const Icon(Icons.description_outlined, size: 16),
+                                  label: const Text('CGU & CLUF (EULA)', style: TextStyle(fontSize: 12)),
+                                ),
+                                TextButton.icon(
+                                  onPressed: () => _launchLegalUrl('https://parrel.vercel.app/nutrizen/privacy'),
+                                  icon: const Icon(Icons.privacy_tip_outlined, size: 16),
+                                  label: const Text('Confidentialité (RGPD)', style: TextStyle(fontSize: 12)),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    // ================== SUPPRESSION DE COMPTE (OBLIGATION APPLE & GOOGLE) ==================
+                    Card(
+                      elevation: 2.0,
+                      color: Colors.red.shade50,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(color: Colors.red.shade200),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(Icons.delete_forever, color: Colors.red.shade700),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'Suppression définitive du compte',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                      color: Colors.red.shade900,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Conformément aux exigences d\'Apple (5.1.1(v)), de Google Play et du RGPD, vous pouvez supprimer définitivement votre compte et effacer l\'intégralité de vos données personnelles.',
+                              style: TextStyle(fontSize: 12, color: Colors.red.shade900),
+                            ),
+                            const SizedBox(height: 12),
+                            Center(
+                              child: OutlinedButton.icon(
+                                onPressed: () => _confirmDeleteAccount(context),
+                                icon: const Icon(Icons.delete_outline, color: Colors.red),
+                                label: const Text(
+                                  'Supprimer mon compte et mes données',
+                                  style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  side: const BorderSide(color: Colors.red),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
                   ],
                 ),
               ),
+    );
+  }
+
+  Future<void> _launchLegalUrl(String url) async {
+    final uri = Uri.parse(url);
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      debugPrint("Impossible d'ouvrir l'URL: $url");
+    }
+  }
+
+  void _showReauthDialog(BuildContext parentContext) {
+    final passwordController = TextEditingController();
+    String reauthError = '';
+    bool isReauthing = false;
+
+    showDialog(
+      context: parentContext,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (dialogCtx, setModalState) => AlertDialog(
+          title: const Row(
+            children: [
+              Icon(Icons.lock_outline, color: Colors.amber),
+              SizedBox(width: 8),
+              Expanded(child: Text('Confirmez votre mot de passe')),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Par sécurité avant la suppression définitive de toutes vos données, veuillez confirmer votre mot de passe.',
+                style: TextStyle(fontSize: 13),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: passwordController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Mot de passe',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.key),
+                ),
+              ),
+              if (reauthError.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  reauthError,
+                  style: const TextStyle(color: Colors.red, fontSize: 12),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: isReauthing ? null : () => Navigator.pop(ctx),
+              child: const Text('Annuler'),
+            ),
+            ElevatedButton(
+              onPressed: isReauthing
+                  ? null
+                  : () async {
+                      final pwd = passwordController.text.trim();
+                      if (pwd.isEmpty) {
+                        setModalState(() => reauthError = 'Veuillez saisir votre mot de passe.');
+                        return;
+                      }
+                      setModalState(() {
+                        isReauthing = true;
+                        reauthError = '';
+                      });
+
+                      try {
+                        final user = FirebaseAuth.instance.currentUser;
+                        if (user != null && user.email != null) {
+                          final cred = EmailAuthProvider.credential(
+                            email: user.email!,
+                            password: pwd,
+                          );
+                          await user.reauthenticateWithCredential(cred);
+                          Navigator.pop(ctx); // Ferme la boîte de dialogue de ré-authentification
+
+                          // Poursuite de la suppression définitive
+                          setState(() => _isLoading = true);
+                          await widget.firestoreService.deleteEntireUserAccount();
+                          if (parentContext.mounted) {
+                            Navigator.of(parentContext).pushAndRemoveUntil(
+                              MaterialPageRoute(builder: (_) => const AuthWrapper()),
+                              (route) => false,
+                            );
+                          }
+                        }
+                      } on FirebaseAuthException catch (e) {
+                        setModalState(() {
+                          isReauthing = false;
+                          reauthError = e.code == 'wrong-password' || e.code == 'invalid-credential'
+                              ? 'Mot de passe incorrect.'
+                              : (e.message ?? 'Erreur d\'authentification.');
+                        });
+                      } catch (e) {
+                        setModalState(() {
+                          isReauthing = false;
+                          reauthError = 'Erreur : $e';
+                        });
+                      }
+                    },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+              ),
+              child: isReauthing
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : const Text('Supprimer mon compte'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _confirmDeleteAccount(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: Colors.red),
+            SizedBox(width: 8),
+            Expanded(child: Text('Supprimer définitivement le compte ?')),
+          ],
+        ),
+        content: const Text(
+          'Attention : Cette action est irréversible.\n\nToutes vos données associées (profil, journal nutritionnel, photos de progression, historiques de poids, jeûne, activités, badges, défis) seront définitivement effacées de nos serveurs conformément au RGPD.\n\nVoulez-vous vraiment continuer ?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Annuler'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.pop(ctx);
+              setState(() => _isLoading = true);
+              try {
+                await widget.firestoreService.deleteEntireUserAccount();
+                if (context.mounted) {
+                  Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(builder: (_) => const AuthWrapper()),
+                    (route) => false,
+                  );
+                }
+              } catch (e) {
+                if (mounted) {
+                  setState(() => _isLoading = false);
+                  if (e is FirebaseAuthException && e.code == 'requires-recent-login' ||
+                      e.toString().contains('requires-recent-login')) {
+                    _showReauthDialog(context);
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Erreur lors de la suppression : $e'),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                  }
+                }
+              }
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            child: const Text('Oui, tout supprimer'),
+          ),
+        ],
+      ),
     );
   }
 
@@ -12605,10 +13162,10 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    if (!widget.isPremiumUser)
+                    if (!widget.isPremiumUser) ...[
                       Center(
                         child: ElevatedButton.icon(
-                          onPressed: () => _showPremiumUpgradeDialog(context),
+                          onPressed: () => _showRevenueCatPaywall(context),
                           icon: const Icon(Icons.star),
                           label: const Text('Passer au Premium !'),
                           style: ElevatedButton.styleFrom(
@@ -12621,6 +13178,15 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                           ),
                         ),
                       ),
+                      const SizedBox(height: 8),
+                      Center(
+                        child: TextButton.icon(
+                          onPressed: () => _restorePurchases(context),
+                          icon: const Icon(Icons.restore, size: 18),
+                          label: const Text('Restaurer les achats'),
+                        ),
+                      ),
+                    ],
                     if (widget.isPremiumUser)
                       Center(
                         child: TextButton.icon(
@@ -12718,6 +13284,25 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
               'Free: Outils manuels simples\nPremium: Programmes IA (expert), jeûnes longs (>20h)',
               widget.isPremiumUser,
             ),
+            const SizedBox(height: 24),
+            Center(
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 12,
+                runSpacing: 4,
+                children: [
+                  TextButton(
+                    onPressed: () => _launchLegalUrl('https://parrel.vercel.app/nutrizen/terms'),
+                    child: const Text('Conditions Générales (CGU & EULA)', style: TextStyle(fontSize: 12)),
+                  ),
+                  TextButton(
+                    onPressed: () => _launchLegalUrl('https://parrel.vercel.app/nutrizen/privacy'),
+                    child: const Text('Politique de Confidentialité', style: TextStyle(fontSize: 12)),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
           ],
         ),
       ),
@@ -12769,29 +13354,15 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     );
   }
 
-  void _showPremiumUpgradeDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder:
-          (ctx) => AlertDialog(
-            title: const Text('Passer au Premium ?'),
-            content: const Text(
-              'Voulez-vous simuler l\'activation de l\'abonnement Premium ?',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Annuler'),
-              ),
-              ElevatedButton(
-                onPressed: () async {
-                  await widget.subscriptionService.setPremiumStatus(true);
-                  Navigator.pop(ctx);
-                },
-                child: const Text('Activer'),
-              ),
-            ],
-          ),
+  void _showRevenueCatPaywall(BuildContext context) {
+    VipPaywallDialog.show(
+      context,
+      subscriptionService: widget.subscriptionService,
+      onPurchaseSuccess: () {
+        setState(() {
+          _loadUsages();
+        });
+      },
     );
   }
 
@@ -12818,6 +13389,52 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
             ],
           ),
     );
+  }
+
+  Future<void> _restorePurchases(BuildContext context) async {
+    try {
+      final customerInfo = await Purchases.restorePurchases();
+      final isPremium = customerInfo.entitlements.all[SubscriptionService.entitlementId]?.isActive ?? false;
+
+      if (isPremium) {
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(widget.subscriptionService.userId)
+            .collection('subscription')
+            .doc('status')
+            .set({
+          'isPremium': true,
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+        await FirebaseAuth.instance.currentUser?.getIdToken(true);
+      }
+
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              isPremium
+                  ? 'Achats restaurés avec succès ! Statut VIP activé 🎉'
+                  : 'Aucun abonnement actif trouvé à restaurer.',
+            ),
+            backgroundColor: isPremium ? Colors.green : Colors.grey.shade800,
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Erreur restauration : $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
+  Future<void> _launchLegalUrl(String url) async {
+    final uri = Uri.parse(url);
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      debugPrint("Impossible d'ouvrir l'URL: $url");
+    }
   }
 }
 
@@ -13499,7 +14116,7 @@ class NutrimentDetailsCard extends StatelessWidget {
             'fat_100g',
           ].contains(entry.key) &&
           entry.value != null &&
-          (entry.value is num),
+          (entry.value is num || double.tryParse(entry.value.toString()) != null),
     );
 
     if (relevantNutriments.isEmpty) return const SizedBox.shrink();
@@ -13516,7 +14133,7 @@ class NutrimentDetailsCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             ...relevantNutriments.map((entry) {
-              final value = (entry.value as num).toDouble();
+              final value = safeParseDouble(entry.value);
               String unit;
               if (entry.key.contains('energy')) {
                 unit = 'kcal';
@@ -14237,3 +14854,362 @@ extension StringExtension on String {
     return "${this[0].toUpperCase()}${substring(1)}";
   }
 }
+
+// =============================================================================
+// POPUP MODAL VIP (AVEC SÉLECTION MENSUEL / ANNUEL -20%)
+// =============================================================================
+
+class VipPaywallDialog extends StatefulWidget {
+  final SubscriptionService subscriptionService;
+  final VoidCallback onPurchaseSuccess;
+
+  const VipPaywallDialog({
+    super.key,
+    required this.subscriptionService,
+    required this.onPurchaseSuccess,
+  });
+
+  static Future<void> show(
+    BuildContext context, {
+    required SubscriptionService subscriptionService,
+    required VoidCallback onPurchaseSuccess,
+  }) async {
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => VipPaywallDialog(
+        subscriptionService: subscriptionService,
+        onPurchaseSuccess: onPurchaseSuccess,
+      ),
+    );
+  }
+
+  @override
+  State<VipPaywallDialog> createState() => _VipPaywallDialogState();
+}
+
+class _VipPaywallDialogState extends State<VipPaywallDialog> {
+  Package? _monthlyPackage;
+  Package? _annualPackage;
+  String _selectedOption = 'yearly'; // 'yearly' sélectionné par défaut
+  bool _isLoading = true;
+  bool _isPurchasing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadOfferings();
+  }
+
+  Future<void> _loadOfferings() async {
+    try {
+      final offerings = await Purchases.getOfferings();
+      if (offerings.current != null) {
+        if (mounted) {
+          setState(() {
+            _monthlyPackage = offerings.current!.monthly;
+            _annualPackage = offerings.current!.annual;
+            _isLoading = false;
+          });
+        }
+        return;
+      }
+    } catch (e) {
+      debugPrint("Erreur chargement des offres RevenueCat: $e");
+    }
+    if (mounted) setState(() => _isLoading = false);
+  }
+
+  Future<void> _buySelected() async {
+    setState(() => _isPurchasing = true);
+    try {
+      Package? packageToBuy = _selectedOption == 'yearly' ? _annualPackage : _monthlyPackage;
+
+      CustomerInfo customerInfo;
+      if (packageToBuy != null) {
+        // Achat via le package RevenueCat
+        final purchaseResult = await Purchases.purchasePackage(packageToBuy);
+        customerInfo = purchaseResult.customerInfo;
+      } else {
+        // Fallback avec ID direct
+        final String productId = _selectedOption == 'yearly' ? 'nutrizen_yearly:yearly' : 'nutrizen_monthly:monthly';
+        final purchaseResult = await Purchases.purchaseProduct(productId);
+        customerInfo = purchaseResult.customerInfo;
+      }
+
+      final isVip = customerInfo.entitlements.all[SubscriptionService.entitlementId]?.isActive ?? false;
+
+      if (isVip) {
+        // Mettre à jour Firestore immédiatement
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(widget.subscriptionService.userId)
+            .collection('subscription')
+            .doc('status')
+            .set({
+          'isPremium': true,
+          'planType': _selectedOption,
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+
+        await FirebaseAuth.instance.currentUser?.getIdToken(true);
+
+        if (mounted) {
+          Navigator.pop(context);
+          widget.onPurchaseSuccess();
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text("🎉 Bienvenue dans NutriZen VIP ! Vos fonctionnalités sont débloquées."),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+      }
+    } on PlatformException catch (e) {
+      final errorCode = PurchasesErrorHelper.getErrorCode(e);
+      if (errorCode != PurchasesErrorCode.purchaseCancelledError) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text("Erreur d'achat : ${e.message}"), backgroundColor: Colors.red),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Erreur : $e"), backgroundColor: Colors.red),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isPurchasing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final String monthlyPrice = _monthlyPackage?.storeProduct.priceString ?? "4,99 €";
+    final String annualPrice = _annualPackage?.storeProduct.priceString ?? "47,99 €";
+
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1A1A1A) : Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Barre de drag
+          Container(
+            width: 40,
+            height: 4,
+            margin: const EdgeInsets.only(bottom: 20),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade400,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+
+          // En-tête VIP
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.amber.shade100,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: const Icon(Icons.workspace_premium, color: Colors.amber, size: 32),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      "Passez à NutriZen VIP",
+                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                    ),
+                    Text(
+                      "Atteignez vos objectifs 2x plus vite",
+                      style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+
+          // Avantages clés
+          _buildBenefitRow(Icons.auto_awesome, "Analyses photo et scans IA illimités"),
+          _buildBenefitRow(Icons.restaurant_menu, "Génération de menus complets à la semaine"),
+          _buildBenefitRow(Icons.timer, "Protocoles de jeûne avancés (20:4, OMAD, 36h)"),
+          _buildBenefitRow(Icons.fitness_center, "Programmes d'entraînement IA sur-mesure"),
+          const SizedBox(height: 20),
+
+          // CARTE OPTION 1 : ANNUEL (-20%) -> MISE EN VALEUR
+          _buildPlanOption(
+            id: 'yearly',
+            title: "Abonnement Annuel",
+            price: "$annualPrice / an",
+            subtitle: "Soit seulement ~3,99 € / mois",
+            badge: "ÉCONOMISEZ 20%",
+            badgeColor: Colors.deepOrange,
+            isSelected: _selectedOption == 'yearly',
+          ),
+          const SizedBox(height: 10),
+
+          // CARTE OPTION 2 : MENSUEL (4,99 €)
+          _buildPlanOption(
+            id: 'monthly',
+            title: "Abonnement Mensuel",
+            price: "$monthlyPrice / mois",
+            subtitle: "Sans engagement, résiliable à tout moment",
+            isSelected: _selectedOption == 'monthly',
+          ),
+          const SizedBox(height: 24),
+
+          // Bouton d'action principal
+          SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: ElevatedButton(
+              onPressed: (_isLoading || _isPurchasing) ? null : _buySelected,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.teal.shade700,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                elevation: 0,
+              ),
+              child: _isPurchasing
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                    )
+                  : Text(
+                      _selectedOption == 'yearly' ? "Démarrer avec -20% ($annualPrice/an)" : "S'abonner pour $monthlyPrice/mois",
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          // Liens Légaux & Restaurer
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              TextButton(
+                onPressed: () async {
+                  await Purchases.restorePurchases();
+                  if (!context.mounted) return;
+                  Navigator.pop(context);
+                },
+                child: const Text("Restaurer les achats", style: TextStyle(fontSize: 12)),
+              ),
+              const Text("•", style: TextStyle(color: Colors.grey)),
+              TextButton(
+                onPressed: () => launchUrl(Uri.parse('https://parrel.vercel.app/nutrizen/terms')),
+                child: const Text("CGU & CLUF", style: TextStyle(fontSize: 12)),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBenefitRow(IconData icon, String text) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4.0),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: Colors.teal),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 13))),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPlanOption({
+    required String id,
+    required String title,
+    required String price,
+    required String subtitle,
+    String? badge,
+    Color? badgeColor,
+    required bool isSelected,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return InkWell(
+      onTap: () => setState(() => _selectedOption = id),
+      borderRadius: BorderRadius.circular(16),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? (isDark ? Colors.teal.shade900.withValues(alpha: 0.3) : Colors.teal.shade50)
+              : (isDark ? const Color(0xFF242424) : Colors.grey.shade100),
+          border: Border.all(
+            color: isSelected ? Colors.teal : Colors.transparent,
+            width: 2,
+          ),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
+              color: isSelected ? Colors.teal : Colors.grey,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                      if (badge != null) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: badgeColor ?? Colors.amber,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            badge,
+                            style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                ],
+              ),
+            ),
+            Text(
+              price,
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
+                color: isSelected ? Colors.teal : null,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
