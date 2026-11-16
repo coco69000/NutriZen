@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/badge_model.dart';
 import '../services/badge_service.dart';
+import '../ui/modern_components.dart';
 
 class BadgesScreen extends StatefulWidget {
   final BadgeService badgeService;
@@ -60,39 +61,79 @@ class _BadgesScreenState extends State<BadgesScreen> {
           : Column(
               children: [
                 // Résumé Global
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  margin: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Theme.of(context).primaryColor, Theme.of(context).primaryColor.withValues(alpha: 0.8)],
+                AnimatedEntrance(
+                  child: Container(
+                    padding: const EdgeInsets.all(22),
+                    margin: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          Theme.of(context).colorScheme.primary,
+                          Theme.of(context).colorScheme.secondary,
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.25),
+                          blurRadius: 18,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
                     ),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('Vos Récompenses', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-                          const SizedBox(height: 4),
-                          Text('$unlockedCount / $totalCount débloqués', style: const TextStyle(color: Colors.white70)),
-                        ],
-                      ),
-                      Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          CircularProgressIndicator(
-                            value: totalCount > 0 ? (unlockedCount / totalCount) : 0,
-                            valueColor: const AlwaysStoppedAnimation(Colors.amber),
-                            backgroundColor: Colors.white24,
-                            strokeWidth: 6,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Vos Récompenses',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              '$unlockedCount / $totalCount débloqués',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.85),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(
+                          width: 56,
+                          height: 56,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              TweenAnimationBuilder<double>(
+                                tween: Tween<double>(
+                                  begin: 0,
+                                  end: totalCount > 0 ? (unlockedCount / totalCount) : 0,
+                                ),
+                                duration: const Duration(milliseconds: 700),
+                                curve: Curves.easeOutCubic,
+                                builder: (context, val, _) => CircularProgressIndicator(
+                                  value: val,
+                                  valueColor: const AlwaysStoppedAnimation(Colors.amber),
+                                  backgroundColor: Colors.white24,
+                                  strokeWidth: 6,
+                                  strokeCap: StrokeCap.round,
+                                ),
+                              ),
+                              const Icon(Icons.military_tech_rounded, color: Colors.amber, size: 26),
+                            ],
                           ),
-                          const Icon(Icons.military_tech, color: Colors.amber, size: 24),
-                        ],
-                      ),
-                    ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
 
@@ -129,7 +170,10 @@ class _BadgesScreenState extends State<BadgesScreen> {
                     itemCount: _filteredBadges.length,
                     itemBuilder: (context, index) {
                       final badge = _filteredBadges[index];
-                      return _BadgeCard(badge: badge);
+                      return AnimatedEntrance(
+                        delay: Duration(milliseconds: (index * 35).clamp(0, 250)),
+                        child: _BadgeCard(badge: badge),
+                      );
                     },
                   ),
                 ),
@@ -146,61 +190,75 @@ class _BadgeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      elevation: badge.isUnlocked ? 4 : 1,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: badge.isUnlocked ? BorderSide(color: badge.color.withValues(alpha: 0.6), width: 1.5) : BorderSide.none,
-      ),
-      color: badge.isUnlocked ? null : Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
-      child: Padding(
-        padding: const EdgeInsets.all(12.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            CircleAvatar(
-              radius: 28,
-              backgroundColor: badge.isUnlocked ? badge.color.withValues(alpha: 0.15) : Theme.of(context).colorScheme.surfaceContainerHighest,
-              child: Icon(
-                badge.isUnlocked ? badge.icon : Icons.lock,
-                color: badge.isUnlocked ? badge.color : Colors.grey.shade500,
-                size: 30,
+    final theme = Theme.of(context);
+    return ModernCard(
+      padding: const EdgeInsets.all(14),
+      margin: EdgeInsets.zero,
+      borderColor: badge.isUnlocked ? badge.color.withValues(alpha: 0.55) : null,
+      color: badge.isUnlocked
+          ? null
+          : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 58,
+            height: 58,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: badge.isUnlocked
+                  ? badge.color.withValues(alpha: 0.16)
+                  : theme.colorScheme.surfaceContainerHighest,
+              boxShadow: badge.isUnlocked
+                  ? [
+                      BoxShadow(
+                        color: badge.color.withValues(alpha: 0.25),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Icon(
+              badge.isUnlocked ? badge.icon : Icons.lock_outline_rounded,
+              color: badge.isUnlocked
+                  ? badge.color
+                  : theme.colorScheme.onSurface.withValues(alpha: 0.4),
+              size: 28,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            badge.title,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: badge.isUnlocked
+                  ? null
+                  : theme.colorScheme.onSurface.withValues(alpha: 0.55),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            badge.description,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(fontSize: 11.5),
+          ),
+          const Spacer(),
+          if (!badge.isUnlocked && badge.maxProgress > 1)
+            Padding(
+              padding: const EdgeInsets.only(top: 6.0),
+              child: AnimatedProgressBar(
+                value: badge.currentProgress / badge.maxProgress,
+                height: 5,
+                color: badge.color,
               ),
             ),
-            const SizedBox(height: 10),
-            Text(
-              badge.title,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 14,
-                color: badge.isUnlocked ? null : Colors.grey.shade600,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              badge.description,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-            ),
-            const Spacer(),
-            if (!badge.isUnlocked && badge.maxProgress > 1)
-              Padding(
-                padding: const EdgeInsets.only(top: 6.0),
-                child: LinearProgressIndicator(
-                  value: badge.currentProgress / badge.maxProgress,
-                  minHeight: 4,
-                  borderRadius: BorderRadius.circular(2),
-                  backgroundColor: Colors.grey.shade300,
-                  valueColor: AlwaysStoppedAnimation(badge.color),
-                ),
-              ),
-          ],
-        ),
+        ],
       ),
     );
   }

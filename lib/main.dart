@@ -52,6 +52,8 @@ import 'models/meal_type.dart';
 import 'models/meal_plan_entry.dart';
 import 'models/user_profile.dart';
 import 'services/usage_tracker_service.dart';
+import 'theme/app_theme.dart';
+import 'ui/modern_components.dart';
 
 export 'models/food_entry.dart';
 export 'models/meal_type.dart';
@@ -164,226 +166,9 @@ class NutritionApp extends StatelessWidget {
             return const Locale('fr');
           },
 
-          // --- THÈME CLAIR (MODERNE) ---
-          theme: ThemeData(
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: Colors.teal,
-              brightness: Brightness.light,
-            ),
-            useMaterial3: true,
-            visualDensity: VisualDensity.adaptivePlatformDensity,
-            scaffoldBackgroundColor: Colors.grey.shade50,
-            cardTheme: const CardThemeData(
-              elevation: 2.0,
-              margin: EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.all(Radius.circular(20.0)),
-              ),
-            ),
-            appBarTheme: AppBarTheme(
-              backgroundColor: Colors.teal.shade700,
-              foregroundColor: Colors.white,
-              centerTitle: true,
-              elevation: 0,
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.vertical(
-                  bottom: Radius.circular(16),
-                ),
-              ),
-              titleTextStyle: const TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-              ),
-            ),
-            elevatedButtonTheme: ElevatedButtonThemeData(
-              style: ElevatedButton.styleFrom(
-                foregroundColor: Colors.white,
-                backgroundColor: Colors.teal.shade600,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 14,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                textStyle: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            textButtonTheme: TextButtonThemeData(
-              style: TextButton.styleFrom(
-                foregroundColor: Colors.teal.shade700,
-                textStyle: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            floatingActionButtonTheme: FloatingActionButtonThemeData(
-              backgroundColor: Colors.teal.shade700,
-              foregroundColor: Colors.white,
-              elevation: 3,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-          ),
-
-          // --- THÈME SOMBRE (STRICTEMENT NOIR ET BLANC - DESIGN AMÉLIORÉ) ---
-          darkTheme: ThemeData(
-            brightness: Brightness.dark,
-            colorScheme: const ColorScheme.dark(
-              primary: Colors.white,
-              onPrimary: Colors.black,
-              secondary: Colors.white,
-              onSecondary: Colors.black,
-              surface: Colors.black,
-              onSurface: Colors.white,
-              error: Colors.white,
-              onError: Colors.black,
-              outline: Color(0xFF333333),
-            ),
-            useMaterial3: true,
-            visualDensity: VisualDensity.adaptivePlatformDensity,
-            scaffoldBackgroundColor: Colors.black,
-
-            // --- CARTES (Bordure subtile pour contraster avec le fond noir pur) ---
-            cardTheme: const CardThemeData(
-              color: Color(
-                0xFF121212,
-              ), // Gris très foncé pour le fond de la carte
-              elevation: 0,
-              margin: EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.all(Radius.circular(20.0)),
-                side: BorderSide(
-                  color: Color(0xFF2A2A2A),
-                  width: 1.5,
-                ), // Bordure gris foncé
-              ),
-            ),
-
-            // --- APP BAR ---
-            appBarTheme: const AppBarTheme(
-              backgroundColor: Colors.black,
-              foregroundColor: Colors.white,
-              centerTitle: true,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.vertical(
-                  bottom: Radius.circular(16),
-                ),
-              ),
-              titleTextStyle: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-              ),
-              iconTheme: IconThemeData(color: Colors.white),
-            ),
-
-            // --- BOUTONS ÉLEVÉS (Inversé : Blanc sur Noir) ---
-            elevatedButtonTheme: ElevatedButtonThemeData(
-              style: ElevatedButton.styleFrom(
-                foregroundColor: Colors.black,
-                backgroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 14,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                textStyle: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-
-            // --- BOUTONS TEXTE ---
-            textButtonTheme: TextButtonThemeData(
-              style: TextButton.styleFrom(
-                foregroundColor: Colors.white,
-                textStyle: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-
-            // --- FAB (Bouton Flottant) ---
-            floatingActionButtonTheme: FloatingActionButtonThemeData(
-              backgroundColor: Colors.white,
-              foregroundColor: Colors.black,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-
-            // --- CHAMPS DE SAISIE (Input) ---
-            inputDecorationTheme: const InputDecorationTheme(
-              filled: true,
-              fillColor: Color(0xFF1A1A1A),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.all(Radius.circular(12)),
-                borderSide: BorderSide(color: Color(0xFF333333)),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.all(Radius.circular(12)),
-                borderSide: BorderSide(color: Color(0xFF333333)),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.all(Radius.circular(12)),
-                borderSide: BorderSide(
-                  color: Colors.white,
-                  width: 2,
-                ), // S'illumine en blanc au focus
-              ),
-              labelStyle: TextStyle(color: Colors.white70),
-              hintStyle: TextStyle(color: Colors.white38),
-            ),
-
-            // --- SÉPARATEURS & ICÔNES ---
-            dividerTheme: const DividerThemeData(
-              color: Color(0xFF333333),
-              thickness: 1,
-            ),
-            iconTheme: const IconThemeData(color: Colors.white),
-
-            // --- TYPOGRAPHIE (Forcer le blanc par défaut pour la lisibilité) ---
-            textTheme: const TextTheme(
-              headlineLarge: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
-              headlineMedium: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
-              headlineSmall: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
-              titleLarge: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
-              ),
-              titleMedium: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w500,
-              ),
-              bodyLarge: TextStyle(color: Colors.white),
-              bodyMedium: TextStyle(color: Colors.white70),
-              bodySmall: TextStyle(color: Colors.white54),
-            ),
-          ),
+          // --- THÈME CLAIR & SOMBRE MODERNISÉS ---
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
 
           home:
               onboardingCompleted
@@ -1583,6 +1368,7 @@ class _AuthScreenState extends State<AuthScreen> {
   String _errorMessage = '';
   // SUPPRIMÉ: La variable _isLogin n'est plus nécessaire, cet écran ne gère que la connexion.
   bool _isLoading = false;
+  bool _obscurePassword = true;
 
   // CORRECTION: La fonction ne gère plus que la connexion.
   // Dans main.dart, à l'intérieur de class _AuthScreenState
@@ -1659,174 +1445,248 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n?.signIn ?? 'Connexion'),
-        centerTitle: true,
-      ),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16.0),
-          child: Card(
-            elevation: 8,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: Form(
-                key: _formKey,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: AnimatedEntrance(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(
-                      'Bienvenue',
-                      style: Theme.of(
-                        context,
-                      ).textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).primaryColor,
+                  children: [
+                    Container(
+                      width: 76,
+                      height: 76,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            primary,
+                            theme.colorScheme.secondary,
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(24),
+                        boxShadow: [
+                          BoxShadow(
+                            color: primary.withValues(alpha: 0.35),
+                            blurRadius: 20,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.spa_rounded,
+                        color: Colors.white,
+                        size: 40,
                       ),
                     ),
-                    const SizedBox(height: 20),
-                    TextFormField(
-                      key: const ValueKey('email'),
-                      keyboardType: TextInputType.emailAddress,
-                      decoration: InputDecoration(
-                        labelText: l10n?.email ?? 'Adresse E-mail',
-                        prefixIcon: const Icon(Icons.email),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                    const SizedBox(height: 18),
+                    Text(
+                      'NutriZen',
+                      style: theme.textTheme.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      l10n?.signIn ?? 'Connectez-vous pour retrouver votre suivi',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 28),
+                    ModernCard(
+                      padding: const EdgeInsets.all(24),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            TextFormField(
+                              key: const ValueKey('email'),
+                              keyboardType: TextInputType.emailAddress,
+                              decoration: InputDecoration(
+                                labelText: l10n?.email ?? 'Adresse E-mail',
+                                prefixIcon: const Icon(Icons.email_outlined),
+                              ),
+                              validator: (value) {
+                                if (value == null ||
+                                    value.isEmpty ||
+                                    !value.contains('@')) {
+                                  return 'Veuillez entrer une adresse e-mail valide.';
+                                }
+                                return null;
+                              },
+                              onSaved: (value) {
+                                _email = value!.trim();
+                              },
+                            ),
+                            const SizedBox(height: 16),
+                            TextFormField(
+                              key: const ValueKey('password'),
+                              obscureText: _obscurePassword,
+                              decoration: InputDecoration(
+                                labelText: l10n?.password ?? 'Mot de passe',
+                                prefixIcon: const Icon(Icons.lock_outline),
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    _obscurePassword
+                                        ? Icons.visibility_outlined
+                                        : Icons.visibility_off_outlined,
+                                  ),
+                                  onPressed: () {
+                                    setState(() {
+                                      _obscurePassword = !_obscurePassword;
+                                    });
+                                  },
+                                ),
+                              ),
+                              validator: (value) {
+                                if (value == null || value.length < 6) {
+                                  return 'Le mot de passe doit contenir au moins 6 caractères.';
+                                }
+                                return null;
+                              },
+                              onSaved: (value) {
+                                _password = value!;
+                              },
+                            ),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                onPressed: () async {
+                                  final emailCtrl = TextEditingController(
+                                    text: _email,
+                                  );
+                                  final confirmedEmail = await showDialog<String>(
+                                    context: context,
+                                    builder:
+                                        (ctx) => AlertDialog(
+                                          title: const Text(
+                                            'Mot de passe oublié',
+                                          ),
+                                          content: TextField(
+                                            controller: emailCtrl,
+                                            keyboardType:
+                                                TextInputType.emailAddress,
+                                            decoration: const InputDecoration(
+                                              labelText: 'Votre adresse e-mail',
+                                            ),
+                                          ),
+                                          actions: [
+                                            TextButton(
+                                              onPressed:
+                                                  () => Navigator.pop(ctx),
+                                              child: const Text('Annuler'),
+                                            ),
+                                            ElevatedButton(
+                                              onPressed:
+                                                  () => Navigator.pop(
+                                                    ctx,
+                                                    emailCtrl.text.trim(),
+                                                  ),
+                                              child: const Text('Envoyer'),
+                                            ),
+                                          ],
+                                        ),
+                                  );
+                                  if (confirmedEmail != null &&
+                                      confirmedEmail.contains('@')) {
+                                    try {
+                                      await FirebaseAuth.instance
+                                          .sendPasswordResetEmail(
+                                            email: confirmedEmail,
+                                          );
+                                      if (mounted) {
+                                        ScaffoldMessenger.of(
+                                          context,
+                                        ).showSnackBar(
+                                          const SnackBar(
+                                            content: Text(
+                                              'E-mail de réinitialisation envoyé !',
+                                            ),
+                                            backgroundColor: Colors.green,
+                                          ),
+                                        );
+                                      }
+                                    } catch (e) {
+                                      if (mounted) {
+                                        ScaffoldMessenger.of(
+                                          context,
+                                        ).showSnackBar(
+                                          const SnackBar(
+                                            content: Text(
+                                              'Impossible d\'envoyer l\'e-mail. Vérifiez l\'adresse saisie.',
+                                            ),
+                                            backgroundColor: Colors.red,
+                                          ),
+                                        );
+                                      }
+                                    }
+                                  }
+                                },
+                                child: const Text('Mot de passe oublié ?'),
+                              ),
+                            ),
+                            if (_errorMessage.isNotEmpty)
+                              Container(
+                                margin: const EdgeInsets.only(bottom: 14),
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.error.withValues(
+                                    alpha: 0.1,
+                                  ),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: theme.colorScheme.error.withValues(
+                                      alpha: 0.3,
+                                    ),
+                                  ),
+                                ),
+                                child: Text(
+                                  _errorMessage,
+                                  style: TextStyle(
+                                    color: theme.colorScheme.error,
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            const SizedBox(height: 6),
+                            _isLoading
+                                ? const Center(
+                                  child: Padding(
+                                    padding: EdgeInsets.all(12),
+                                    child: CircularProgressIndicator(),
+                                  ),
+                                )
+                                : ScaleTap(
+                                  child: ElevatedButton(
+                                    onPressed: _submitAuthForm,
+                                    style: ElevatedButton.styleFrom(
+                                      minimumSize: const Size(
+                                        double.infinity,
+                                        52,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      l10n?.signIn ?? 'Se connecter',
+                                    ),
+                                  ),
+                                ),
+                          ],
                         ),
                       ),
-                      validator: (value) {
-                        if (value == null ||
-                            value.isEmpty ||
-                            !value.contains('@')) {
-                          return 'Veuillez entrer une adresse e-mail valide.';
-                        }
-                        return null;
-                      },
-                      onSaved: (value) {
-                        _email = value!.trim();
-                      },
                     ),
                     const SizedBox(height: 16),
-                    TextFormField(
-                      key: const ValueKey('password'),
-                      obscureText: true,
-                      decoration: InputDecoration(
-                        labelText: l10n?.password ?? 'Mot de passe',
-                        prefixIcon: const Icon(Icons.lock),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.length < 6) {
-                          return 'Le mot de passe doit contenir au moins 6 caractères.';
-                        }
-                        return null;
-                      },
-                      onSaved: (value) {
-                        _password = value!;
-                      },
-                    ),
-                    const SizedBox(height: 20),
-                    if (_errorMessage.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Text(
-                          _errorMessage,
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
-                            fontSize: 14,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    _isLoading
-                        ? const CircularProgressIndicator()
-                        : ElevatedButton(
-                          onPressed: _submitAuthForm,
-                          style: ElevatedButton.styleFrom(
-                            minimumSize: const Size(double.infinity, 50),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: Text(l10n?.signIn ?? 'Se connecter'),
-                        ),
-                    const SizedBox(height: 8),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: () async {
-                          final emailCtrl = TextEditingController(text: _email);
-                          final confirmedEmail = await showDialog<String>(
-                            context: context,
-                            builder:
-                                (ctx) => AlertDialog(
-                                  title: const Text('Mot de passe oublié'),
-                                  content: TextField(
-                                    controller: emailCtrl,
-                                    keyboardType: TextInputType.emailAddress,
-                                    decoration: const InputDecoration(
-                                      labelText: 'Votre adresse e-mail',
-                                      border: OutlineInputBorder(),
-                                    ),
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () => Navigator.pop(ctx),
-                                      child: const Text('Annuler'),
-                                    ),
-                                    ElevatedButton(
-                                      onPressed:
-                                          () => Navigator.pop(
-                                            ctx,
-                                            emailCtrl.text.trim(),
-                                          ),
-                                      child: const Text('Envoyer'),
-                                    ),
-                                  ],
-                                ),
-                          );
-                          if (confirmedEmail != null &&
-                              confirmedEmail.contains('@')) {
-                            try {
-                              await FirebaseAuth.instance
-                                  .sendPasswordResetEmail(
-                                    email: confirmedEmail,
-                                  );
-                              if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'E-mail de réinitialisation envoyé !',
-                                    ),
-                                    backgroundColor: Colors.green,
-                                  ),
-                                );
-                              }
-                            } catch (e) {
-                              if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Impossible d\'envoyer l\'e-mail. Vérifiez l\'adresse saisie.',
-                                    ),
-                                    backgroundColor: Colors.red,
-                                  ),
-                                );
-                              }
-                            }
-                          }
-                        },
-                        child: const Text('Mot de passe oublié ?'),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
                     TextButton(
                       onPressed: () {
                         Navigator.of(context).pushReplacement(
@@ -3478,34 +3338,44 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       );
     }
 
-    // ✅ CORRECTION : Suppression de DefaultTabController. On utilise directement le Scaffold.
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('NutriZen'),
-        leading: IconButton(
-          icon: const Icon(Icons.person),
-          onPressed: () async {
-            await Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder:
-                    (context) => UserProfileScreen(
-                      userId: widget.userId,
-                      firestoreService: _firestoreService,
-                      onProfileUpdated: _onUserProfileUpdated,
-                      initialProfile: _userProfile!,
-                      initialGoals: _currentGoals,
-                      allWeightEntries: _allWeightEntries,
-                      isPremiumUser: _isPremium,
-                      usageTrackerService: _usageTrackerService,
-                    ),
-              ),
-            );
-          },
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 8.0),
+          child: IconButton(
+            icon: CircleAvatar(
+              radius: 16,
+              backgroundColor: Colors.white.withValues(alpha: isDark ? 0.12 : 0.2),
+              child: const Icon(Icons.person_rounded, size: 20, color: Colors.white),
+            ),
+            tooltip: 'Profil',
+            onPressed: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder:
+                      (context) => UserProfileScreen(
+                        userId: widget.userId,
+                        firestoreService: _firestoreService,
+                        onProfileUpdated: _onUserProfileUpdated,
+                        initialProfile: _userProfile!,
+                        initialGoals: _currentGoals,
+                        allWeightEntries: _allWeightEntries,
+                        isPremiumUser: _isPremium,
+                        usageTrackerService: _usageTrackerService,
+                      ),
+                ),
+              );
+            },
+          ),
         ),
         actions: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8.0),
+            padding: const EdgeInsets.symmetric(horizontal: 4.0),
             child: Center(
               child: InkWell(
                 onTap: _showRewardsDialog,
@@ -3513,28 +3383,27 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
-                    vertical: 6,
+                    vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.primaryContainer.withOpacity(0.2),
+                    color: Colors.amber.withValues(alpha: 0.22),
                     borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: Colors.amber.withValues(alpha: 0.45),
+                      width: 1,
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text('🔥', style: TextStyle(fontSize: 16)),
+                      const Text('🔥', style: TextStyle(fontSize: 14)),
                       const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          '$_currentStreak j',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: Theme.of(context).colorScheme.primary,
-                            fontSize: 14,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                      Text(
+                        '$_currentStreak j',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                          fontSize: 13,
                         ),
                       ),
                     ],
@@ -3544,7 +3413,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.military_tech),
+            icon: const Icon(Icons.military_tech_rounded),
             tooltip: 'Mes Badges',
             onPressed: () {
               Navigator.push(
@@ -3556,7 +3425,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
             },
           ),
           PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert),
+            icon: const Icon(Icons.more_vert_rounded),
             tooltip: 'Options',
             onSelected: (value) async {
               switch (value) {
@@ -3588,7 +3457,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
                   const PopupMenuItem(
                     value: 'tabs',
                     child: ListTile(
-                      leading: Icon(Icons.tune),
+                      leading: Icon(Icons.tune_rounded),
                       title: Text('Personnaliser les onglets'),
                       contentPadding: EdgeInsets.zero,
                     ),
@@ -3596,7 +3465,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
                   const PopupMenuItem(
                     value: 'theme',
                     child: ListTile(
-                      leading: Icon(Icons.brightness_6),
+                      leading: Icon(Icons.brightness_6_rounded),
                       title: Text('Thème'),
                       contentPadding: EdgeInsets.zero,
                     ),
@@ -3604,7 +3473,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
                   const PopupMenuItem(
                     value: 'logout',
                     child: ListTile(
-                      leading: Icon(Icons.logout, color: Colors.red),
+                      leading: Icon(Icons.logout_rounded, color: Colors.red),
                       title: Text(
                         'Déconnexion',
                         style: TextStyle(color: Colors.red),
@@ -3615,27 +3484,76 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
                 ],
           ),
         ],
-        bottom: TabBar(
-          controller: _tabController,
-          isScrollable: true,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.grey.shade300,
-          indicatorColor: Colors.white,
-          indicatorWeight: 4,
-          tabs:
-              visibleTabs
-                  .map(
-                    (tab) => Tab(
-                      icon: Icon(tab.icon),
-                      text: tab.getLocalizedTitle(context),
-                    ),
-                  )
-                  .toList(),
-        ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: visibleTabs.map((tab) => tab.builder(context)).toList(),
+      body: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              border: Border(
+                bottom: BorderSide(
+                  color: theme.colorScheme.outline.withValues(alpha: 0.6),
+                  width: 1,
+                ),
+              ),
+            ),
+            child: TabBar(
+              controller: _tabController,
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
+              dividerColor: Colors.transparent,
+              indicatorSize: TabBarIndicatorSize.tab,
+              splashBorderRadius: BorderRadius.circular(20),
+              indicator: BoxDecoration(
+                color: theme.colorScheme.primary,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: theme.colorScheme.primary.withValues(alpha: 0.28),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              labelColor: theme.colorScheme.onPrimary,
+              unselectedLabelColor:
+                  theme.colorScheme.onSurface.withValues(alpha: 0.65),
+              labelStyle: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 13.5,
+              ),
+              unselectedLabelStyle: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 13.5,
+              ),
+              labelPadding: const EdgeInsets.symmetric(horizontal: 14),
+              tabs:
+                  visibleTabs
+                      .map(
+                        (tab) => Tab(
+                          height: 38,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(tab.icon, size: 17),
+                              const SizedBox(width: 6),
+                              Text(tab.getLocalizedTitle(context)),
+                            ],
+                          ),
+                        ),
+                      )
+                      .toList(),
+            ),
+          ),
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              children: visibleTabs.map((tab) => tab.builder(context)).toList(),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -3713,92 +3631,173 @@ class _TabManagementScreenState extends State<TabManagementScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final List<UserTab> visibleTabs =
         _currentTabs.where((tab) => tab.isVisible).toList();
     final List<UserTab> hiddenTabs =
         _currentTabs.where((tab) => !tab.isVisible).toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Gérer les Onglets')),
+      appBar: AppBar(title: const Text('Personnaliser les onglets')),
       body: Column(
         children: [
           Expanded(
-            child: ReorderableListView.builder(
-              padding: const EdgeInsets.all(16.0),
-              itemCount: visibleTabs.length,
-              onReorder: _onReorder,
-              header: Padding(
-                padding: const EdgeInsets.only(bottom: 8.0),
-                child: Text(
-                  'Onglets Visibles (maintenez et glissez pour réorganiser)',
-                  style: Theme.of(context).textTheme.titleLarge,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+              children: [
+                ModernSectionHeader(
+                  title: 'Onglets actifs',
+                  icon: Icons.visibility_rounded,
+                  trailing: Text(
+                    'Glisser pour réorganiser',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+                ReorderableListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  buildDefaultDragHandles: false,
+                  itemCount: visibleTabs.length,
+                  onReorder: _onReorder,
+                  itemBuilder: (context, index) {
+                    final tab = visibleTabs[index];
+                    return Container(
+                      key: ValueKey(tab.id),
+                      margin: const EdgeInsets.symmetric(vertical: 5),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surface,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: theme.colorScheme.outline),
+                      ),
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 4,
+                        ),
+                        leading: Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.primary.withValues(
+                              alpha: 0.12,
+                            ),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            tab.icon,
+                            color: theme.colorScheme.primary,
+                            size: 20,
+                          ),
+                        ),
+                        title: Text(
+                          tab.getLocalizedTitle(context),
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Switch(
+                              value: tab.isVisible,
+                              onChanged:
+                                  (val) => _toggleTabVisibility(tab.id, val),
+                            ),
+                            ReorderableDragStartListener(
+                              index: index,
+                              child: Padding(
+                                padding: const EdgeInsets.only(left: 4),
+                                child: Icon(
+                                  Icons.drag_indicator_rounded,
+                                  color: theme.colorScheme.onSurface.withValues(
+                                    alpha: 0.45,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                if (hiddenTabs.isNotEmpty) ...[
+                  const SizedBox(height: 24),
+                  ModernSectionHeader(
+                    title: 'Onglets masqués',
+                    icon: Icons.visibility_off_rounded,
+                    iconColor: theme.colorScheme.onSurface.withValues(
+                      alpha: 0.6,
+                    ),
+                  ),
+                  ...hiddenTabs.map((tab) {
+                    return Container(
+                      key: ValueKey(tab.id),
+                      margin: const EdgeInsets.symmetric(vertical: 5),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surface.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: theme.colorScheme.outline.withValues(
+                            alpha: 0.6,
+                          ),
+                        ),
+                      ),
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 4,
+                        ),
+                        leading: Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            tab.icon,
+                            color: theme.colorScheme.onSurface.withValues(
+                              alpha: 0.5,
+                            ),
+                            size: 20,
+                          ),
+                        ),
+                        title: Text(
+                          tab.getLocalizedTitle(context),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: theme.colorScheme.onSurface.withValues(
+                              alpha: 0.65,
+                            ),
+                          ),
+                        ),
+                        trailing: Switch(
+                          value: tab.isVisible,
+                          onChanged:
+                              (val) => _toggleTabVisibility(tab.id, val),
+                        ),
+                      ),
+                    );
+                  }),
+                ],
+              ],
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: ScaleTap(
+                child: ElevatedButton.icon(
+                  onPressed: () => Navigator.pop(context, _currentTabs),
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size(double.infinity, 52),
+                  ),
+                  icon: const Icon(Icons.check_rounded),
+                  label: const Text('Appliquer les modifications'),
                 ),
               ),
-              itemBuilder: (context, index) {
-                final tab = visibleTabs[index];
-                return Card(
-                  key: ValueKey(tab.id),
-                  elevation: 2,
-                  margin: const EdgeInsets.symmetric(vertical: 8),
-                  child: CheckboxListTile(
-                    value: tab.isVisible,
-                    onChanged: (bool? value) {
-                      _toggleTabVisibility(tab.id, value ?? false);
-                    },
-                    secondary: Icon(tab.icon),
-                    title: Text(tab.getLocalizedTitle(context)),
-                    subtitle: const Text('Visible'),
-                    controlAffinity: ListTileControlAffinity.leading,
-                  ),
-                );
-              },
-            ),
-          ),
-          const Divider(height: 32, thickness: 1),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16.0,
-              vertical: 8.0,
-            ),
-            child: Text(
-              'Onglets Cachés (cochez pour rendre visible)',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-          ),
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16.0),
-              itemCount: hiddenTabs.length,
-              itemBuilder: (context, index) {
-                final tab = hiddenTabs[index];
-                return Card(
-                  key: ValueKey(tab.id),
-                  elevation: 2,
-                  margin: const EdgeInsets.symmetric(vertical: 8),
-                  child: CheckboxListTile(
-                    value: tab.isVisible,
-                    onChanged: (bool? value) {
-                      _toggleTabVisibility(tab.id, value ?? false);
-                    },
-                    secondary: Icon(tab.icon),
-                    title: Text(tab.getLocalizedTitle(context)),
-                    subtitle: const Text('Caché'),
-                    controlAffinity: ListTileControlAffinity.leading,
-                  ),
-                );
-              },
             ),
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          Navigator.pop(context, _currentTabs);
-        },
-        label: const Text('Appliquer les Modifications'),
-        icon: const Icon(Icons.check),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
     );
   }
 }
@@ -4475,6 +4474,31 @@ class _DashboardTabState extends State<DashboardTab>
     }
   }
 
+  Widget _heroStatPill(IconData icon, String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: Colors.white.withValues(alpha: 0.92)),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
@@ -4500,58 +4524,147 @@ class _DashboardTabState extends State<DashboardTab>
               session.endTime.isAfter(DateTime.now()),
         );
 
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final double calorieRatio =
+        targetCalories > 0 ? (consumedCalories / targetCalories).clamp(0.0, 1.0) : 0.0;
+
     return Scaffold(
       body: ListView(
+        padding: const EdgeInsets.only(bottom: 32),
         children: [
-          // En-tête : date, kcal net, scanner
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Colors.teal.shade800, Colors.teal.shade600],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+          // En-tête héro moderne : date, kcal net, jauge & scanner
+          AnimatedEntrance(
+            child: Container(
+              margin: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(28),
+                gradient: LinearGradient(
+                  colors:
+                      isDark
+                          ? [
+                            const Color(0xFF0F3D3E),
+                            const Color(0xFF134E4A),
+                            const Color(0xFF1E293B),
+                          ]
+                          : [
+                            AppTheme.primaryLight,
+                            const Color(0xFF0F766E),
+                            const Color(0xFF0E7490),
+                          ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppTheme.primaryLight.withValues(
+                      alpha: isDark ? 0.2 : 0.28,
+                    ),
+                    blurRadius: 20,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
               ),
-            ),
-            padding: const EdgeInsets.fromLTRB(16.0, 48.0, 16.0, 24.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Text(
-                  DateFormat(
-                    'EEEE d MMMM',
-                    Localizations.localeOf(context).toString(),
-                  ).format(_selectedDay!),
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleLarge?.copyWith(color: Colors.white70),
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  '${loc?.netCalories ?? "Total Net"} : $netCalories kcal',
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      DateFormat(
+                        'EEEE d MMMM',
+                        Localizations.localeOf(context).toString(),
+                      ).format(_selectedDay!),
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    '$netCalories kcal',
+                    style: theme.textTheme.displaySmall?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -1,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    loc?.netCalories ?? 'Total Net',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: Colors.white.withValues(alpha: 0.8),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _heroStatPill(
+                        Icons.restaurant_rounded,
+                        '$consumedCalories ${loc?.consumed ?? "ingérés"}',
+                      ),
+                      const SizedBox(width: 10),
+                      _heroStatPill(
+                        Icons.local_fire_department_rounded,
+                        '${dailyCaloriesBurned.toInt()} ${loc?.burned ?? "brûlés"}',
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  AnimatedProgressBar(
+                    value: calorieRatio,
+                    height: 8,
                     color: Colors.white,
-                    fontWeight: FontWeight.bold,
+                    backgroundColor: Colors.white.withValues(alpha: 0.2),
                   ),
-                ),
-                Text(
-                  '($consumedCalories ${loc?.consumed ?? "ingérés"} - ${dailyCaloriesBurned.toInt()} ${loc?.burned ?? "brûlés"})',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyLarge?.copyWith(color: Colors.white70),
-                ),
-                const SizedBox(height: 20),
-                ElevatedButton.icon(
-                  onPressed: () => widget.onScanProduct('from_dashboard_fab'),
-                  icon: const Icon(Icons.qr_code_scanner),
-                  label: Text(loc?.scanProduct ?? 'Scanner un produit'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white.withOpacity(0.2),
-                    foregroundColor: Colors.white,
-                    elevation: 0,
+                  const SizedBox(height: 18),
+                  ScaleTap(
+                    onTap: () => widget.onScanProduct('from_dashboard_fab'),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.qr_code_scanner_rounded,
+                            color: Colors.white,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            loc?.scanProduct ?? 'Scanner un produit',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           Padding(
@@ -4559,27 +4672,33 @@ class _DashboardTabState extends State<DashboardTab>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildCalendar(),
-                const SizedBox(height: 24),
-                // NOUVEAU: Le défi du jour généré par IA
-                _buildDailyChallengeCard(context),
-                const SizedBox(height: 24),
-                // NOUVEAU: Ajout du widget de suivi du programme ici
-                _buildGoalAdherenceCard(
-                  context,
-                  percentage: goalAdherenceData['percentage'],
-                  delayDays: goalAdherenceData['delayDays'],
-                  message: goalAdherenceData['message'],
-                  goalReached: goalAdherenceData['goalReached'] ?? false,
+                AnimatedEntrance(
+                  delay: const Duration(milliseconds: 60),
+                  child: _buildCalendar(),
                 ),
-                const SizedBox(height: 24),
-                Text(
-                  loc?.dailyRecap ?? 'Récapitulatif Quotidien',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
+                const SizedBox(height: 20),
+                // Le défi du jour généré par IA
+                AnimatedEntrance(
+                  delay: const Duration(milliseconds: 110),
+                  child: _buildDailyChallengeCard(context),
+                ),
+                const SizedBox(height: 20),
+                // Suivi du programme
+                AnimatedEntrance(
+                  delay: const Duration(milliseconds: 150),
+                  child: _buildGoalAdherenceCard(
+                    context,
+                    percentage: goalAdherenceData['percentage'],
+                    delayDays: goalAdherenceData['delayDays'],
+                    message: goalAdherenceData['message'],
+                    goalReached: goalAdherenceData['goalReached'] ?? false,
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 24),
+                ModernSectionHeader(
+                  title: loc?.dailyRecap ?? 'Récapitulatif Quotidien',
+                  icon: Icons.insights_rounded,
+                ),
                 _buildDailyRecapCard(
                   context: context,
                   caloriesConsumed: consumedCalories,
@@ -4588,23 +4707,20 @@ class _DashboardTabState extends State<DashboardTab>
                   waterTarget: widget.currentGoals.targetWater,
                   ecoScoreGrade: envSummary['eco_score_grade'],
                 ),
-                const SizedBox(height: 24),
-                // NOUVEAU: Ajout de la carte de dépense énergétique hebdomadaire
+                const SizedBox(height: 20),
                 _buildWeeklyExpenditureCard(context, weeklyEnergyData),
                 const SizedBox(height: 24),
-                Text(
-                  loc?.nutritionalProgress ?? 'Progression Nutritionnelle',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                ModernSectionHeader(
+                  title:
+                      loc?.nutritionalProgress ?? 'Progression Nutritionnelle',
+                  icon: Icons.pie_chart_rounded,
                 ),
-                const SizedBox(height: 16),
                 _buildCaloriesProgressCard(
                   context,
                   consumedCalories,
                   targetCalories,
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 _buildMacrosGraphCard(
                   context,
                   dailyNutritionSummary['proteins']!,
@@ -4615,11 +4731,10 @@ class _DashboardTabState extends State<DashboardTab>
                   widget.currentGoals.targetFats,
                 ),
                 const SizedBox(height: 24),
-                Text(
-                  'Objectifs & Impact',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                const ModernSectionHeader(
+                  title: 'Objectifs & Impact',
+                  icon: Icons.eco_rounded,
+                  iconColor: AppTheme.ecoColor,
                 ),
                 const SizedBox(height: 16),
                 _buildWeightGoalCard(context),
@@ -6362,51 +6477,76 @@ class _ActivitiesTabState extends State<ActivitiesTab>
       1.0,
     );
 
+    final theme = Theme.of(context);
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
+          padding: const EdgeInsets.only(bottom: 90),
           child: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Card(
-                  elevation: 4,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16.0),
+              AnimatedEntrance(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  child: ModernCard(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          "Progression de votre objectif hebdomadaire",
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                        const SizedBox(height: 12),
                         Row(
                           children: [
-                            const Icon(
-                              Icons.local_fire_department,
-                              color: Colors.orange,
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: AppTheme.caloriesColor.withValues(
+                                  alpha: 0.14,
+                                ),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: const Icon(
+                                Icons.local_fire_department_rounded,
+                                color: AppTheme.caloriesColor,
+                                size: 22,
+                              ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Objectif hebdomadaire',
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${_caloriesBurnedThisWeek.toStringAsFixed(0)} / ${weeklyGoal.toStringAsFixed(0)} kcal brûlées',
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                      color: AppTheme.caloriesColor,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                             Text(
-                              "${_caloriesBurnedThisWeek.toStringAsFixed(0)} / ${weeklyGoal.toStringAsFixed(0)} kcal",
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.bold),
+                              '${(weeklyProgress * 100).toInt()}%',
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.caloriesColor,
+                              ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
-                        LinearProgressIndicator(
+                        const SizedBox(height: 14),
+                        AnimatedProgressBar(
                           value: weeklyProgress,
-                          minHeight: 10,
-                          backgroundColor:
-                              Theme.of(
-                                context,
-                              ).colorScheme.surfaceContainerHighest,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            Theme.of(context).colorScheme.secondary,
+                          height: 11,
+                          gradient: const LinearGradient(
+                            colors: [
+                              AppTheme.caloriesColor,
+                              Color(0xFFFB7185),
+                            ],
                           ),
-                          borderRadius: BorderRadius.circular(5),
                         ),
                       ],
                     ),
@@ -6414,35 +6554,63 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: () async {
-                          final DateTime? picked = await showDatePicker(
-                            context: context,
-                            initialDate: _selectedDate,
-                            firstDate: DateTime(2020),
-                            lastDate: DateTime(2200),
-                          );
-                          if (picked != null && picked != _selectedDate) {
-                            setState(() {
-                              _selectedDate = picked;
-                            });
-                          }
-                        },
-                        icon: const Icon(Icons.calendar_today),
-                        label: Text(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16.0,
+                  vertical: 6.0,
+                ),
+                child: ScaleTap(
+                  onTap: () async {
+                    final DateTime? picked = await showDatePicker(
+                      context: context,
+                      initialDate: _selectedDate,
+                      firstDate: DateTime(2020),
+                      lastDate: DateTime(2200),
+                    );
+                    if (picked != null && picked != _selectedDate) {
+                      setState(() {
+                        _selectedDate = picked;
+                      });
+                    }
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: theme.colorScheme.outline),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.calendar_today_rounded,
+                          size: 18,
+                          color: theme.colorScheme.primary,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
                           DateFormat(
-                            'd MMMM yyyy',
+                            'EEEE d MMMM yyyy',
                             Localizations.maybeLocaleOf(context)?.toString(),
                           ).format(_selectedDate),
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                        style: ElevatedButton.styleFrom(elevation: 2),
-                      ),
+                        const SizedBox(width: 6),
+                        Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          size: 20,
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: 0.6,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
               if (widget.isPremiumUser)
@@ -7917,52 +8085,99 @@ class _EvolutionTabState extends State<EvolutionTab>
     final reversedEntries = List<WeightEntry>.from(widget.allWeightEntries)
       ..sort((a, b) => b.date.compareTo(a.date));
 
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final secondary = theme.colorScheme.secondary;
+
     return Scaffold(
       body: Column(
         children: [
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 80.0),
+              padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 90.0),
               children: [
-                Card(
-                  elevation: 4,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16.0),
+                AnimatedEntrance(
+                  child: ModernCard(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          'Graphique d\'Évolution du Poids',
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Ligne continue: Historique, Pointillée: Projection, Rouge: Objectif',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey.shade600,
-                          ),
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(9),
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.primary.withValues(
+                                  alpha: 0.12,
+                                ),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Icon(
+                                Icons.show_chart_rounded,
+                                color: theme.colorScheme.primary,
+                                size: 20,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Évolution du poids',
+                                    style: theme.textTheme.titleLarge,
+                                  ),
+                                  Text(
+                                    'Historique • Projection • Objectif',
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 16),
                         _buildWeightChart(),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Dernier poids enregistré : ${widget.allWeightEntries.isNotEmpty ? widget.allWeightEntries.last.weight.toStringAsFixed(1) : "N/A"} kg.',
-                          style: TextStyle(
-                            color: Colors.grey.shade700,
-                            fontStyle: FontStyle.italic,
+                        const SizedBox(height: 14),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.monitor_weight_outlined,
+                                size: 16,
+                                color: theme.colorScheme.primary,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Dernier poids : ${widget.allWeightEntries.isNotEmpty ? widget.allWeightEntries.last.weight.toStringAsFixed(1) : "N/A"} kg',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
                   ),
                 ),
-                const SizedBox(height: 24),
-                Card(
-                  elevation: 4,
-                  color: Colors.blue.shade50,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16.0),
+                const SizedBox(height: 14),
+                AnimatedEntrance(
+                  delay: const Duration(milliseconds: 80),
+                  child: ModernCard(
+                    color:
+                        isDark
+                            ? secondary.withValues(alpha: 0.12)
+                            : secondary.withValues(alpha: 0.06),
+                    borderColor: secondary.withValues(alpha: 0.3),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -7970,51 +8185,79 @@ class _EvolutionTabState extends State<EvolutionTab>
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Expanded(
-                              child: Text(
-                                'Analyse et Projections',
-                                style: Theme.of(context).textTheme.titleLarge
-                                    ?.copyWith(color: Colors.blueGrey.shade900),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.auto_awesome_rounded,
+                                    color: secondary,
+                                    size: 22,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      'Analyse & Projections',
+                                      style: theme.textTheme.titleLarge,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  icon: const Icon(
-                                    Icons.psychology,
-                                    color: Colors.amber,
-                                  ),
-                                  onPressed:
-                                      _isAiAnalyzing
-                                          ? null
-                                          : _analyzeEvolutionWithIA,
-                                  tooltip: 'Analyse IA (Bilan)',
+                            ScaleTap(
+                              onTap:
+                                  _isAiAnalyzing
+                                      ? null
+                                      : _analyzeEvolutionWithIA,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 7,
                                 ),
-                              ],
+                                decoration: BoxDecoration(
+                                  color: secondary.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.psychology_rounded,
+                                      color: secondary,
+                                      size: 18,
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      'Bilan IA',
+                                      style: TextStyle(
+                                        color: secondary,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 12.5,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
                           ],
                         ),
-                        const Divider(height: 16),
+                        const Divider(height: 22),
                         if ((_projectionData['time_message'] as String?)
                                 ?.isNotEmpty ??
                             false)
                           Padding(
-                            padding: const EdgeInsets.only(bottom: 12.0),
+                            padding: const EdgeInsets.only(bottom: 10.0),
                             child: Text(
                               _projectionData['time_message'],
-                              style: const TextStyle(
-                                fontSize: 16,
-                                color: Colors.blue,
-                                fontWeight: FontWeight.bold,
-                                fontStyle: FontStyle.italic,
+                              style: TextStyle(
+                                fontSize: 15.5,
+                                color: secondary,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
                         Text(
                           _projectionData['message'] ?? 'Analyse en attente...',
-                          style: TextStyle(
-                            fontSize: 15,
-                            color: Colors.grey.shade800,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            height: 1.45,
                           ),
                         ),
                         if (_isAiAnalyzing)
@@ -10027,125 +10270,222 @@ class _CaloriesTabState extends State<CaloriesTab>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final theme = Theme.of(context);
+    final mealFilters = [
+      MealType.unknown,
+      ...MealType.values.where((type) => type != MealType.unknown),
+    ];
+
     return Scaffold(
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () async {
-                      final DateTime? picked = await showDatePicker(
-                        context: context,
-                        initialDate: _selectedDate,
-                        firstDate: DateTime(2020),
-                        lastDate: DateTime(2200),
-                      );
-                      if (picked != null && picked != _selectedDate) {
-                        setState(() {
-                          _selectedDate = picked;
-                        });
-                      }
-                    },
-                    icon: const Icon(Icons.calendar_today),
-                    label: Text(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+            child: ScaleTap(
+              onTap: () async {
+                final DateTime? picked = await showDatePicker(
+                  context: context,
+                  initialDate: _selectedDate,
+                  firstDate: DateTime(2020),
+                  lastDate: DateTime(2200),
+                );
+                if (picked != null && picked != _selectedDate) {
+                  setState(() {
+                    _selectedDate = picked;
+                  });
+                }
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 11,
+                ),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: theme.colorScheme.outline),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.calendar_today_rounded,
+                      size: 18,
+                      color: theme.colorScheme.primary,
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
                       DateFormat(
-                        'd MMMM yyyy',
+                        'EEEE d MMMM yyyy',
                         Localizations.maybeLocaleOf(context)?.toString(),
                       ).format(_selectedDate),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                    style: ElevatedButton.styleFrom(elevation: 2),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                DropdownButton<MealType>(
-                  value: _selectedMealFilter,
-                  icon: const Icon(Icons.filter_list),
-                  underline: const SizedBox(),
-                  onChanged: (MealType? newValue) {
-                    setState(() {
-                      _selectedMealFilter = newValue!;
-                    });
-                  },
-                  items: <DropdownMenuItem<MealType>>[
-                    const DropdownMenuItem(
-                      value: MealType.unknown,
-                      child: Text('Tous les repas'),
+                    const SizedBox(width: 6),
+                    Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      size: 20,
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                     ),
-                    ...MealType.values
-                        .where((type) => type != MealType.unknown)
-                        .map((MealType type) {
-                          return DropdownMenuItem(
-                            value: type,
-                            child: Text(type.toCapitalizedString()),
-                          );
-                        }),
                   ],
                 ),
-              ],
+              ),
             ),
           ),
+          SizedBox(
+            height: 46,
+            child: ListView.separated(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              scrollDirection: Axis.horizontal,
+              itemCount: mealFilters.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (context, index) {
+                final type = mealFilters[index];
+                final isSelected = _selectedMealFilter == type;
+                final label =
+                    type == MealType.unknown
+                        ? 'Tous les repas'
+                        : type.toCapitalizedString();
+                return ChoiceChip(
+                  label: Text(label),
+                  selected: isSelected,
+                  showCheckmark: false,
+                  selectedColor: theme.colorScheme.primary,
+                  labelStyle: TextStyle(
+                    color:
+                        isSelected
+                            ? theme.colorScheme.onPrimary
+                            : theme.colorScheme.onSurface.withValues(alpha: 0.75),
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                  onSelected: (_) {
+                    setState(() {
+                      _selectedMealFilter = type;
+                    });
+                  },
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 4),
           Expanded(
             child:
                 _filteredFoodLog.isEmpty
-                    ? const Center(
-                      child: Text(
-                        'Aucun aliment enregistré pour ce jour/filtre. Ajoutez-en un !',
-                        style: TextStyle(fontSize: 16, color: Colors.grey),
-                      ),
+                    ? ModernEmptyState(
+                      icon: Icons.restaurant_rounded,
+                      title: 'Aucun aliment enregistré',
+                      subtitle:
+                          'Ajoutez votre repas ou scannez un produit pour suivre vos calories et macros.',
+                      actionLabel: 'Ajouter un aliment',
+                      onAction: _showAddFoodDialog,
                     )
                     : ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 80),
+                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 90),
                       itemCount: _filteredFoodLog.length,
                       itemBuilder: (context, index) {
                         final entry = _filteredFoodLog[index];
-                        return Card(
-                          margin: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 6,
+                        return AnimatedEntrance(
+                          delay: Duration(
+                            milliseconds: (index * 35).clamp(0, 240),
                           ),
-                          child: ListTile(
-                            leading: Icon(
-                              _getMealIcon(entry.mealType),
-                              color: Theme.of(context).primaryColor,
+                          child: ModernCard(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
                             ),
-                            title: Text(
-                              entry.name,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            subtitle: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            onTap: () => _showDeleteFoodEntryDialog(entry),
+                            child: Row(
                               children: [
-                                Text(
-                                  '${entry.proteins.toStringAsFixed(0)}P / ${entry.carbs.toStringAsFixed(0)}G / ${entry.fats.toStringAsFixed(0)}L',
+                                Container(
+                                  padding: const EdgeInsets.all(11),
+                                  decoration: BoxDecoration(
+                                    color: theme.colorScheme.primary.withValues(
+                                      alpha: 0.12,
+                                    ),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: Icon(
+                                    _getMealIcon(entry.mealType),
+                                    color: theme.colorScheme.primary,
+                                    size: 22,
+                                  ),
                                 ),
-                                if (entry.isAiEstimated)
-                                  Text(
-                                    'Estimé par IA (${entry.source})',
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        entry.name,
+                                        style: theme.textTheme.titleMedium
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Wrap(
+                                        spacing: 6,
+                                        runSpacing: 4,
+                                        children: [
+                                          MacroPill(
+                                            label:
+                                                '${entry.proteins.toStringAsFixed(0)}g P',
+                                            color: AppTheme.proteinColor,
+                                          ),
+                                          MacroPill(
+                                            label:
+                                                '${entry.carbs.toStringAsFixed(0)}g G',
+                                            color: AppTheme.carbsColor,
+                                          ),
+                                          MacroPill(
+                                            label:
+                                                '${entry.fats.toStringAsFixed(0)}g L',
+                                            color: AppTheme.fatColor,
+                                          ),
+                                        ],
+                                      ),
+                                      if (entry.isAiEstimated) ...[
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          'Estimé par IA (${entry.source})',
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                                fontStyle: FontStyle.italic,
+                                              ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.ecoColor.withValues(
+                                      alpha: 0.12,
+                                    ),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    '${entry.calories} kcal',
                                     style: const TextStyle(
-                                      fontStyle: FontStyle.italic,
-                                      color: Colors.grey,
-                                      fontSize: 12,
+                                      fontSize: 13.5,
+                                      color: AppTheme.ecoColor,
+                                      fontWeight: FontWeight.w800,
                                     ),
                                   ),
+                                ),
                               ],
                             ),
-                            trailing: Text(
-                              '${entry.calories} kcal',
-                              style: const TextStyle(
-                                fontSize: 16,
-                                color: Colors.green,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            onLongPress: () {
-                              _showDeleteFoodEntryDialog(entry);
-                            },
                           ),
                         );
                       },
@@ -10156,7 +10496,7 @@ class _CaloriesTabState extends State<CaloriesTab>
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _showAddFoodDialog,
         label: const Text('Ajouter un aliment'),
-        icon: const Icon(Icons.add),
+        icon: const Icon(Icons.add_rounded),
         heroTag: 'addFoodFab',
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
@@ -11996,95 +12336,25 @@ class ScanHistoryTab extends StatefulWidget {
 class _ScanHistoryTabState extends State<ScanHistoryTab> {
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
       body:
           widget.scannedProducts.isEmpty
-              ? const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(20.0),
-                  child: Text(
-                    "Aucun produit scanné pour le moment. Scannez un produit pour voir son historique ici !",
-                    style: TextStyle(fontSize: 18, color: Colors.grey),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
+              ? const ModernEmptyState(
+                icon: Icons.qr_code_scanner_rounded,
+                title: 'Aucun produit scanné',
+                subtitle:
+                    'Scannez un code-barres depuis le tableau de bord pour retrouver vos analyses nutritionnelles ici.',
               )
               : ListView.builder(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
                 itemCount: widget.scannedProducts.length,
                 itemBuilder: (context, index) {
                   final product = widget.scannedProducts[index];
-                  return Card(
-                    margin: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 6,
-                    ),
-                    child: ListTile(
-                      leading:
-                          product.imageUrl != null
-                              ? Image.network(
-                                product.imageUrl!,
-                                width: 50,
-                                height: 50,
-                                fit: BoxFit.cover,
-                                errorBuilder:
-                                    (c, e, s) =>
-                                        const Icon(Icons.fastfood, size: 40),
-                              )
-                              : const Icon(
-                                Icons.qr_code_scanner,
-                                size: 40,
-                                color: Colors.grey,
-                              ),
-                      title: Text(
-                        product.name,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      subtitle: Text(
-                        'Scanné le ${DateFormat('d/M/y HH:mm', Localizations.maybeLocaleOf(context)?.toString()).format(product.scannedDate)}',
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (product.nutriScore != null)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 8.0),
-                              child: Image.network(
-                                'https://static.openfoodfacts.org/images/attributes/nutriscore-${product.nutriScore!.toLowerCase()}.png',
-                                height: 30,
-                                errorBuilder:
-                                    (c, e, s) => Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Colors.grey.shade200,
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                      child: Text(
-                                        product.nutriScore!.toUpperCase(),
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 14,
-                                        ),
-                                      ),
-                                    ),
-                              ),
-                            ),
-                          IconButton(
-                            icon: const Icon(Icons.refresh, color: Colors.blue),
-                            tooltip: 'Rescanner le produit',
-                            onPressed:
-                                () => widget.onRescanProduct(product.barcode),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.delete, color: Colors.red),
-                            tooltip: 'Supprimer de l\'historique',
-                            onPressed: () => _confirmDeleteProduct(product),
-                          ),
-                        ],
-                      ),
+                  return AnimatedEntrance(
+                    delay: Duration(milliseconds: (index * 35).clamp(0, 240)),
+                    child: ModernCard(
+                      padding: const EdgeInsets.all(12),
                       onTap: () {
                         Navigator.push(
                           context,
@@ -12101,6 +12371,104 @@ class _ScanHistoryTabState extends State<ScanHistoryTab> {
                           ),
                         );
                       },
+                      child: Row(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
+                            child: Container(
+                              width: 56,
+                              height: 56,
+                              color: theme.colorScheme.surfaceContainerHighest,
+                              child:
+                                  product.imageUrl != null
+                                      ? Image.network(
+                                        product.imageUrl!,
+                                        fit: BoxFit.cover,
+                                        errorBuilder:
+                                            (c, e, s) => Icon(
+                                              Icons.fastfood_rounded,
+                                              size: 26,
+                                              color: theme.colorScheme.primary,
+                                            ),
+                                      )
+                                      : Icon(
+                                        Icons.qr_code_scanner_rounded,
+                                        size: 26,
+                                        color: theme.colorScheme.primary,
+                                      ),
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  product.name,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Scanné le ${DateFormat('d/M/y HH:mm', Localizations.maybeLocaleOf(context)?.toString()).format(product.scannedDate)}',
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          if (product.nutriScore != null) ...[
+                            NutriScoreBadge(grade: product.nutriScore!),
+                            const SizedBox(width: 6),
+                          ],
+                          PopupMenuButton<String>(
+                            icon: Icon(
+                              Icons.more_vert_rounded,
+                              color: theme.colorScheme.onSurface.withValues(
+                                alpha: 0.6,
+                              ),
+                            ),
+                            onSelected: (val) {
+                              if (val == 'rescan') {
+                                widget.onRescanProduct(product.barcode);
+                              } else if (val == 'delete') {
+                                _confirmDeleteProduct(product);
+                              }
+                            },
+                            itemBuilder:
+                                (_) => const [
+                                  PopupMenuItem(
+                                    value: 'rescan',
+                                    child: ListTile(
+                                      leading: Icon(
+                                        Icons.refresh_rounded,
+                                        color: Colors.blue,
+                                      ),
+                                      title: Text('Rescanner'),
+                                      contentPadding: EdgeInsets.zero,
+                                    ),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'delete',
+                                    child: ListTile(
+                                      leading: Icon(
+                                        Icons.delete_outline_rounded,
+                                        color: Colors.red,
+                                      ),
+                                      title: Text(
+                                        'Supprimer',
+                                        style: TextStyle(color: Colors.red),
+                                      ),
+                                      contentPadding: EdgeInsets.zero,
+                                    ),
+                                  ),
+                                ],
+                          ),
+                        ],
+                      ),
                     ),
                   );
                 },
@@ -12168,6 +12536,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   late UserProfile _editableProfile;
   late DailyGoal _editableGoals;
   bool _isLoading = false;
+  bool _obscurePassword = true;
 
   final TextEditingController _firstNameController = TextEditingController();
   final TextEditingController _lastNameController = TextEditingController();
@@ -13443,13 +13812,11 @@ class _GoalsTabState extends State<GoalsTab> {
         child: ListView(
           padding: const EdgeInsets.all(16.0),
           children: [
-            Text(
-              'Définissez vos objectifs',
-              style: Theme.of(
-                context,
-              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+            const ModernSectionHeader(
+              title: 'Définissez vos objectifs',
+              icon: Icons.flag_rounded,
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
             _buildGoalCard(
               context: context,
               title: 'Objectif de Poids / Muscle',
@@ -13477,13 +13844,8 @@ class _GoalsTabState extends State<GoalsTab> {
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     initialValue: _editableGoals.weightGoalType,
-                    decoration: InputDecoration(
+                    decoration: const InputDecoration(
                       labelText: 'Type d\'objectif',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      filled: true,
-                      fillColor: Colors.grey.shade100,
                     ),
                     items: const [
                       DropdownMenuItem(
