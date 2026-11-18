@@ -52,6 +52,7 @@ import 'models/food_entry.dart';
 import 'models/meal_type.dart';
 import 'models/meal_plan_entry.dart';
 import 'models/user_profile.dart';
+import 'services/app_rating_service.dart';
 import 'services/usage_tracker_service.dart';
 import 'theme/app_theme.dart';
 import 'ui/modern_components.dart';
@@ -65,6 +66,9 @@ export 'services/usage_tracker_service.dart';
 // Notifier global pour le mode de thème (Clair / Sombre / Système)
 final ValueNotifier<ThemeMode> appThemeNotifier = ValueNotifier(
   ThemeMode.system,
+);
+final ValueNotifier<FastingSession?> activeFastingNotifier = ValueNotifier(
+  null,
 );
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -108,6 +112,25 @@ Future<void> main() async {
     appThemeNotifier.value = ThemeMode.dark;
   } else {
     appThemeNotifier.value = ThemeMode.system;
+  }
+
+  // Initialiser le notifier de jeûne actif pour le Dashboard dès le démarrage
+  final bool isFastingActive = prefs.getBool('isFastingActive') ?? false;
+  if (isFastingActive) {
+    final startMs = prefs.getInt('fastStartTime');
+    final targetSec = prefs.getInt('targetDurationForActiveFast');
+    final activePlanId = prefs.getString('activePlanId');
+    if (startMs != null && targetSec != null) {
+      final startTime = DateTime.fromMillisecondsSinceEpoch(startMs);
+      final targetDuration = Duration(seconds: targetSec);
+      activeFastingNotifier.value = FastingSession(
+        startTime: startTime,
+        endTime: startTime.add(targetDuration),
+        duration: targetDuration,
+        targetDuration: targetDuration,
+        notes: 'Plan: ${activePlanId ?? "Ad-hoc"}',
+      );
+    }
   }
 
   runApp(NutritionApp(onboardingCompleted: onboardingCompleted));
@@ -530,14 +553,15 @@ class FirestoreService {
   }
 
   /// Supprime définitivement le compte utilisateur et toutes les données associées (Conformité Apple 5.1.1(v), Google Play & RGPD)
-  Future<void> deleteEntireUserAccount() async {
+  Future<void> deleteEntireUserAccount({bool skipFreshnessCheck = false}) async {
     if (userId == null) return;
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
     // Vérifier la fraîcheur de la connexion AVANT de supprimer les données (évite une perte partielle si requires-recent-login)
     final lastSignIn = user.metadata.lastSignInTime;
-    if (lastSignIn != null &&
+    if (!skipFreshnessCheck &&
+        lastSignIn != null &&
         DateTime.now().difference(lastSignIn).inMinutes > 5) {
       throw FirebaseAuthException(
         code: 'requires-recent-login',
@@ -1801,10 +1825,11 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
 
   DateTime? _lastBadgeCheck;
 
-  Future<void> _checkBadges() async {
+  Future<void> _checkBadges({bool force = false}) async {
     final now = DateTime.now();
-    if (_lastBadgeCheck != null &&
-        now.difference(_lastBadgeCheck!).inMinutes < 15) {
+    if (!force &&
+        _lastBadgeCheck != null &&
+        now.difference(_lastBadgeCheck!).inSeconds < 5) {
       return;
     }
     _lastBadgeCheck = now;
@@ -1826,6 +1851,12 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
             SnackBar(
               content: Text('🏆 Nouveaux badges débloqués : $titles !'),
               backgroundColor: Colors.amber.shade700,
+            ),
+          );
+          unawaited(
+            AppRatingService.recordPositiveActionAndMaybePrompt(
+              context,
+              forceThreshold: true,
             ),
           );
         }
@@ -1861,14 +1892,17 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
     }
 
     await _checkBadges();
+    _publishRankingStats();
 
-    if (mounted)
+    if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('"${entry.name}" ajouté au suivi.'),
           backgroundColor: Colors.green,
         ),
       );
+      unawaited(AppRatingService.recordPositiveActionAndMaybePrompt(context));
+    }
   }
 
   Future<void> _deleteFoodEntry(String id) async {
@@ -1879,6 +1913,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       (e) => e.toFirestore(),
     );
     await _loadFoodEntries();
+    _publishRankingStats();
     if (mounted)
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -1896,13 +1931,24 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
     );
     await _loadFastingSessions();
     await _checkBadges();
-    if (mounted)
+    _publishRankingStats();
+    if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text("Session de jeûne enregistrée !"),
           backgroundColor: Colors.green,
         ),
       );
+      if (session.targetDuration != null &&
+          session.duration >= session.targetDuration!) {
+        unawaited(
+          AppRatingService.recordPositiveActionAndMaybePrompt(
+            context,
+            forceThreshold: true,
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _deleteFastingSession(String id) async {
@@ -2007,13 +2053,17 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       (e) => e.toFirestore(),
     );
     await _loadActivities();
-    if (mounted)
+    await _checkBadges();
+    _publishRankingStats();
+    if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Activité "${entry.description}" ajoutée.'),
           backgroundColor: Colors.green,
         ),
       );
+      unawaited(AppRatingService.recordPositiveActionAndMaybePrompt(context));
+    }
   }
 
   Future<void> _updateAndGetStreak() async {
@@ -2149,6 +2199,8 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       );
     }
     await _loadWeightEntries();
+    await _checkBadges();
+    _publishRankingStats();
 
     // Mettre à jour UserProfile.weight si c'est la pesée la plus récente
     if (_userProfile != null && _allWeightEntries.isNotEmpty) {
@@ -2272,6 +2324,8 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       (w) => w.toFirestore(),
     );
     await _loadWeightEntries();
+    await _checkBadges();
+    _publishRankingStats();
     if (mounted)
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -2288,6 +2342,8 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       (e) => e.toFirestore(),
     );
     await _loadWaterEntries();
+    await _checkBadges();
+    _publishRankingStats();
     if (mounted)
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -2391,21 +2447,43 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
   }
 
   // --- Fonctions de chargement des données depuis Firestore ---
-  DateTime _selectedMonth = DateTime.now();
+  DateTime _selectedMonth = DateTime(DateTime.now().year, DateTime.now().month, 1);
+  List<FoodEntry>? _dashboardFoodEntries;
+  List<ActivityEntry>? _dashboardActivities;
+  List<WaterEntry>? _dashboardWaterEntries;
 
-  Future<void> _loadFoodEntries() async {
-    await _loadFoodEntriesForMonth(_selectedMonth);
+  DateTime get _currentMonthStart {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, 1);
   }
 
-  Future<void> _loadFoodEntriesForMonth(DateTime month) async {
-    _selectedMonth = DateTime(month.year, month.month, 1);
+  Future<void> _loadFoodEntries() async {
     final entries = await _firestoreService.getCollectionForMonth<FoodEntry>(
       'foodEntries',
-      _selectedMonth,
+      _currentMonthStart,
       FoodEntry.fromFirestore,
       (e) => e.toFirestore(),
     );
-    if (mounted) setState(() => _allFoodEntries = entries);
+    if (mounted) {
+      setState(() {
+        _allFoodEntries = entries;
+        if (_selectedMonth.year == _currentMonthStart.year &&
+            _selectedMonth.month == _currentMonthStart.month) {
+          _dashboardFoodEntries = null;
+        }
+      });
+    }
+  }
+
+  Future<void> _loadFoodEntriesForMonth(DateTime month) async {
+    final targetMonth = DateTime(month.year, month.month, 1);
+    final entries = await _firestoreService.getCollectionForMonth<FoodEntry>(
+      'foodEntries',
+      targetMonth,
+      FoodEntry.fromFirestore,
+      (e) => e.toFirestore(),
+    );
+    if (mounted) setState(() => _dashboardFoodEntries = entries);
   }
 
   Future<void> _loadFastingSessions() async {
@@ -2449,19 +2527,34 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
   }
 
   Future<void> _loadActivities() async {
-    await _loadActivitiesForMonth(_selectedMonth);
-  }
-
-  Future<void> _loadActivitiesForMonth(DateTime month) async {
-    _selectedMonth = DateTime(month.year, month.month, 1);
     final activities = await _firestoreService
         .getCollectionForMonth<ActivityEntry>(
           'activities',
-          _selectedMonth,
+          _currentMonthStart,
           ActivityEntry.fromFirestore,
           (e) => e.toFirestore(),
         );
-    if (mounted) setState(() => _allActivities = activities);
+    if (mounted) {
+      setState(() {
+        _allActivities = activities;
+        if (_selectedMonth.year == _currentMonthStart.year &&
+            _selectedMonth.month == _currentMonthStart.month) {
+          _dashboardActivities = null;
+        }
+      });
+    }
+  }
+
+  Future<void> _loadActivitiesForMonth(DateTime month) async {
+    final targetMonth = DateTime(month.year, month.month, 1);
+    final activities = await _firestoreService
+        .getCollectionForMonth<ActivityEntry>(
+          'activities',
+          targetMonth,
+          ActivityEntry.fromFirestore,
+          (e) => e.toFirestore(),
+        );
+    if (mounted) setState(() => _dashboardActivities = activities);
   }
 
   Future<void> _loadWeightEntries() async {
@@ -2475,23 +2568,50 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
   }
 
   Future<void> _loadWaterEntries() async {
-    await _loadWaterEntriesForMonth(_selectedMonth);
-  }
-
-  Future<void> _loadWaterEntriesForMonth(DateTime month) async {
-    _selectedMonth = DateTime(month.year, month.month, 1);
     final waterEntries = await _firestoreService
         .getCollectionForMonth<WaterEntry>(
           'waterEntries',
-          _selectedMonth,
+          _currentMonthStart,
           WaterEntry.fromFirestore,
           (e) => e.toFirestore(),
         );
-    if (mounted) setState(() => _allWaterEntries = waterEntries);
+    if (mounted) {
+      setState(() {
+        _allWaterEntries = waterEntries;
+        if (_selectedMonth.year == _currentMonthStart.year &&
+            _selectedMonth.month == _currentMonthStart.month) {
+          _dashboardWaterEntries = null;
+        }
+      });
+    }
+  }
+
+  Future<void> _loadWaterEntriesForMonth(DateTime month) async {
+    final targetMonth = DateTime(month.year, month.month, 1);
+    final waterEntries = await _firestoreService
+        .getCollectionForMonth<WaterEntry>(
+          'waterEntries',
+          targetMonth,
+          WaterEntry.fromFirestore,
+          (e) => e.toFirestore(),
+        );
+    if (mounted) setState(() => _dashboardWaterEntries = waterEntries);
   }
 
   Future<void> _loadMonthData(DateTime month) async {
     _selectedMonth = DateTime(month.year, month.month, 1);
+    final current = _currentMonthStart;
+    if (_selectedMonth.year == current.year &&
+        _selectedMonth.month == current.month) {
+      if (mounted) {
+        setState(() {
+          _dashboardFoodEntries = null;
+          _dashboardActivities = null;
+          _dashboardWaterEntries = null;
+        });
+      }
+      return;
+    }
     await Future.wait([
       _loadFoodEntriesForMonth(_selectedMonth),
       _loadActivitiesForMonth(_selectedMonth),
@@ -2681,13 +2801,13 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
         icon: Icons.dashboard,
         builder:
             (context) => DashboardTab(
-              allFoodEntries: _allFoodEntries,
+              allFoodEntries: _dashboardFoodEntries ?? _allFoodEntries,
               allFastingSessions: _allFastingSessions,
               currentGoals: _currentGoals,
               allScannedProducts: _allScannedProducts,
-              allActivities: _allActivities,
+              allActivities: _dashboardActivities ?? _allActivities,
               allWeightEntries: _allWeightEntries,
-              allWaterEntries: _allWaterEntries,
+              allWaterEntries: _dashboardWaterEntries ?? _allWaterEntries,
               addWaterEntry: _addWaterEntry,
               onScanProduct: _handleScanProduct,
               onMonthChanged: (selectedMonth) async {
@@ -2709,6 +2829,12 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
               userProfile: _userProfile,
               isPremiumUser: _isPremium,
               usageTrackerService: _usageTrackerService,
+              onUpdateGoals: (newGoals) async {
+                await _firestoreService.updateDailyGoals(newGoals);
+                if (mounted) {
+                  setState(() => _currentGoals = newGoals);
+                }
+              },
             ),
       ),
       UserTab(
@@ -3256,7 +3382,10 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
         reward,
         style: TextStyle(
           fontWeight: unlocked ? FontWeight.bold : FontWeight.normal,
-          color: unlocked ? Colors.black : Colors.grey,
+          color:
+              unlocked
+                  ? Theme.of(context).colorScheme.onSurface
+                  : Colors.grey,
         ),
       ),
       subtitle: Text('Atteindre $days jours'),
@@ -3566,7 +3695,15 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
           Expanded(
             child: TabBarView(
               controller: _tabController,
-              children: visibleTabs.map((tab) => tab.builder(context)).toList(),
+              children:
+                  visibleTabs
+                      .map(
+                        (tab) => KeyedSubtree(
+                          key: ValueKey(tab.id),
+                          child: tab.builder(context),
+                        ),
+                      )
+                      .toList(),
             ),
           ),
         ],
@@ -3841,6 +3978,7 @@ class DashboardTab extends StatefulWidget {
   final UserProfile? userProfile;
   final bool isPremiumUser;
   final UsageTrackerService usageTrackerService;
+  final Future<void> Function(DailyGoal)? onUpdateGoals;
 
   const DashboardTab({
     super.key,
@@ -3860,6 +3998,7 @@ class DashboardTab extends StatefulWidget {
     required this.userProfile,
     required this.isPremiumUser,
     required this.usageTrackerService,
+    this.onUpdateGoals,
   });
 
   @override
@@ -4757,7 +4896,14 @@ class _DashboardTabState extends State<DashboardTab>
                 const SizedBox(height: 16),
                 _buildImpactCard(context, envSummary),
                 const SizedBox(height: 16),
-                _buildFastingSummaryCard(context, activeFastingSession),
+                ValueListenableBuilder<FastingSession?>(
+                  valueListenable: activeFastingNotifier,
+                  builder:
+                      (context, activeFromPrefs, _) => _buildFastingSummaryCard(
+                        context,
+                        activeFromPrefs ?? activeFastingSession,
+                      ),
+                ),
                 const SizedBox(height: 24),
                 _buildLifestyleScoreCard(
                   context: context,
@@ -5048,7 +5194,10 @@ class _DashboardTabState extends State<DashboardTab>
             const SizedBox(height: 12),
             Text(
               message,
-              style: TextStyle(fontSize: 15, color: Colors.grey.shade800),
+              style: TextStyle(
+                fontSize: 15,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
             ),
             const SizedBox(height: 16),
             Row(
@@ -5057,7 +5206,10 @@ class _DashboardTabState extends State<DashboardTab>
                   child: LinearProgressIndicator(
                     value: percentage / 100,
                     minHeight: 10,
-                    backgroundColor: Colors.grey.shade300,
+                    backgroundColor:
+                        Theme.of(context).brightness == Brightness.dark
+                            ? Colors.grey.shade700
+                            : Colors.grey.shade300,
                     valueColor: AlwaysStoppedAnimation<Color>(progressColor),
                     borderRadius: BorderRadius.circular(5),
                   ),
@@ -5101,12 +5253,25 @@ class _DashboardTabState extends State<DashboardTab>
       context,
       MaterialPageRoute(
         builder:
-            (context) => GoalsTab(
+            (routeContext) => GoalsTab(
               currentGoals: widget.currentGoals,
               updateGoals: (newGoals) async {
-                await FirestoreService(
-                  userId: FirebaseAuth.instance.currentUser?.uid,
-                ).updateDailyGoals(newGoals);
+                if (widget.onUpdateGoals != null) {
+                  await widget.onUpdateGoals!(newGoals);
+                } else {
+                  await FirestoreService(
+                    userId: FirebaseAuth.instance.currentUser?.uid,
+                  ).updateDailyGoals(newGoals);
+                }
+                if (routeContext.mounted) {
+                  Navigator.of(routeContext).pop();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Objectifs mis à jour !'),
+                      backgroundColor: Colors.green,
+                    ),
+                  );
+                }
               },
               allWeightEntries: widget.allWeightEntries,
               isPremiumUser: widget.isPremiumUser,
@@ -5832,20 +5997,27 @@ class _DashboardTabState extends State<DashboardTab>
     required int manualScore,
     required bool isRealAI,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     if (!hasData) {
       return Card(
         elevation: 4.0,
-        color: Colors.grey.shade200,
+        color:
+            isDark
+                ? Theme.of(context).colorScheme.surfaceContainerHighest
+                : Colors.grey.shade200,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16.0),
         ),
-        child: const Padding(
-          padding: EdgeInsets.all(20.0),
+        child: Padding(
+          padding: const EdgeInsets.all(20.0),
           child: Center(
             child: Text(
               "Ajoutez des repas, activités et autres données pour obtenir votre score de vie journalier.",
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 16, color: Colors.grey),
+              style: TextStyle(
+                fontSize: 16,
+                color: isDark ? Colors.grey.shade300 : Colors.grey.shade700,
+              ),
             ),
           ),
         ),
@@ -5865,7 +6037,9 @@ class _DashboardTabState extends State<DashboardTab>
       color:
           isRealAI
               ? scoreColor(aiScore).withOpacity(0.15)
-              : Colors.grey.shade50,
+              : (isDark
+                  ? Theme.of(context).colorScheme.surfaceContainerHighest
+                  : Colors.grey.shade50),
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -8026,14 +8200,17 @@ class _EvolutionTabState extends State<EvolutionTab>
                 showTitles: true,
                 reservedSize: 30,
                 getTitlesWidget: (value, meta) {
-                  if (value.toInt() >= 0 &&
-                      value.toInt() < sortedEntries.length) {
+                  if (firstDate != null &&
+                      value >= 0 &&
+                      value <=
+                          (_projectedSpots.isNotEmpty
+                              ? _projectedSpots.last.x
+                              : lastSpotX)) {
+                    final date = firstDate.add(Duration(days: value.round()));
                     return Padding(
                       padding: const EdgeInsets.only(top: 8.0),
                       child: Text(
-                        DateFormat(
-                          'dd/MM',
-                        ).format(sortedEntries[value.toInt()].date),
+                        DateFormat('dd/MM').format(date),
                         style: const TextStyle(
                           color: Colors.grey,
                           fontSize: 10,
@@ -8043,10 +8220,12 @@ class _EvolutionTabState extends State<EvolutionTab>
                   }
                   return const SizedBox();
                 },
-                interval: (sortedEntries.length / 5).ceil().toDouble().clamp(
-                  1.0,
-                  double.infinity,
-                ),
+                interval: ((_projectedSpots.isNotEmpty
+                            ? _projectedSpots.last.x
+                            : lastSpotX) /
+                        5)
+                    .ceilToDouble()
+                    .clamp(1.0, double.infinity),
               ),
             ),
             leftTitles: AxisTitles(
@@ -8073,7 +8252,7 @@ class _EvolutionTabState extends State<EvolutionTab>
           minX: 0,
           maxX: (_projectedSpots.isNotEmpty
                   ? _projectedSpots.last.x
-                  : (sortedEntries.length - 1))
+                  : lastSpotX)
               .toDouble()
               .clamp(0.0, double.infinity),
           minY: minWeight,
@@ -9529,27 +9708,23 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           if (_overallHealthScore != null)
-                            Flexible(
-                              child: ScoreCircle(
-                                score: _overallHealthScore!,
-                                title: 'Score Santé',
-                              ),
+                            ScoreCircle(
+                              score: _overallHealthScore!,
+                              title: 'Score Santé',
                             ),
                           if (_ecoScoreValue != null)
                             Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 8.0,
                               ),
-                              child: Flexible(
-                                child: ScoreCircle(
-                                  score: _ecoScoreValue!,
-                                  title:
-                                      _isEcoScoreEstimated
-                                          ? 'Eco-Score (IA)'
-                                          : 'Eco-Score OFF',
-                                  isEnvironmental: true,
-                                  letterScore: _ecoScoreGrade,
-                                ),
+                              child: ScoreCircle(
+                                score: _ecoScoreValue!,
+                                title:
+                                    _isEcoScoreEstimated
+                                        ? 'Eco-Score (IA)'
+                                        : 'Eco-Score OFF',
+                                isEnvironmental: true,
+                                letterScore: _ecoScoreGrade,
                               ),
                             ),
                           if (_globalEcoScoreValue != null)
@@ -9557,13 +9732,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 8.0,
                               ),
-                              child: Flexible(
-                                child: ScoreCircle(
-                                  score: _globalEcoScoreValue!,
-                                  title: 'Impact Global (IA)',
-                                  isEnvironmental: true,
-                                  letterScore: _globalEcoScoreGrade,
-                                ),
+                              child: ScoreCircle(
+                                score: _globalEcoScoreValue!,
+                                title: 'Impact Global (IA)',
+                                isEnvironmental: true,
+                                letterScore: _globalEcoScoreGrade,
                               ),
                             ),
                           if (_categoryHealthScore != null)
@@ -9571,11 +9744,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 8.0,
                               ),
-                              child: Flexible(
-                                child: ScoreCircle(
-                                  score: _categoryHealthScore!,
-                                  title: 'Note Catégorie',
-                                ),
+                              child: ScoreCircle(
+                                score: _categoryHealthScore!,
+                                title: 'Note Catégorie',
                               ),
                             ),
                         ],
@@ -10222,8 +10393,8 @@ class _CaloriesTabState extends State<CaloriesTab>
           ),
         );
 
-        ScaffoldMessenger.of(context).hideCurrentSnackBar();
         if (mounted) {
+          ScaffoldMessenger.of(context).hideCurrentSnackBar();
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text("Repas estimé par Vision IA !"),
@@ -10231,10 +10402,23 @@ class _CaloriesTabState extends State<CaloriesTab>
             ),
           );
         }
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                "Impossible d'analyser l'image. Veuillez réessayer.",
+              ),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
       }
     } catch (e) {
       debugPrint("Erreur Vision IA: $e");
       if (mounted) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text("Erreur analyse image: $e"),
@@ -11424,6 +11608,13 @@ class _FastingTabState extends State<FastingTab>
         if (startTimeMillis != null && targetSeconds != null) {
           _fastStartTime = DateTime.fromMillisecondsSinceEpoch(startTimeMillis);
           _targetDurationForActiveFast = Duration(seconds: targetSeconds);
+          activeFastingNotifier.value = FastingSession(
+            startTime: _fastStartTime!,
+            endTime: _fastStartTime!.add(_targetDurationForActiveFast),
+            duration: _targetDurationForActiveFast,
+            targetDuration: _targetDurationForActiveFast,
+            notes: 'Plan: ${_activePlanId ?? "Ad-hoc"}',
+          );
           _startTimer();
           SL.notificationService.showOngoingFastingNotification(
             startTime: _fastStartTime!,
@@ -11432,6 +11623,8 @@ class _FastingTabState extends State<FastingTab>
         } else {
           _stopFast(saveSession: false, wasCancelled: true);
         }
+      } else {
+        activeFastingNotifier.value = null;
       }
     });
   }
@@ -11482,6 +11675,13 @@ class _FastingTabState extends State<FastingTab>
       _startTimer();
     });
 
+    activeFastingNotifier.value = FastingSession(
+      startTime: startTime,
+      endTime: targetEndTime,
+      duration: targetDuration,
+      targetDuration: targetDuration,
+      notes: 'Plan: ${planId ?? "Ad-hoc"}',
+    );
     _saveActiveFastingStateToPrefs();
 
     // 🔔 Programmation automatique de la fin du jeûne
@@ -11533,6 +11733,7 @@ class _FastingTabState extends State<FastingTab>
       _updateProgramOnFastCompletion(session);
     }
 
+    activeFastingNotifier.value = null;
     if (mounted) {
       setState(() {
         _isFastingActive = false;
@@ -12805,6 +13006,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       age: age,
     );
 
+    final double bmi = height > 0 ? weight / pow(height / 100, 2) : 22.0;
+    final bool isUnderweight = bmi < 18.5;
+    if (isUnderweight && _editableGoals.weightGoalType == 'lose') {
+      _editableGoals.weightGoalType = 'maintain';
+    }
+
     double bmr =
         (_editableProfile.gender == 'male')
             ? (10 * weight) + (6.25 * height) - (5 * age) + 5
@@ -13236,14 +13443,18 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                         children: [
                           DropdownButtonFormField<String>(
                             isExpanded: true,
-                            initialValue: _editableGoals.weightGoalType,
+                            value: _editableGoals.weightGoalType,
                             decoration: InputDecoration(
                               labelText: 'Type d\'objectif',
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               filled: true,
-                              fillColor: Colors.grey.shade100,
+                              fillColor:
+                                  Theme.of(context).brightness ==
+                                          Brightness.dark
+                                      ? Colors.grey.shade800
+                                      : Colors.grey.shade100,
                             ),
                             // CORRECTION: Utilisation de la liste dynamique
                             items: goalTypeItems,
@@ -13612,6 +13823,8 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                     await user.reauthenticateWithCredential(
                                       cred,
                                     );
+                                    await user.reload();
+                                    if (!ctx.mounted) return;
                                     Navigator.pop(
                                       ctx,
                                     ); // Ferme la boîte de dialogue de ré-authentification
@@ -13619,7 +13832,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                     // Poursuite de la suppression définitive
                                     setState(() => _isLoading = true);
                                     await widget.firestoreService
-                                        .deleteEntireUserAccount();
+                                        .deleteEntireUserAccount(
+                                          skipFreshnessCheck: true,
+                                        );
                                     if (parentContext.mounted) {
                                       Navigator.of(
                                         parentContext,
@@ -13869,6 +14084,14 @@ class _GoalsTabState extends State<GoalsTab> {
 
   final TextEditingController _currentWeightController =
       TextEditingController();
+  final TextEditingController _targetWeightController = TextEditingController();
+  final TextEditingController _targetCaloriesController =
+      TextEditingController();
+  final TextEditingController _targetProteinsController =
+      TextEditingController();
+  final TextEditingController _targetCarbsController = TextEditingController();
+  final TextEditingController _targetFatsController = TextEditingController();
+  final TextEditingController _targetWaterController = TextEditingController();
 
   @override
   void initState() {
@@ -13879,11 +14102,28 @@ class _GoalsTabState extends State<GoalsTab> {
             ? widget.allWeightEntries.last.weight
             : _editableGoals.targetWeight;
     _currentWeightController.text = _currentWeight.toStringAsFixed(1);
+    _syncControllersFromGoals();
+  }
+
+  void _syncControllersFromGoals() {
+    _targetWeightController.text = _editableGoals.targetWeight.toStringAsFixed(1);
+    _targetCaloriesController.text = _editableGoals.targetCalories.toString();
+    _targetProteinsController.text =
+        _editableGoals.targetProteins.toStringAsFixed(0);
+    _targetCarbsController.text = _editableGoals.targetCarbs.toStringAsFixed(0);
+    _targetFatsController.text = _editableGoals.targetFats.toStringAsFixed(0);
+    _targetWaterController.text = _editableGoals.targetWater.toStringAsFixed(1);
   }
 
   @override
   void dispose() {
     _currentWeightController.dispose();
+    _targetWeightController.dispose();
+    _targetCaloriesController.dispose();
+    _targetProteinsController.dispose();
+    _targetCarbsController.dispose();
+    _targetFatsController.dispose();
+    _targetWaterController.dispose();
     super.dispose();
   }
 
@@ -13933,18 +14173,20 @@ class _GoalsTabState extends State<GoalsTab> {
 
       if (result != null) {
         setState(() {
-          _editableGoals.weightGoalType = result['goal'] ?? 'maintain';
+          final String goal = (result['goal'] ?? 'maintain').toString();
+          _editableGoals.weightGoalType =
+              (['lose', 'gain', 'maintain'].contains(goal)) ? goal : 'maintain';
           _editableGoals.targetWeight =
               (result['target_weight'] as num?)?.toDouble() ?? _currentWeight;
-          _editableGoals.targetCalories = result['target_calories'] ?? 2000;
+          _editableGoals.targetCalories =
+              (result['target_calories'] as num?)?.round() ?? 2000;
           _editableGoals.targetProteins =
               (result['target_proteins'] as num?)?.toDouble() ?? 100.0;
           _editableGoals.targetCarbs =
               (result['target_carbs'] as num?)?.toDouble() ?? 200.0;
           _editableGoals.targetFats =
               (result['target_fats'] as num?)?.toDouble() ?? 70.0;
-          _currentWeightController.text = _editableGoals.targetWeight
-              .toStringAsFixed(1);
+          _syncControllersFromGoals();
         });
 
         if (mounted)
@@ -14000,16 +14242,14 @@ class _GoalsTabState extends State<GoalsTab> {
                 children: [
                   _GoalTextField(
                     label: 'Poids Actuel (kg)',
-                    initialValue: _currentWeight.toStringAsFixed(1),
+                    controller: _currentWeightController,
                     readOnly: true,
                     onChanged: (value) {},
                   ),
                   const SizedBox(height: 12),
                   _GoalTextField(
                     label: 'Poids Cible (kg)',
-                    initialValue: _editableGoals.targetWeight.toStringAsFixed(
-                      1,
-                    ),
+                    controller: _targetWeightController,
                     onChanged:
                         (value) =>
                             _editableGoals.targetWeight =
@@ -14018,7 +14258,7 @@ class _GoalsTabState extends State<GoalsTab> {
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
-                    initialValue: _editableGoals.weightGoalType,
+                    value: _editableGoals.weightGoalType,
                     decoration: const InputDecoration(
                       labelText: 'Type d\'objectif',
                     ),
@@ -14068,7 +14308,7 @@ class _GoalsTabState extends State<GoalsTab> {
                 children: [
                   _GoalTextField(
                     label: 'Calories (kcal)',
-                    initialValue: _editableGoals.targetCalories.toString(),
+                    controller: _targetCaloriesController,
                     onChanged:
                         (value) =>
                             _editableGoals.targetCalories =
@@ -14078,9 +14318,7 @@ class _GoalsTabState extends State<GoalsTab> {
                   const SizedBox(height: 12),
                   _GoalTextField(
                     label: 'Protéines (g)',
-                    initialValue: _editableGoals.targetProteins.toStringAsFixed(
-                      0,
-                    ),
+                    controller: _targetProteinsController,
                     onChanged:
                         (value) =>
                             _editableGoals.targetProteins =
@@ -14090,7 +14328,7 @@ class _GoalsTabState extends State<GoalsTab> {
                   const SizedBox(height: 12),
                   _GoalTextField(
                     label: 'Glucides (g)',
-                    initialValue: _editableGoals.targetCarbs.toStringAsFixed(0),
+                    controller: _targetCarbsController,
                     onChanged:
                         (value) =>
                             _editableGoals.targetCarbs =
@@ -14100,7 +14338,7 @@ class _GoalsTabState extends State<GoalsTab> {
                   const SizedBox(height: 12),
                   _GoalTextField(
                     label: 'Lipides (g)',
-                    initialValue: _editableGoals.targetFats.toStringAsFixed(0),
+                    controller: _targetFatsController,
                     onChanged:
                         (value) =>
                             _editableGoals.targetFats =
@@ -14110,7 +14348,7 @@ class _GoalsTabState extends State<GoalsTab> {
                   const SizedBox(height: 12),
                   _GoalTextField(
                     label: 'Eau (Litres)',
-                    initialValue: _editableGoals.targetWater.toStringAsFixed(1),
+                    controller: _targetWaterController,
                     onChanged:
                         (value) =>
                             _editableGoals.targetWater =
@@ -14195,11 +14433,46 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   int _apiCallsUsed = 0;
   int _photoCallsUsed = 0;
   int _scanCallsUsed = 0;
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _usageSub;
 
   @override
   void initState() {
     super.initState();
     _loadUsages();
+    _subscribeToUsages();
+  }
+
+  @override
+  void didUpdateWidget(covariant SubscriptionPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _loadUsages();
+  }
+
+  void _subscribeToUsages() {
+    final uid = widget.usageTrackerService.userId;
+    if (uid.isEmpty) return;
+    final todayId = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    _usageSub = FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .collection('usageTracking')
+        .doc(todayId)
+        .snapshots()
+        .listen((doc) {
+          if (!mounted || !doc.exists) return;
+          final data = doc.data() ?? {};
+          setState(() {
+            _apiCallsUsed = (data['ai_api_calls'] ?? 0) as int;
+            _photoCallsUsed = (data['photo_analysis_ia'] ?? 0) as int;
+            _scanCallsUsed = (data['scan_analysis_ia'] ?? 0) as int;
+          });
+        });
+  }
+
+  @override
+  void dispose() {
+    _usageSub?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadUsages() async {
@@ -16123,25 +16396,26 @@ class _VipPaywallDialogState extends State<VipPaywallDialog> {
   }
 
   Future<void> _buySelected() async {
+    final Package? packageToBuy =
+        _selectedOption == 'yearly' ? _annualPackage : _monthlyPackage;
+    if (packageToBuy == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              "Offre indisponible pour le moment. Veuillez réessayer.",
+            ),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
+      return;
+    }
+
     setState(() => _isPurchasing = true);
     try {
-      Package? packageToBuy =
-          _selectedOption == 'yearly' ? _annualPackage : _monthlyPackage;
-
-      CustomerInfo customerInfo;
-      if (packageToBuy != null) {
-        // Achat via le package RevenueCat
-        final purchaseResult = await Purchases.purchasePackage(packageToBuy);
-        customerInfo = purchaseResult.customerInfo;
-      } else {
-        // Fallback avec ID direct
-        final String productId =
-            _selectedOption == 'yearly'
-                ? 'nutrizen_yearly:yearly'
-                : 'nutrizen_monthly:monthly';
-        final purchaseResult = await Purchases.purchaseProduct(productId);
-        customerInfo = purchaseResult.customerInfo;
-      }
+      final purchaseResult = await Purchases.purchasePackage(packageToBuy);
+      final CustomerInfo customerInfo = purchaseResult.customerInfo;
 
       final isVip =
           customerInfo
@@ -16192,11 +16466,15 @@ class _VipPaywallDialogState extends State<VipPaywallDialog> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bool offeringsUnavailable =
+        !_isLoading && _annualPackage == null && _monthlyPackage == null;
 
     final String monthlyPrice =
-        _monthlyPackage?.storeProduct.priceString ?? "4,99 €";
+        _monthlyPackage?.storeProduct.priceString ?? "--";
     final String annualPrice =
-        _annualPackage?.storeProduct.priceString ?? "47,99 €";
+        _annualPackage?.storeProduct.priceString ?? "--";
+    final Package? activeSelectedPackage =
+        _selectedOption == 'yearly' ? _annualPackage : _monthlyPackage;
 
     return Container(
       decoration: BoxDecoration(
@@ -16282,59 +16560,86 @@ class _VipPaywallDialogState extends State<VipPaywallDialog> {
           _buildPlanOption(
             id: 'yearly',
             title: "Abonnement Annuel",
-            price: "$annualPrice / an",
-            subtitle: "Soit seulement ~3,99 € / mois",
+            price: _annualPackage != null ? "$annualPrice / an" : "Indisponible",
+            subtitle: "Économisez jusqu'à 20% par rapport au mensuel",
             badge: "ÉCONOMISEZ 20%",
             badgeColor: Colors.deepOrange,
             isSelected: _selectedOption == 'yearly',
           ),
           const SizedBox(height: 10),
 
-          // CARTE OPTION 2 : MENSUEL (4,99 €)
+          // CARTE OPTION 2 : MENSUEL
           _buildPlanOption(
             id: 'monthly',
             title: "Abonnement Mensuel",
-            price: "$monthlyPrice / mois",
+            price: _monthlyPackage != null ? "$monthlyPrice / mois" : "Indisponible",
             subtitle: "Sans engagement, résiliable à tout moment",
             isSelected: _selectedOption == 'monthly',
           ),
           const SizedBox(height: 24),
 
-          // Bouton d'action principal
-          SizedBox(
-            width: double.infinity,
-            height: 52,
-            child: ElevatedButton(
-              onPressed: (_isLoading || _isPurchasing) ? null : _buySelected,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.teal.shade700,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+          // Bouton d'action principal (ou Réessayer si offres indisponibles)
+          if (offeringsUnavailable)
+            SizedBox(
+              width: double.infinity,
+              height: 52,
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  setState(() => _isLoading = true);
+                  _loadOfferings();
+                },
+                icon: const Icon(Icons.refresh),
+                label: const Text(
+                  "Offres indisponibles — Réessayer",
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                 ),
-                elevation: 0,
+                style: OutlinedButton.styleFrom(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
               ),
-              child:
-                  _isPurchasing
-                      ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          color: Colors.white,
-                          strokeWidth: 2,
+            )
+          else
+            SizedBox(
+              width: double.infinity,
+              height: 52,
+              child: ElevatedButton(
+                onPressed:
+                    (_isLoading ||
+                            _isPurchasing ||
+                            activeSelectedPackage == null)
+                        ? null
+                        : _buySelected,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.teal.shade700,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  elevation: 0,
+                ),
+                child:
+                    (_isLoading || _isPurchasing)
+                        ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                        : Text(
+                          _selectedOption == 'yearly'
+                              ? "Démarrer avec -20% ($annualPrice/an)"
+                              : "S'abonner pour $monthlyPrice/mois",
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      )
-                      : Text(
-                        _selectedOption == 'yearly'
-                            ? "Démarrer avec -20% ($annualPrice/an)"
-                            : "S'abonner pour $monthlyPrice/mois",
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+              ),
             ),
-          ),
           const SizedBox(height: 10),
 
           // Liens Légaux & Restaurer

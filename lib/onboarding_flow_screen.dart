@@ -293,9 +293,8 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
             isAthletic ? "Maintenir mes muscles" : "Maintenir mon poids",
       };
     }
-    // Cas 3 : Maigreur -> On force la prise de poids/muscle
+    // Cas 3 : Maigreur -> On recommande la prise de poids/muscle
     else {
-      _onboardingData['weightGoalType'] = 'gain';
       return {
         'recommendedGoal': 'gain',
         'bmiMessage': RichText(
@@ -962,6 +961,12 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
         return;
       }
       formKey.currentState?.save();
+      if (formKey == _weightFormKey || formKey == _heightFormKey) {
+        final double? bmi = _calculateBmi();
+        if (bmi != null && bmi < 18.5) {
+          _onboardingData['weightGoalType'] = 'gain';
+        }
+      }
     }
 
     setState(() {});

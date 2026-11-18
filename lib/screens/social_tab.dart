@@ -794,8 +794,11 @@ class _SocialTabState extends State<SocialTab>
               ...pendingDuels.map((duel) {
                 final isMyInvitation =
                     duel.creatorUid == widget.socialService.userId;
+                final isDark = Theme.of(context).brightness == Brightness.dark;
                 return Card(
-                  color: Colors.amber.shade50,
+                  color: isDark
+                      ? Colors.amber.shade900.withValues(alpha: 0.28)
+                      : Colors.amber.shade50,
                   margin: const EdgeInsets.only(bottom: 12),
                   child: Padding(
                     padding: const EdgeInsets.all(14.0),
@@ -858,7 +861,9 @@ class _SocialTabState extends State<SocialTab>
                         const SizedBox(height: 6),
                         Text(
                           'Défi : ${duel.targetValue.toInt()} ${duel.unit} (${duel.typeLabel})',
-                          style: TextStyle(color: Colors.grey.shade800),
+                          style: TextStyle(
+                            color: isDark ? Colors.grey.shade200 : Colors.grey.shade800,
+                          ),
                         ),
                         if (duel.wager.isNotEmpty) ...[
                           const SizedBox(height: 4),
