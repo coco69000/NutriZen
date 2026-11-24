@@ -1804,23 +1804,26 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
     _initializeAppData();
 
     // Listen to subscription changes
-    _premiumSubscription = _subscriptionService.isPremiumStream.listen((
-      isPremium,
-    ) async {
-      if (mounted) {
-        // Si Firestore renvoie false temporairement (ex: webhook en cours de transit),
-        // on vérifie si RevenueCat a déjà validé l'abonnement en local pour ne pas écraser.
-        if (!isPremium) {
-          final rcActive = await _subscriptionService.getIsPremium();
-          if (rcActive) {
-            isPremium = true;
+    _premiumSubscription = _subscriptionService.isPremiumStream.listen(
+      (isPremium) async {
+        if (mounted) {
+          // Si Firestore renvoie false temporairement (ex: webhook en cours de transit),
+          // on vérifie si RevenueCat a déjà validé l'abonnement en local pour ne pas écraser.
+          if (!isPremium) {
+            final rcActive = await _subscriptionService.getIsPremium();
+            if (rcActive) {
+              isPremium = true;
+            }
           }
+          setState(() {
+            _isPremium = isPremium;
+          });
         }
-        setState(() {
-          _isPremium = isPremium;
-        });
-      }
-    });
+      },
+      onError: (e) {
+        debugPrint('Erreur stream abonnement Firestore: $e');
+      },
+    );
   }
 
   DateTime? _lastBadgeCheck;
@@ -2987,15 +2990,23 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
   Future<void> _initializeAppData() async {
     if (!_tabsLoading && _tabsInitialized) return;
 
-    // --- NOUVEAU : Mise à jour de lastActive pour le social ---
-    await FirebaseFirestore.instance.collection('users').doc(widget.userId).set(
-      {'lastActive': FieldValue.serverTimestamp()},
-      SetOptions(merge: true),
-    );
+    try {
+      // --- NOUVEAU : Mise à jour de lastActive pour le social ---
+      try {
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(widget.userId)
+            .set(
+              {'lastActive': FieldValue.serverTimestamp()},
+              SetOptions(merge: true),
+            );
+      } catch (e) {
+        debugPrint('Erreur mise à jour lastActive: $e');
+      }
 
-    await _loadUserProfile();
+      await _loadUserProfile();
 
-    _availableTabBuilders = {
+      _availableTabBuilders = {
       'dashboard':
           (context) => DashboardTab(
             allFoodEntries: _allFoodEntries,
@@ -3132,83 +3143,98 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
           ),
     };
 
-    await Future.wait([
-      _loadFoodEntries(),
-      _loadFastingSessions(),
-      _loadScannedProducts(),
-      _loadDailyGoals(),
-      _loadMealPlans(),
-      _loadActivities(),
-      _loadWeightEntries(),
-      _loadWaterEntries(),
-      _loadUserTabs(),
-      _subscriptionService.getIsPremium().then((value) => _isPremium = value),
-    ]);
+      await Future.wait([
+        _loadFoodEntries(),
+        _loadFastingSessions(),
+        _loadScannedProducts(),
+        _loadDailyGoals(),
+        _loadMealPlans(),
+        _loadActivities(),
+        _loadWeightEntries(),
+        _loadWaterEntries(),
+        _loadUserTabs(),
+        _subscriptionService.getIsPremium().then((value) => _isPremium = value),
+      ]);
 
-    await _updateAndGetStreak();
-    await _syncHealthData();
-    await _publishRankingStats();
-    _recreateTabController();
-
-    if (mounted) {
-      setState(() {
-        _tabsLoading = false;
-        _tabsInitialized = true;
-      });
+      await _updateAndGetStreak();
+      await _syncHealthData();
+      await _publishRankingStats();
+    } catch (e) {
+      debugPrint('Erreur lors de l\'initialisation des données: $e');
+      if (_userTabs.isEmpty) {
+        _userTabs = _getDefaultTabs();
+      }
+    } finally {
+      _recreateTabController();
+      if (mounted) {
+        setState(() {
+          _tabsLoading = false;
+          _tabsInitialized = true;
+        });
+      }
     }
   }
 
   Future<void> _loadUserTabs() async {
-    final querySnapshot =
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(widget.userId)
-            .collection('userTabs')
-            .orderBy('orderIndex')
-            .get();
+    try {
+      final querySnapshot =
+          await FirebaseFirestore.instance
+              .collection('users')
+              .doc(widget.userId)
+              .collection('userTabs')
+              .orderBy('orderIndex')
+              .get();
 
-    List<UserTab> loadedTabs = [];
-    if (querySnapshot.docs.isNotEmpty) {
-      for (var doc in querySnapshot.docs) {
+      List<UserTab> loadedTabs = [];
+      if (querySnapshot.docs.isNotEmpty) {
+        for (var doc in querySnapshot.docs) {
+          try {
+            loadedTabs.add(
+              UserTab.fromFirestore(doc.data(), doc.id, _availableTabBuilders),
+            );
+          } catch (e) {
+            print("Error loading tab from Firestore: $e, data: ${doc.data()}");
+          }
+        }
+      }
+
+      if (loadedTabs.isEmpty) {
+        _userTabs = _getDefaultTabs();
         try {
-          loadedTabs.add(
-            UserTab.fromFirestore(doc.data(), doc.id, _availableTabBuilders),
-          );
+          await _saveUserTabs();
         } catch (e) {
-          print("Error loading tab from Firestore: $e, data: ${doc.data()}");
+          debugPrint("Error saving default tabs: $e");
         }
-      }
-    }
+      } else {
+        final defaultTabs = _getDefaultTabs();
+        final Map<String, UserTab> defaultTabMap = {
+          for (var tab in defaultTabs) tab.id: tab,
+        };
 
-    if (loadedTabs.isEmpty) {
+        List<UserTab> finalTabs = [];
+        for (var loadedTab in loadedTabs) {
+          if (defaultTabMap.containsKey(loadedTab.id)) {
+            finalTabs.add(
+              UserTab(
+                id: loadedTab.id,
+                title: defaultTabMap[loadedTab.id]!.title,
+                icon: defaultTabMap[loadedTab.id]!.icon,
+                builder: defaultTabMap[loadedTab.id]!.builder,
+                isVisible: loadedTab.isVisible,
+              ),
+            );
+            defaultTabMap.remove(loadedTab.id);
+          }
+        }
+        finalTabs.addAll(
+          defaultTabMap.values.map((tab) => tab.copyWith(isVisible: true)),
+        );
+
+        _userTabs = finalTabs;
+      }
+    } catch (e) {
+      debugPrint("Erreur chargement onglets Firestore: $e");
       _userTabs = _getDefaultTabs();
-      await _saveUserTabs();
-    } else {
-      final defaultTabs = _getDefaultTabs();
-      final Map<String, UserTab> defaultTabMap = {
-        for (var tab in defaultTabs) tab.id: tab,
-      };
-
-      List<UserTab> finalTabs = [];
-      for (var loadedTab in loadedTabs) {
-        if (defaultTabMap.containsKey(loadedTab.id)) {
-          finalTabs.add(
-            UserTab(
-              id: loadedTab.id,
-              title: defaultTabMap[loadedTab.id]!.title,
-              icon: defaultTabMap[loadedTab.id]!.icon,
-              builder: defaultTabMap[loadedTab.id]!.builder,
-              isVisible: loadedTab.isVisible,
-            ),
-          );
-          defaultTabMap.remove(loadedTab.id);
-        }
-      }
-      finalTabs.addAll(
-        defaultTabMap.values.map((tab) => tab.copyWith(isVisible: true)),
-      );
-
-      _userTabs = finalTabs;
     }
   }
 
