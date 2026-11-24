@@ -2014,4 +2014,231 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get profileDeduceGoalAi => 'Päättele tavoite tekoälyllä';
+
+  @override
+  String get mainAiCalculatedOtherwise => 'Muuten tekoälyn laskema';
+
+  @override
+  String get mainCategoryRating => 'Kategoria-arvosana';
+
+  @override
+  String get mainRegeneration36h => 'Uudistuminen (36h+)';
+
+  @override
+  String mainGoalWithDuration(String duration) {
+    return 'Tavoite: $duration';
+  }
+
+  @override
+  String mainStartWithPlan(String plan) {
+    return 'Aloita: $plan';
+  }
+
+  @override
+  String get mainEatTooSweetQuestion => 'Taipumus syödä liian makeaa?';
+
+  @override
+  String get mainEatTooSaltyQuestion => 'Taipumus syödä liian suolaista?';
+
+  @override
+  String mainCodeAdded(String code) {
+    return 'Koodi lisätty: $code';
+  }
+
+  @override
+  String get mainNextChallengeCongrats =>
+      'Onnittelut edistymisestäsi! Mikä on seuraava haasteesi?';
+
+  @override
+  String get mainGoalReachedKeepGoing =>
+      'Olet saavuttanut tavoitteesi. Jatka samaan malliin!';
+
+  @override
+  String mainProductsAddedHistory(int added, int total) {
+    return '$added / $total tuotetta lisätty historiaasi.';
+  }
+
+  @override
+  String mainGoalWithLabel(String goal) {
+    return 'Tavoite: $goal';
+  }
+
+  @override
+  String mainWeeklyBurnedProgress(String burned, String goal) {
+    return '$burned / $goal kcal poltettu';
+  }
+
+  @override
+  String mainWorkoutSetsRepsRest(String sets, String reps, String rest) {
+    return '$sets sarjaa × $reps toistoa (lepo: ${rest}s)';
+  }
+
+  @override
+  String get mainExploreExercisesSubtitle =>
+      'Tutustu yli 800 harjoitukseen visuaalisten oppaiden avulla';
+
+  @override
+  String mainSaveWeightForDate(String date) {
+    return 'Tallenna paino päivälle $date';
+  }
+
+  @override
+  String mainConfirmDeleteWeightDate(String date) {
+    return 'Haluatko varmasti poistaa punnituksen päivältä $date?';
+  }
+
+  @override
+  String get mainNoEcoDataProduct =>
+      'Tälle tuotteelle ei ole saatavilla yksityiskohtaisia ympäristötietoja.';
+
+  @override
+  String mainRecipeAddedName(String name) {
+    return 'Resepti lisätty: $name';
+  }
+
+  @override
+  String mainEstimatedByAiSource(String source) {
+    return 'Tekoälyn arvioima ($source)';
+  }
+
+  @override
+  String mainFastStartedEndAt(String time) {
+    return 'Paasto aloitettu! Arvioitu päättyminen klo $time';
+  }
+
+  @override
+  String mainFastAddedOnDate(String plan, String date) {
+    return 'Paasto $plan lisätty $date';
+  }
+
+  @override
+  String get mainDatePassed => 'Tämä päivämäärä on mennyt.';
+
+  @override
+  String mainStartAtTime(String time) {
+    return 'Alku: $time';
+  }
+
+  @override
+  String mainFastOfDuration(String duration) {
+    return '$duration paasto';
+  }
+
+  @override
+  String mainEndedOnDate(String date) {
+    return 'Päättyi $date';
+  }
+
+  @override
+  String get mainRecommendedForYou => 'Suositeltu sinulle';
+
+  @override
+  String mainScannedOnDate(String date) {
+    return 'Skannattu $date';
+  }
+
+  @override
+  String mainEstimatedLeanMass(String mass) {
+    return 'Arvioitu rasvaton massa: $mass kg';
+  }
+
+  @override
+  String mainCountryAtSignup(String country) {
+    return 'Maa: $country (Asetettu rekisteröityessä)';
+  }
+
+  @override
+  String get mainDietPoorDetail =>
+      'Usein epätasapainoinen (prosessoitu ruoka jne.)';
+
+  @override
+  String get mainYourHealthGoals => 'Terveystavoitteesi';
+
+  @override
+  String get mainNoGoalDefinedYet => 'Tavoitetta ei ole vielä asetettu.';
+
+  @override
+  String get mainDeleteAccountPermanentTitle => 'Tilin pysyvä poistaminen';
+
+  @override
+  String get mainDeleteAccountGdprNotice =>
+      'Applen (5.1.1(v)), Google Playn ja GDPR:n mukaisesti voit poistaa tilisi pysyvästi ja tyhjentää kaikki henkilötietosi.';
+
+  @override
+  String get mainVipStoreManageNotice =>
+      'NutriZen VIP -tilauksia hallitaan suoraan sovelluskaupastasi (Google Play / App Store). Voit peruuttaa tai muokata uusimista milloin tahansa tilausasetuksista.';
+
+  @override
+  String mainScannedItemsPressFinish(int count) {
+    return '$count tuote(tta) skannattu. Napauta Valmis, kun olet valmis.';
+  }
+
+  @override
+  String get notifCarbSpikeTitle => 'Energiavinkki 🚶';
+
+  @override
+  String get notifCarbSpikeBody =>
+      'Tämä ateria sisältää runsaasti hiilihydraatteja. 15 minuutin kävely voi auttaa pitämään energiatasosi vakaana.';
+
+  @override
+  String get notifRecoveryFastTitle => 'Palautuminen & Paasto ⏱️';
+
+  @override
+  String get notifRecoveryFastBody =>
+      'Intensiivinen harjoitus kirjattu. Muista juoda riittävästi ja suosia proteiinia seuraavassa syömisikkunassasi.';
+
+  @override
+  String get notifFridayPredictTitle => 'Valmistaudu viikonloppuun! 🍕';
+
+  @override
+  String get notifFridayPredictBody =>
+      'Perjantai-illat ovat usein houkuttelevia. Tutustu tasapainoisiin resepti-ideoihin ja nauti huoletta.';
+
+  @override
+  String get notifPlateauTitle => 'Painon jumiutuminen havaittu 🛑';
+
+  @override
+  String get notifPlateauBody =>
+      'Painosi näyttää vakaalta vajeesta huolimatta. Lyhyt ylläpitotauko (5–7 päivää) voi auttaa kehoasi palautumaan.';
+
+  @override
+  String get notifPlateauReturn =>
+      'Tasanne havaittu: harkitse 5–7 päivää ylläpitokaloreilla uuden vauhdin saamiseksi (ei lääketieteellinen neuvo).';
+
+  @override
+  String get notifSleepCravingTitle => 'Uni & Ruokahalu ⚡';
+
+  @override
+  String get notifSleepCravingBody =>
+      'Alle 6 tunnin unilla naposteluhalu kasvaa. Suosi tänään proteiinia ja kuitua!';
+
+  @override
+  String get notifFridayEveningTitle => 'Suunnittele iltasi! 🍕';
+
+  @override
+  String get notifFridayEveningBody =>
+      'Perjantai-illat houkuttelevat herkutteluun. Löydä tasapainoisia reseptejä Valikot & AI -välilehdeltä!';
+
+  @override
+  String get notifDuelCreatedTitle => 'Uusi Haaste Aloitettu! 🔥';
+
+  @override
+  String notifDuelCreatedBody(String opponent, String theme) {
+    return 'Haastoit käyttäjän $opponent aiheessa $theme!';
+  }
+
+  @override
+  String get notifDuelAcceptedTitle => 'Kaksintaistelu Hyväksytty! ⚔️';
+
+  @override
+  String get notifDuelAcceptedBody =>
+      'Kaksintaistelu on nyt käynnissä. Paras voittakoon!';
+
+  @override
+  String get notifEncouragementSentTitle => 'Kannustus lähetetty! 💪';
+
+  @override
+  String notifEncouragementSentBody(String name) {
+    return 'Lähetit tsemppiä käyttäjälle $name!';
+  }
 }

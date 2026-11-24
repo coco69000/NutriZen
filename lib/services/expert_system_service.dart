@@ -1,3 +1,5 @@
+import 'dart:ui';
+import '../l10n/app_localizations.dart';
 import 'notification_service.dart';
 import 'long_term_memory_service.dart';
 
@@ -7,6 +9,15 @@ class ExpertSystemService {
 
   ExpertSystemService(this._notificationService, this._memoryService);
 
+  AppLocalizations _l10n() {
+    final deviceLocale = PlatformDispatcher.instance.locale;
+    final matched = AppLocalizations.supportedLocales.firstWhere(
+      (l) => l.languageCode == deviceLocale.languageCode,
+      orElse: () => const Locale('fr'),
+    );
+    return lookupAppLocalizations(matched);
+  }
+
   // 1. Conseil bien-être après un repas riche en glucides
   Future<void> analyzeMealForSpike(double carbsGrams) async {
     if (carbsGrams > 70.0) {
@@ -14,11 +25,11 @@ class ExpertSystemService {
           await _memoryService.hasReceivedAdviceRecently('carb_spike_walk');
 
       if (!adviceAlreadyGiven) {
+        final l10n = _l10n();
         await _notificationService.showInstantNotification(
           id: 1,
-          title: "Astuce Énergie 🚶",
-          body:
-              "Ce repas est riche en glucides. Une marche de 15 minutes peut vous aider à garder une énergie stable.",
+          title: l10n.notifCarbSpikeTitle,
+          body: l10n.notifCarbSpikeBody,
         );
         await _memoryService.recordAdvice('carb_spike_walk');
       }
@@ -33,11 +44,11 @@ class ExpertSystemService {
 
       if (accepted ||
           !(await _memoryService.hasReceivedAdviceRecently('adjust_fasting_workout'))) {
+        final l10n = _l10n();
         await _notificationService.showInstantNotification(
           id: 4,
-          title: "Récupération & Jeûne ⏱️",
-          body:
-              "Activité intense enregistrée. Pensez à bien vous hydrater et à privilégier les protéines lors de votre prochaine fenêtre alimentaire.",
+          title: l10n.notifRecoveryFastTitle,
+          body: l10n.notifRecoveryFastBody,
         );
         await _memoryService.recordAdvice('adjust_fasting_workout');
       }
@@ -54,11 +65,11 @@ class ExpertSystemService {
           thresholdHours: 24);
 
       if (usuallyOvereats && !alreadySent) {
+        final l10n = _l10n();
         await _notificationService.showInstantNotification(
           id: 5,
-          title: "Anticipez le week-end ! 🍕",
-          body:
-              "Le vendredi soir est souvent plus tentant. Jetez un œil à vos idées de recettes équilibrées pour vous faire plaisir sereinement.",
+          title: l10n.notifFridayPredictTitle,
+          body: l10n.notifFridayPredictBody,
         );
         await _memoryService.recordAdvice('friday_craving_predictive');
       }
@@ -75,18 +86,18 @@ class ExpertSystemService {
     final double totalWeightLoss = recentWeights.first - recentWeights.last;
 
     if (averageCaloricDeficit < -350 && totalWeightLoss.abs() <= 0.2) {
+      final l10n = _l10n();
       final bool alreadyAdvised = await _memoryService
           .hasReceivedAdviceRecently('diet_break_advice', thresholdHours: 72);
       if (!alreadyAdvised) {
         await _notificationService.showInstantNotification(
           id: 10,
-          title: "Période de stagnation détectée 🛑",
-          body:
-              "Votre poids semble stable malgré votre déficit. Une courte pause au maintien calorique (5 à 7 jours) peut aider votre organisme à souffler.",
+          title: l10n.notifPlateauTitle,
+          body: l10n.notifPlateauBody,
         );
         await _memoryService.recordAdvice('diet_break_advice');
       }
-      return "Stagnation détectée : prévoyez 5 à 7 jours au maintien calorique pour retrouver de l'élan (hors avis médical).";
+      return l10n.notifPlateauReturn;
     }
     return null;
   }
@@ -94,6 +105,7 @@ class ExpertSystemService {
   /// 5. Intelligence comportementale : sommeil & vendredi soir
   Future<void> evaluateBehavioralRisk({required int sleepHours}) async {
     final now = DateTime.now();
+    final l10n = _l10n();
 
     if (sleepHours < 6) {
       final bool notified = await _memoryService
@@ -101,9 +113,8 @@ class ExpertSystemService {
       if (!notified) {
         await _notificationService.showInstantNotification(
           id: 21,
-          title: "Sommeil & Appétit ⚡",
-          body:
-              "Avec moins de 6h de sommeil, les envies de grignotage sont plus fréquentes. Privilégiez les protéines et les fibres aujourd'hui !",
+          title: l10n.notifSleepCravingTitle,
+          body: l10n.notifSleepCravingBody,
         );
         await _memoryService.recordAdvice('sleep_craving_alert');
       }
@@ -115,9 +126,8 @@ class ExpertSystemService {
       if (!alreadySent) {
         await _notificationService.showInstantNotification(
           id: 22,
-          title: "Anticipez votre soirée ! 🍕",
-          body:
-              "Le vendredi soir est propice aux excès. Découvrez nos recettes réconfortantes et équilibrées dans l'onglet Menus & IA !",
+          title: l10n.notifFridayEveningTitle,
+          body: l10n.notifFridayEveningBody,
         );
         await _memoryService.recordAdvice('friday_craving_alert');
       }

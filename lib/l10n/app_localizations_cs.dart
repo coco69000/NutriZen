@@ -2001,4 +2001,231 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get profileDeduceGoalAi => 'Odhadnout cíl pomocí AI';
+
+  @override
+  String get mainAiCalculatedOtherwise => 'Jinak vypočítáno pomocí AI';
+
+  @override
+  String get mainCategoryRating => 'Hodnocení kategorie';
+
+  @override
+  String get mainRegeneration36h => 'Regenerace (36h+)';
+
+  @override
+  String mainGoalWithDuration(String duration) {
+    return 'Cíl: $duration';
+  }
+
+  @override
+  String mainStartWithPlan(String plan) {
+    return 'Spustit: $plan';
+  }
+
+  @override
+  String get mainEatTooSweetQuestion => 'Sklon jíst příliš sladké?';
+
+  @override
+  String get mainEatTooSaltyQuestion => 'Sklon jíst příliš slané?';
+
+  @override
+  String mainCodeAdded(String code) {
+    return 'Kód přidán: $code';
+  }
+
+  @override
+  String get mainNextChallengeCongrats =>
+      'Gratulujeme k pokroku! Jaká je vaše další výzva?';
+
+  @override
+  String get mainGoalReachedKeepGoing =>
+      'Dosáhli jste svého cíle. Pokračujte takto dál!';
+
+  @override
+  String mainProductsAddedHistory(int added, int total) {
+    return '$added / $total produktů přidáno do historie.';
+  }
+
+  @override
+  String mainGoalWithLabel(String goal) {
+    return 'Cíl: $goal';
+  }
+
+  @override
+  String mainWeeklyBurnedProgress(String burned, String goal) {
+    return '$burned / $goal spálených kcal';
+  }
+
+  @override
+  String mainWorkoutSetsRepsRest(String sets, String reps, String rest) {
+    return '$sets sérií × $reps opak. (pauza: ${rest}s)';
+  }
+
+  @override
+  String get mainExploreExercisesSubtitle =>
+      'Prozkoumejte přes 800 cvičení s vizuálními průvodci';
+
+  @override
+  String mainSaveWeightForDate(String date) {
+    return 'Uložit hmotnost pro $date';
+  }
+
+  @override
+  String mainConfirmDeleteWeightDate(String date) {
+    return 'Opravdu chcete smazat vážení ze dne $date?';
+  }
+
+  @override
+  String get mainNoEcoDataProduct =>
+      'Pro tento produkt nejsou k dispozici podrobné údaje o životním prostředí.';
+
+  @override
+  String mainRecipeAddedName(String name) {
+    return 'Recept přidán: $name';
+  }
+
+  @override
+  String mainEstimatedByAiSource(String source) {
+    return 'Odhadnuto pomocí AI ($source)';
+  }
+
+  @override
+  String mainFastStartedEndAt(String time) {
+    return 'Půst spuštěn! Očekávaný konec v $time';
+  }
+
+  @override
+  String mainFastAddedOnDate(String plan, String date) {
+    return 'Půst $plan přidán dne $date';
+  }
+
+  @override
+  String get mainDatePassed => 'Toto datum již uplynulo.';
+
+  @override
+  String mainStartAtTime(String time) {
+    return 'Začátek: $time';
+  }
+
+  @override
+  String mainFastOfDuration(String duration) {
+    return 'Půst $duration';
+  }
+
+  @override
+  String mainEndedOnDate(String date) {
+    return 'Ukončeno $date';
+  }
+
+  @override
+  String get mainRecommendedForYou => 'Doporučeno pro vás';
+
+  @override
+  String mainScannedOnDate(String date) {
+    return 'Naskenováno $date';
+  }
+
+  @override
+  String mainEstimatedLeanMass(String mass) {
+    return 'Odhadovaná čistá svalová hmota: $mass kg';
+  }
+
+  @override
+  String mainCountryAtSignup(String country) {
+    return 'Země: $country (Nastaveno při registraci)';
+  }
+
+  @override
+  String get mainDietPoorDetail =>
+      'Často nevyvážená (zpracované potraviny atd.)';
+
+  @override
+  String get mainYourHealthGoals => 'Vaše zdravotní cíle';
+
+  @override
+  String get mainNoGoalDefinedYet => 'Zatím není definován žádný cíl.';
+
+  @override
+  String get mainDeleteAccountPermanentTitle => 'Trvalé smazání účtu';
+
+  @override
+  String get mainDeleteAccountGdprNotice =>
+      'V souladu s požadavky Apple (5.1.1(v)), Google Play a GDPR můžete trvale smazat svůj účet a vymazat všechny své osobní údaje.';
+
+  @override
+  String get mainVipStoreManageNotice =>
+      'Předplatná NutriZen VIP jsou spravována přímo vaším obchodem s aplikacemi (Google Play / App Store). Obnovení můžete kdykoli zrušit nebo změnit v nastavení předplatného.';
+
+  @override
+  String mainScannedItemsPressFinish(int count) {
+    return 'Naskenováno $count položek. Až budete hotovi, klepněte na Dokončit.';
+  }
+
+  @override
+  String get notifCarbSpikeTitle => 'Tip pro energii 🚶';
+
+  @override
+  String get notifCarbSpikeBody =>
+      'Toto jídlo je bohaté na sacharidy. 15minutová procházka vám pomůže udržet stabilní energii.';
+
+  @override
+  String get notifRecoveryFastTitle => 'Regenerace a Půst ⏱️';
+
+  @override
+  String get notifRecoveryFastBody =>
+      'Zaznamenána intenzivní aktivita. Nezapomeňte na hydrataci a bílkoviny v dalším stravovacím okně.';
+
+  @override
+  String get notifFridayPredictTitle => 'Naplánujte si víkend! 🍕';
+
+  @override
+  String get notifFridayPredictBody =>
+      'Páteční večery bývají lákavé. Podívejte se na vyvážené recepty a dopřejte si bez výčitek.';
+
+  @override
+  String get notifPlateauTitle => 'Zjištěna stagnace hmotnosti 🛑';
+
+  @override
+  String get notifPlateauBody =>
+      'Vaše váha se zdá být stabilní i přes deficit. Krátká pauza na udržovacích kaloriích (5–7 dní) může tělu pomoci.';
+
+  @override
+  String get notifPlateauReturn =>
+      'Zjištěna stagnace: zvažte 5–7 dní na udržovacích kaloriích pro nový impuls (nejedná se o lékařskou radu).';
+
+  @override
+  String get notifSleepCravingTitle => 'Spánek a Chuť k jídlu ⚡';
+
+  @override
+  String get notifSleepCravingBody =>
+      'Při méně než 6 hodinách spánku jsou chutě častější. Dnes upřednostněte bílkoviny a vlákninu!';
+
+  @override
+  String get notifFridayEveningTitle => 'Naplánujte si večer! 🍕';
+
+  @override
+  String get notifFridayEveningBody =>
+      'Páteční večery svádějí k přejídání. Objevte vyvážené recepty v záložce Menu a AI!';
+
+  @override
+  String get notifDuelCreatedTitle => 'Nová Výzva Spuštěna! 🔥';
+
+  @override
+  String notifDuelCreatedBody(String opponent, String theme) {
+    return 'Vyzvali jste $opponent v kategorii $theme!';
+  }
+
+  @override
+  String get notifDuelAcceptedTitle => 'Duel Přijat! ⚔️';
+
+  @override
+  String get notifDuelAcceptedBody =>
+      'Duel je nyní aktivní. Ať vyhraje ten nejlepší!';
+
+  @override
+  String get notifEncouragementSentTitle => 'Povzbuzení odesláno! 💪';
+
+  @override
+  String notifEncouragementSentBody(String name) {
+    return 'Poslali jste sílu uživateli $name!';
+  }
 }

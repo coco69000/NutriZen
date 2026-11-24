@@ -3777,6 +3777,342 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Déduire l\'objectif avec l\'IA'**
   String get profileDeduceGoalAi;
+
+  /// No description provided for @mainAiCalculatedOtherwise.
+  ///
+  /// In fr, this message translates to:
+  /// **'Calculées par IA sinon'**
+  String get mainAiCalculatedOtherwise;
+
+  /// No description provided for @mainCategoryRating.
+  ///
+  /// In fr, this message translates to:
+  /// **'Note Catégorie'**
+  String get mainCategoryRating;
+
+  /// No description provided for @mainRegeneration36h.
+  ///
+  /// In fr, this message translates to:
+  /// **'Régénération (36h+)'**
+  String get mainRegeneration36h;
+
+  /// No description provided for @mainGoalWithDuration.
+  ///
+  /// In fr, this message translates to:
+  /// **'Objectif : {duration}'**
+  String mainGoalWithDuration(String duration);
+
+  /// No description provided for @mainStartWithPlan.
+  ///
+  /// In fr, this message translates to:
+  /// **'Démarrer : {plan}'**
+  String mainStartWithPlan(String plan);
+
+  /// No description provided for @mainEatTooSweetQuestion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tendance à manger trop sucré ?'**
+  String get mainEatTooSweetQuestion;
+
+  /// No description provided for @mainEatTooSaltyQuestion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tendance à manger trop salé ?'**
+  String get mainEatTooSaltyQuestion;
+
+  /// No description provided for @mainCodeAdded.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code ajouté : {code}'**
+  String mainCodeAdded(String code);
+
+  /// No description provided for @mainNextChallengeCongrats.
+  ///
+  /// In fr, this message translates to:
+  /// **'Félicitations pour votre progression ! Quel est votre prochain défi ?'**
+  String get mainNextChallengeCongrats;
+
+  /// No description provided for @mainGoalReachedKeepGoing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous avez atteint votre objectif. Continuez sur cette lancée !'**
+  String get mainGoalReachedKeepGoing;
+
+  /// No description provided for @mainProductsAddedHistory.
+  ///
+  /// In fr, this message translates to:
+  /// **'{added} / {total} produits ajoutés à votre historique.'**
+  String mainProductsAddedHistory(int added, int total);
+
+  /// No description provided for @mainGoalWithLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Objectif : {goal}'**
+  String mainGoalWithLabel(String goal);
+
+  /// No description provided for @mainWeeklyBurnedProgress.
+  ///
+  /// In fr, this message translates to:
+  /// **'{burned} / {goal} kcal brûlées'**
+  String mainWeeklyBurnedProgress(String burned, String goal);
+
+  /// No description provided for @mainWorkoutSetsRepsRest.
+  ///
+  /// In fr, this message translates to:
+  /// **'{sets} séries × {reps} reps (repos : {rest}s)'**
+  String mainWorkoutSetsRepsRest(String sets, String reps, String rest);
+
+  /// No description provided for @mainExploreExercisesSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Explorez plus de 800 exercices avec guides visuels'**
+  String get mainExploreExercisesSubtitle;
+
+  /// No description provided for @mainSaveWeightForDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer le poids pour le {date}'**
+  String mainSaveWeightForDate(String date);
+
+  /// No description provided for @mainConfirmDeleteWeightDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voulez-vous vraiment supprimer la pesée du {date} ?'**
+  String mainConfirmDeleteWeightDate(String date);
+
+  /// No description provided for @mainNoEcoDataProduct.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune donnée environnementale détaillée disponible pour ce produit.'**
+  String get mainNoEcoDataProduct;
+
+  /// No description provided for @mainRecipeAddedName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Recette ajoutée : {name}'**
+  String mainRecipeAddedName(String name);
+
+  /// No description provided for @mainEstimatedByAiSource.
+  ///
+  /// In fr, this message translates to:
+  /// **'Estimé par IA ({source})'**
+  String mainEstimatedByAiSource(String source);
+
+  /// No description provided for @mainFastStartedEndAt.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jeûne démarré ! Fin prévue à {time}'**
+  String mainFastStartedEndAt(String time);
+
+  /// No description provided for @mainFastAddedOnDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jeûne {plan} ajouté le {date}'**
+  String mainFastAddedOnDate(String plan, String date);
+
+  /// No description provided for @mainDatePassed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette date est passée.'**
+  String get mainDatePassed;
+
+  /// No description provided for @mainStartAtTime.
+  ///
+  /// In fr, this message translates to:
+  /// **'Début : {time}'**
+  String mainStartAtTime(String time);
+
+  /// No description provided for @mainFastOfDuration.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jeûne de {duration}'**
+  String mainFastOfDuration(String duration);
+
+  /// No description provided for @mainEndedOnDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Terminé le {date}'**
+  String mainEndedOnDate(String date);
+
+  /// No description provided for @mainRecommendedForYou.
+  ///
+  /// In fr, this message translates to:
+  /// **'Recommandé pour vous'**
+  String get mainRecommendedForYou;
+
+  /// No description provided for @mainScannedOnDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Scanné le {date}'**
+  String mainScannedOnDate(String date);
+
+  /// No description provided for @mainEstimatedLeanMass.
+  ///
+  /// In fr, this message translates to:
+  /// **'Masse maigre estimée : {mass} kg'**
+  String mainEstimatedLeanMass(String mass);
+
+  /// No description provided for @mainCountryAtSignup.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pays : {country} (Défini à l\'inscription)'**
+  String mainCountryAtSignup(String country);
+
+  /// No description provided for @mainDietPoorDetail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Souvent peu équilibrée (transformés, etc.)'**
+  String get mainDietPoorDetail;
+
+  /// No description provided for @mainYourHealthGoals.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos objectifs de santé'**
+  String get mainYourHealthGoals;
+
+  /// No description provided for @mainNoGoalDefinedYet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun objectif défini pour le moment.'**
+  String get mainNoGoalDefinedYet;
+
+  /// No description provided for @mainDeleteAccountPermanentTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suppression définitive du compte'**
+  String get mainDeleteAccountPermanentTitle;
+
+  /// No description provided for @mainDeleteAccountGdprNotice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Conformément aux exigences d\'Apple (5.1.1(v)), de Google Play et du RGPD, vous pouvez supprimer définitivement votre compte et effacer l\'intégralité de vos données personnelles.'**
+  String get mainDeleteAccountGdprNotice;
+
+  /// No description provided for @mainVipStoreManageNotice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les abonnements NutriZen VIP sont gérés directement par votre boutique d\'applications (Google Play / App Store). Vous pouvez annuler ou modifier votre renouvellement à tout moment depuis vos paramètres d\'abonnement.'**
+  String get mainVipStoreManageNotice;
+
+  /// No description provided for @mainScannedItemsPressFinish.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} article(s) scanné(s). Appuyez sur Terminer lorsque vous avez terminé.'**
+  String mainScannedItemsPressFinish(int count);
+
+  /// No description provided for @notifCarbSpikeTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Astuce Énergie 🚶'**
+  String get notifCarbSpikeTitle;
+
+  /// No description provided for @notifCarbSpikeBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce repas est riche en glucides. Une marche de 15 minutes peut vous aider à garder une énergie stable.'**
+  String get notifCarbSpikeBody;
+
+  /// No description provided for @notifRecoveryFastTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Récupération & Jeûne ⏱️'**
+  String get notifRecoveryFastTitle;
+
+  /// No description provided for @notifRecoveryFastBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Activité intense enregistrée. Pensez à bien vous hydrater et à privilégier les protéines lors de votre prochaine fenêtre alimentaire.'**
+  String get notifRecoveryFastBody;
+
+  /// No description provided for @notifFridayPredictTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Anticipez le week-end ! 🍕'**
+  String get notifFridayPredictTitle;
+
+  /// No description provided for @notifFridayPredictBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le vendredi soir est souvent plus tentant. Jetez un œil à vos idées de recettes équilibrées pour vous faire plaisir sereinement.'**
+  String get notifFridayPredictBody;
+
+  /// No description provided for @notifPlateauTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Période de stagnation détectée 🛑'**
+  String get notifPlateauTitle;
+
+  /// No description provided for @notifPlateauBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre poids semble stable malgré votre déficit. Une courte pause au maintien calorique (5 à 7 jours) peut aider votre organisme à souffler.'**
+  String get notifPlateauBody;
+
+  /// No description provided for @notifPlateauReturn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Stagnation détectée : prévoyez 5 à 7 jours au maintien calorique pour retrouver de l\'élan (hors avis médical).'**
+  String get notifPlateauReturn;
+
+  /// No description provided for @notifSleepCravingTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sommeil & Appétit ⚡'**
+  String get notifSleepCravingTitle;
+
+  /// No description provided for @notifSleepCravingBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avec moins de 6h de sommeil, les envies de grignotage sont plus fréquentes. Privilégiez les protéines et les fibres aujourd\'hui !'**
+  String get notifSleepCravingBody;
+
+  /// No description provided for @notifFridayEveningTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Anticipez votre soirée ! 🍕'**
+  String get notifFridayEveningTitle;
+
+  /// No description provided for @notifFridayEveningBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le vendredi soir est propice aux excès. Découvrez nos recettes réconfortantes et équilibrées dans l\'onglet Menus & IA !'**
+  String get notifFridayEveningBody;
+
+  /// No description provided for @notifDuelCreatedTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau Défi Lancé ! 🔥'**
+  String get notifDuelCreatedTitle;
+
+  /// No description provided for @notifDuelCreatedBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous avez défié {opponent} sur le thème {theme} !'**
+  String notifDuelCreatedBody(String opponent, String theme);
+
+  /// No description provided for @notifDuelAcceptedTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Duel Accepté ! ⚔️'**
+  String get notifDuelAcceptedTitle;
+
+  /// No description provided for @notifDuelAcceptedBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le duel est désormais actif. Que le meilleur gagne !'**
+  String get notifDuelAcceptedBody;
+
+  /// No description provided for @notifEncouragementSentTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Encouragement envoyé ! 💪'**
+  String get notifEncouragementSentTitle;
+
+  /// No description provided for @notifEncouragementSentBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous avez envoyé de la force à {name} !'**
+  String notifEncouragementSentBody(String name);
 }
 
 class _AppLocalizationsDelegate

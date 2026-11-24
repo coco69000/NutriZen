@@ -1,3 +1,5 @@
+import 'dart:ui';
+import '../l10n/app_localizations.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
@@ -340,10 +342,16 @@ class SocialService {
       });
 
       final notificationId = docRef.id.hashCode.abs() % 100000;
+      final l10n = lookupAppLocalizations(
+        AppLocalizations.supportedLocales.firstWhere(
+          (l) => l.languageCode == PlatformDispatcher.instance.locale.languageCode,
+          orElse: () => const Locale('fr'),
+        ),
+      );
       await _notificationService.showInstantNotification(
         id: notificationId,
-        title: "Nouveau Défi Lancé ! 🔥",
-        body: "Vous avez défié $opponentName sur le thème ${type.typeLabel} !",
+        title: l10n.notifDuelCreatedTitle,
+        body: l10n.notifDuelCreatedBody(opponentName, type.typeLabel),
       );
 
       return docRef.id;
@@ -359,10 +367,16 @@ class SocialService {
         'status': ChallengeStatus.active.name,
       });
 
+      final l10n = lookupAppLocalizations(
+        AppLocalizations.supportedLocales.firstWhere(
+          (l) => l.languageCode == PlatformDispatcher.instance.locale.languageCode,
+          orElse: () => const Locale('fr'),
+        ),
+      );
       await _notificationService.showInstantNotification(
         id: challengeId.hashCode.abs() % 100000,
-        title: "Duel Accepté ! ⚔️",
-        body: "Le duel est désormais actif. Que le meilleur gagne !",
+        title: l10n.notifDuelAcceptedTitle,
+        body: l10n.notifDuelAcceptedBody,
       );
     } catch (e) {
       debugPrint("Erreur acceptation duel: $e");
@@ -564,10 +578,16 @@ class SocialService {
 
     final notificationId =
         'enc_${friendUid}_${DateTime.now().millisecondsSinceEpoch}'.hashCode.abs() % 100000;
+    final l10n = lookupAppLocalizations(
+      AppLocalizations.supportedLocales.firstWhere(
+        (l) => l.languageCode == PlatformDispatcher.instance.locale.languageCode,
+        orElse: () => const Locale('fr'),
+      ),
+    );
     await _notificationService.showInstantNotification(
       id: notificationId,
-      title: "Encouragement envoyé ! 💪",
-      body: "Vous avez envoyé de la force à $friendName !",
+      title: l10n.notifEncouragementSentTitle,
+      body: l10n.notifEncouragementSentBody(friendName),
     );
   }
 }

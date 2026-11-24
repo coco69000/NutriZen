@@ -2014,4 +2014,232 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get profileDeduceGoalAi => 'Deduce obiectivul cu IA';
+
+  @override
+  String get mainAiCalculatedOtherwise => 'Calculate de AI în caz contrar';
+
+  @override
+  String get mainCategoryRating => 'Notă Categorie';
+
+  @override
+  String get mainRegeneration36h => 'Regenerare (36h+)';
+
+  @override
+  String mainGoalWithDuration(String duration) {
+    return 'Obiectiv: $duration';
+  }
+
+  @override
+  String mainStartWithPlan(String plan) {
+    return 'Începe: $plan';
+  }
+
+  @override
+  String get mainEatTooSweetQuestion => 'Tendință de a mânca prea dulce?';
+
+  @override
+  String get mainEatTooSaltyQuestion => 'Tendință de a mânca prea sărat?';
+
+  @override
+  String mainCodeAdded(String code) {
+    return 'Cod adăugat: $code';
+  }
+
+  @override
+  String get mainNextChallengeCongrats =>
+      'Felicitări pentru progresul tău! Care este următoarea ta provocare?';
+
+  @override
+  String get mainGoalReachedKeepGoing =>
+      'Ți-ai atins obiectivul. Continuă tot așa!';
+
+  @override
+  String mainProductsAddedHistory(int added, int total) {
+    return '$added / $total produse adăugate în istoric.';
+  }
+
+  @override
+  String mainGoalWithLabel(String goal) {
+    return 'Obiectiv: $goal';
+  }
+
+  @override
+  String mainWeeklyBurnedProgress(String burned, String goal) {
+    return '$burned / $goal kcal arse';
+  }
+
+  @override
+  String mainWorkoutSetsRepsRest(String sets, String reps, String rest) {
+    return '$sets serii × $reps rep. (pauză: ${rest}s)';
+  }
+
+  @override
+  String get mainExploreExercisesSubtitle =>
+      'Explorează peste 800 de exerciții cu ghiduri vizuale';
+
+  @override
+  String mainSaveWeightForDate(String date) {
+    return 'Salvează greutatea pentru $date';
+  }
+
+  @override
+  String mainConfirmDeleteWeightDate(String date) {
+    return 'Sigur doriți să ștergeți cântărirea din $date?';
+  }
+
+  @override
+  String get mainNoEcoDataProduct =>
+      'Nu există date detaliate de mediu pentru acest produs.';
+
+  @override
+  String mainRecipeAddedName(String name) {
+    return 'Rețetă adăugată: $name';
+  }
+
+  @override
+  String mainEstimatedByAiSource(String source) {
+    return 'Estimat de AI ($source)';
+  }
+
+  @override
+  String mainFastStartedEndAt(String time) {
+    return 'Post început! Final estimat la $time';
+  }
+
+  @override
+  String mainFastAddedOnDate(String plan, String date) {
+    return 'Post $plan adăugat pe $date';
+  }
+
+  @override
+  String get mainDatePassed => 'Această dată a trecut.';
+
+  @override
+  String mainStartAtTime(String time) {
+    return 'Început: $time';
+  }
+
+  @override
+  String mainFastOfDuration(String duration) {
+    return 'Post de $duration';
+  }
+
+  @override
+  String mainEndedOnDate(String date) {
+    return 'Încheiat pe $date';
+  }
+
+  @override
+  String get mainRecommendedForYou => 'Recomandat pentru tine';
+
+  @override
+  String mainScannedOnDate(String date) {
+    return 'Scanat pe $date';
+  }
+
+  @override
+  String mainEstimatedLeanMass(String mass) {
+    return 'Masă slabă estimată: $mass kg';
+  }
+
+  @override
+  String mainCountryAtSignup(String country) {
+    return 'Țară: $country (Setată la înregistrare)';
+  }
+
+  @override
+  String get mainDietPoorDetail =>
+      'Adesea neechilibrată (alimente procesate etc.)';
+
+  @override
+  String get mainYourHealthGoals => 'Obiectivele tale de sănătate';
+
+  @override
+  String get mainNoGoalDefinedYet => 'Niciun obiectiv definit momentan.';
+
+  @override
+  String get mainDeleteAccountPermanentTitle =>
+      'Ștergere definitivă a contului';
+
+  @override
+  String get mainDeleteAccountGdprNotice =>
+      'În conformitate cu cerințele Apple (5.1.1(v)), Google Play și GDPR, îți poți șterge definitiv contul și toate datele personale.';
+
+  @override
+  String get mainVipStoreManageNotice =>
+      'Abonamentele NutriZen VIP sunt gestionate direct de magazinul de aplicații (Google Play / App Store). Poți anula sau modifica reînnoirea oricând din setările abonamentului.';
+
+  @override
+  String mainScannedItemsPressFinish(int count) {
+    return '$count articol(e) scanat(e). Apasă Finalizare când ai terminat.';
+  }
+
+  @override
+  String get notifCarbSpikeTitle => 'Sfat Energie 🚶';
+
+  @override
+  String get notifCarbSpikeBody =>
+      'Această masă este bogată în carbohidrați. O plimbare de 15 minute te poate ajuta să îți menții energia stabilă.';
+
+  @override
+  String get notifRecoveryFastTitle => 'Recuperare și Post ⏱️';
+
+  @override
+  String get notifRecoveryFastBody =>
+      'Activitate intensă înregistrată. Hidratează-te bine și prioritizează proteinele în următoarea fereastră alimentară.';
+
+  @override
+  String get notifFridayPredictTitle => 'Anticipează weekendul! 🍕';
+
+  @override
+  String get notifFridayPredictBody =>
+      'Serile de vineri sunt adesea tentante. Aruncă o privire la ideile de rețete echilibrate pentru a te bucura liniștit.';
+
+  @override
+  String get notifPlateauTitle => 'Perioadă de stagnare detectată 🛑';
+
+  @override
+  String get notifPlateauBody =>
+      'Greutatea ta pare stabilă în ciuda deficitului. O scurtă pauză la menținere (5–7 zile) îți poate ajuta organismul.';
+
+  @override
+  String get notifPlateauReturn =>
+      'Stagnare detectată: ia în calcul 5–7 zile la menținere calorică pentru a relua progresul (nu este sfat medical).';
+
+  @override
+  String get notifSleepCravingTitle => 'Somn și Apetit ⚡';
+
+  @override
+  String get notifSleepCravingBody =>
+      'Cu mai puțin de 6 ore de somn, poftele sunt mai frecvente. Prioritizează proteinele și fibrele azi!';
+
+  @override
+  String get notifFridayEveningTitle => 'Anticipează-ți seara! 🍕';
+
+  @override
+  String get notifFridayEveningBody =>
+      'Serile de vineri pot duce la excese. Descoperă rețete reconfortante și echilibrate în fila Meniuri & AI!';
+
+  @override
+  String get notifDuelCreatedTitle => 'Provocare Nouă Lansată! 🔥';
+
+  @override
+  String notifDuelCreatedBody(String opponent, String theme) {
+    return 'Ai provocat pe $opponent la $theme!';
+  }
+
+  @override
+  String get notifDuelAcceptedTitle => 'Duel Acceptat! ⚔️';
+
+  @override
+  String get notifDuelAcceptedBody =>
+      'Duelul este acum activ. Să câștige cel mai bun!';
+
+  @override
+  String get notifEncouragementSentTitle => 'Încurajare trimisă! 💪';
+
+  @override
+  String notifEncouragementSentBody(String name) {
+    return 'Ai trimis putere către $name!';
+  }
 }

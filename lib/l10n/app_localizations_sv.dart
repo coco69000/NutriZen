@@ -2005,4 +2005,228 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get profileDeduceGoalAi => 'Härled mål med AI';
+
+  @override
+  String get mainAiCalculatedOtherwise => 'Annars beräknat av AI';
+
+  @override
+  String get mainCategoryRating => 'Kategoribetyg';
+
+  @override
+  String get mainRegeneration36h => 'Regenerering (36t+)';
+
+  @override
+  String mainGoalWithDuration(String duration) {
+    return 'Mål: $duration';
+  }
+
+  @override
+  String mainStartWithPlan(String plan) {
+    return 'Starta: $plan';
+  }
+
+  @override
+  String get mainEatTooSweetQuestion => 'Tendens att äta för sött?';
+
+  @override
+  String get mainEatTooSaltyQuestion => 'Tendens att äta för salt?';
+
+  @override
+  String mainCodeAdded(String code) {
+    return 'Kod tillagd: $code';
+  }
+
+  @override
+  String get mainNextChallengeCongrats =>
+      'Grattis till dina framsteg! Vad är din nästa utmaning?';
+
+  @override
+  String get mainGoalReachedKeepGoing => 'Du har nått ditt mål. Fortsätt så!';
+
+  @override
+  String mainProductsAddedHistory(int added, int total) {
+    return '$added / $total produkter tillagda i din historik.';
+  }
+
+  @override
+  String mainGoalWithLabel(String goal) {
+    return 'Mål: $goal';
+  }
+
+  @override
+  String mainWeeklyBurnedProgress(String burned, String goal) {
+    return '$burned / $goal kcal förbrända';
+  }
+
+  @override
+  String mainWorkoutSetsRepsRest(String sets, String reps, String rest) {
+    return '$sets set × $reps reps (vila: ${rest}s)';
+  }
+
+  @override
+  String get mainExploreExercisesSubtitle =>
+      'Utforska över 800 övningar med visuella guider';
+
+  @override
+  String mainSaveWeightForDate(String date) {
+    return 'Spara vikt för $date';
+  }
+
+  @override
+  String mainConfirmDeleteWeightDate(String date) {
+    return 'Vill du verkligen ta bort vägningen från $date?';
+  }
+
+  @override
+  String get mainNoEcoDataProduct =>
+      'Ingen detaljerad miljödata tillgänglig för denna produkt.';
+
+  @override
+  String mainRecipeAddedName(String name) {
+    return 'Recept tillagt: $name';
+  }
+
+  @override
+  String mainEstimatedByAiSource(String source) {
+    return 'Uppskattat av AI ($source)';
+  }
+
+  @override
+  String mainFastStartedEndAt(String time) {
+    return 'Fasta startad! Beräknat slut kl. $time';
+  }
+
+  @override
+  String mainFastAddedOnDate(String plan, String date) {
+    return 'Fasta $plan tillagd $date';
+  }
+
+  @override
+  String get mainDatePassed => 'Detta datum har passerat.';
+
+  @override
+  String mainStartAtTime(String time) {
+    return 'Start: $time';
+  }
+
+  @override
+  String mainFastOfDuration(String duration) {
+    return 'Fasta på $duration';
+  }
+
+  @override
+  String mainEndedOnDate(String date) {
+    return 'Avslutad $date';
+  }
+
+  @override
+  String get mainRecommendedForYou => 'Rekommenderas för dig';
+
+  @override
+  String mainScannedOnDate(String date) {
+    return 'Skannad $date';
+  }
+
+  @override
+  String mainEstimatedLeanMass(String mass) {
+    return 'Beräknad fettfri massa: $mass kg';
+  }
+
+  @override
+  String mainCountryAtSignup(String country) {
+    return 'Land: $country (Angivet vid registrering)';
+  }
+
+  @override
+  String get mainDietPoorDetail => 'Ofta obalanserad (processad mat m.m.)';
+
+  @override
+  String get mainYourHealthGoals => 'Dina hälsomål';
+
+  @override
+  String get mainNoGoalDefinedYet => 'Inget mål definierat ännu.';
+
+  @override
+  String get mainDeleteAccountPermanentTitle => 'Permanent radering av konto';
+
+  @override
+  String get mainDeleteAccountGdprNotice =>
+      'I enlighet med kraven från Apple (5.1.1(v)), Google Play och GDPR kan du radera ditt konto permanent och ta bort alla dina personuppgifter.';
+
+  @override
+  String get mainVipStoreManageNotice =>
+      'NutriZen VIP-prenumerationer hanteras direkt av din appbutik (Google Play / App Store). Du kan när som helst avsluta eller ändra förnyelsen i dina prenumerationsinställningar.';
+
+  @override
+  String mainScannedItemsPressFinish(int count) {
+    return '$count vara/varor skannade. Tryck på Slutför när du är klar.';
+  }
+
+  @override
+  String get notifCarbSpikeTitle => 'Energitips 🚶';
+
+  @override
+  String get notifCarbSpikeBody =>
+      'Denna måltid är rik på kolhydrater. En 15-minuters promenad kan hjälpa till att hålla din energi stabil.';
+
+  @override
+  String get notifRecoveryFastTitle => 'Återhämtning & Fasta ⏱️';
+
+  @override
+  String get notifRecoveryFastBody =>
+      'Intensiv träning loggad. Kom ihåg att dricka ordentligt och prioritera protein i ditt nästa ätfönster.';
+
+  @override
+  String get notifFridayPredictTitle => 'Planera helgen! 🍕';
+
+  @override
+  String get notifFridayPredictBody =>
+      'Fredagskvällar är ofta frestande. Kolla in dina balanserade receptidéer för att njuta med gott samvete.';
+
+  @override
+  String get notifPlateauTitle => 'Viktplatå upptäckt 🛑';
+
+  @override
+  String get notifPlateauBody =>
+      'Din vikt verkar stabil trots ditt underskott. En kort paus på underhåll (5–7 dagar) kan hjälpa kroppen att återhämta sig.';
+
+  @override
+  String get notifPlateauReturn =>
+      'Platå upptäckt: överväg 5–7 dagar på underhållskalorier för att få ny fart (ej medicinsk rådgivning).';
+
+  @override
+  String get notifSleepCravingTitle => 'Sömn & Aptit ⚡';
+
+  @override
+  String get notifSleepCravingBody =>
+      'Med mindre än 6 timmars sömn blir suget starkare. Prioritera protein och fibrer idag!';
+
+  @override
+  String get notifFridayEveningTitle => 'Planera din kväll! 🍕';
+
+  @override
+  String get notifFridayEveningBody =>
+      'Fredagskvällar frestar lätt till överätande. Upptäck balanserade recept under Menyer & AI!';
+
+  @override
+  String get notifDuelCreatedTitle => 'Ny Utmaning Startad! 🔥';
+
+  @override
+  String notifDuelCreatedBody(String opponent, String theme) {
+    return 'Du utmanade $opponent i $theme!';
+  }
+
+  @override
+  String get notifDuelAcceptedTitle => 'Duell Accepterad! ⚔️';
+
+  @override
+  String get notifDuelAcceptedBody => 'Duellen är nu aktiv. Må bäste vinna!';
+
+  @override
+  String get notifEncouragementSentTitle => 'Uppmuntran skickad! 💪';
+
+  @override
+  String notifEncouragementSentBody(String name) {
+    return 'Du skickade styrka till $name!';
+  }
 }

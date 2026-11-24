@@ -872,5 +872,233 @@
   "profileDeleteAccountReauth": "Par sécurité avant la suppression définitive de toutes vos données, veuillez confirmer votre mot de passe.",
   "profileHiddenTabs": "Onglets masqués",
   "profileDragToReorder": "Glisser pour réorganiser",
-  "profileDeduceGoalAi": "Déduire l'objectif avec l'IA"
+  "profileDeduceGoalAi": "Déduire l'objectif avec l'IA",
+  "mainAiCalculatedOtherwise": "Calculées par IA sinon",
+  "mainCategoryRating": "Note Catégorie",
+  "mainRegeneration36h": "Régénération (36h+)",
+  "mainGoalWithDuration": "Objectif : {duration}",
+  "@mainGoalWithDuration": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "mainStartWithPlan": "Démarrer : {plan}",
+  "@mainStartWithPlan": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  },
+  "mainEatTooSweetQuestion": "Tendance à manger trop sucré ?",
+  "mainEatTooSaltyQuestion": "Tendance à manger trop salé ?",
+  "mainCodeAdded": "Code ajouté : {code}",
+  "@mainCodeAdded": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "mainNextChallengeCongrats": "Félicitations pour votre progression ! Quel est votre prochain défi ?",
+  "mainGoalReachedKeepGoing": "Vous avez atteint votre objectif. Continuez sur cette lancée !",
+  "mainProductsAddedHistory": "{added} / {total} produits ajoutés à votre historique.",
+  "@mainProductsAddedHistory": {
+    "placeholders": {
+      "added": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "mainGoalWithLabel": "Objectif : {goal}",
+  "@mainGoalWithLabel": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "mainWeeklyBurnedProgress": "{burned} / {goal} kcal brûlées",
+  "@mainWeeklyBurnedProgress": {
+    "placeholders": {
+      "burned": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "mainWorkoutSetsRepsRest": "{sets} séries × {reps} reps (repos : {rest}s)",
+  "@mainWorkoutSetsRepsRest": {
+    "placeholders": {
+      "sets": {
+        "type": "String"
+      },
+      "reps": {
+        "type": "String"
+      },
+      "rest": {
+        "type": "String"
+      }
+    }
+  },
+  "mainExploreExercisesSubtitle": "Explorez plus de 800 exercices avec guides visuels",
+  "mainSaveWeightForDate": "Enregistrer le poids pour le {date}",
+  "@mainSaveWeightForDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "mainConfirmDeleteWeightDate": "Voulez-vous vraiment supprimer la pesée du {date} ?",
+  "@mainConfirmDeleteWeightDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "mainNoEcoDataProduct": "Aucune donnée environnementale détaillée disponible pour ce produit.",
+  "mainRecipeAddedName": "Recette ajoutée : {name}",
+  "@mainRecipeAddedName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mainEstimatedByAiSource": "Estimé par IA ({source})",
+  "@mainEstimatedByAiSource": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "mainFastStartedEndAt": "Jeûne démarré ! Fin prévue à {time}",
+  "@mainFastStartedEndAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "mainFastAddedOnDate": "Jeûne {plan} ajouté le {date}",
+  "@mainFastAddedOnDate": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "mainDatePassed": "Cette date est passée.",
+  "mainStartAtTime": "Début : {time}",
+  "@mainStartAtTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "mainFastOfDuration": "Jeûne de {duration}",
+  "@mainFastOfDuration": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "mainEndedOnDate": "Terminé le {date}",
+  "@mainEndedOnDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "mainRecommendedForYou": "Recommandé pour vous",
+  "mainScannedOnDate": "Scanné le {date}",
+  "@mainScannedOnDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "mainEstimatedLeanMass": "Masse maigre estimée : {mass} kg",
+  "@mainEstimatedLeanMass": {
+    "placeholders": {
+      "mass": {
+        "type": "String"
+      }
+    }
+  },
+  "mainCountryAtSignup": "Pays : {country} (Défini à l'inscription)",
+  "@mainCountryAtSignup": {
+    "placeholders": {
+      "country": {
+        "type": "String"
+      }
+    }
+  },
+  "mainDietPoorDetail": "Souvent peu équilibrée (transformés, etc.)",
+  "mainYourHealthGoals": "Vos objectifs de santé",
+  "mainNoGoalDefinedYet": "Aucun objectif défini pour le moment.",
+  "mainDeleteAccountPermanentTitle": "Suppression définitive du compte",
+  "mainDeleteAccountGdprNotice": "Conformément aux exigences d'Apple (5.1.1(v)), de Google Play et du RGPD, vous pouvez supprimer définitivement votre compte et effacer l'intégralité de vos données personnelles.",
+  "mainVipStoreManageNotice": "Les abonnements NutriZen VIP sont gérés directement par votre boutique d'applications (Google Play / App Store). Vous pouvez annuler ou modifier votre renouvellement à tout moment depuis vos paramètres d'abonnement.",
+  "mainScannedItemsPressFinish": "{count} article(s) scanné(s). Appuyez sur Terminer lorsque vous avez terminé.",
+  "@mainScannedItemsPressFinish": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notifCarbSpikeTitle": "Astuce Énergie 🚶",
+  "notifCarbSpikeBody": "Ce repas est riche en glucides. Une marche de 15 minutes peut vous aider à garder une énergie stable.",
+  "notifRecoveryFastTitle": "Récupération & Jeûne ⏱️",
+  "notifRecoveryFastBody": "Activité intense enregistrée. Pensez à bien vous hydrater et à privilégier les protéines lors de votre prochaine fenêtre alimentaire.",
+  "notifFridayPredictTitle": "Anticipez le week-end ! 🍕",
+  "notifFridayPredictBody": "Le vendredi soir est souvent plus tentant. Jetez un œil à vos idées de recettes équilibrées pour vous faire plaisir sereinement.",
+  "notifPlateauTitle": "Période de stagnation détectée 🛑",
+  "notifPlateauBody": "Votre poids semble stable malgré votre déficit. Une courte pause au maintien calorique (5 à 7 jours) peut aider votre organisme à souffler.",
+  "notifPlateauReturn": "Stagnation détectée : prévoyez 5 à 7 jours au maintien calorique pour retrouver de l'élan (hors avis médical).",
+  "notifSleepCravingTitle": "Sommeil & Appétit ⚡",
+  "notifSleepCravingBody": "Avec moins de 6h de sommeil, les envies de grignotage sont plus fréquentes. Privilégiez les protéines et les fibres aujourd'hui !",
+  "notifFridayEveningTitle": "Anticipez votre soirée ! 🍕",
+  "notifFridayEveningBody": "Le vendredi soir est propice aux excès. Découvrez nos recettes réconfortantes et équilibrées dans l'onglet Menus & IA !",
+  "notifDuelCreatedTitle": "Nouveau Défi Lancé ! 🔥",
+  "notifDuelCreatedBody": "Vous avez défié {opponent} sur le thème {theme} !",
+  "@notifDuelCreatedBody": {
+    "placeholders": {
+      "opponent": {
+        "type": "String"
+      },
+      "theme": {
+        "type": "String"
+      }
+    }
+  },
+  "notifDuelAcceptedTitle": "Duel Accepté ! ⚔️",
+  "notifDuelAcceptedBody": "Le duel est désormais actif. Que le meilleur gagne !",
+  "notifEncouragementSentTitle": "Encouragement envoyé ! 💪",
+  "notifEncouragementSentBody": "Vous avez envoyé de la force à {name} !",
+  "@notifEncouragementSentBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

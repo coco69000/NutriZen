@@ -2034,4 +2034,232 @@ class AppLocalizationsEl extends AppLocalizations {
 
   @override
   String get profileDeduceGoalAi => 'Εκτίμηση στόχου με AI';
+
+  @override
+  String get mainAiCalculatedOtherwise => 'Αλλιώς υπολογίζεται από AI';
+
+  @override
+  String get mainCategoryRating => 'Βαθμολογία Κατηγορίας';
+
+  @override
+  String get mainRegeneration36h => 'Αναγέννηση (36ώ+)';
+
+  @override
+  String mainGoalWithDuration(String duration) {
+    return 'Στόχος: $duration';
+  }
+
+  @override
+  String mainStartWithPlan(String plan) {
+    return 'Έναρξη: $plan';
+  }
+
+  @override
+  String get mainEatTooSweetQuestion => 'Τάση να τρώτε πολύ γλυκά;';
+
+  @override
+  String get mainEatTooSaltyQuestion => 'Τάση να τρώτε πολύ αλμυρά;';
+
+  @override
+  String mainCodeAdded(String code) {
+    return 'Προστέθηκε κωδικός: $code';
+  }
+
+  @override
+  String get mainNextChallengeCongrats =>
+      'Συγχαρητήρια για την πρόοδό σας! Ποια είναι η επόμενη πρόκλησή σας;';
+
+  @override
+  String get mainGoalReachedKeepGoing =>
+      'Πετύχατε τον στόχο σας. Συνεχίστε έτσι!';
+
+  @override
+  String mainProductsAddedHistory(int added, int total) {
+    return '$added / $total προϊόντα προστέθηκαν στο ιστορικό σας.';
+  }
+
+  @override
+  String mainGoalWithLabel(String goal) {
+    return 'Στόχος: $goal';
+  }
+
+  @override
+  String mainWeeklyBurnedProgress(String burned, String goal) {
+    return '$burned / $goal kcal καύση';
+  }
+
+  @override
+  String mainWorkoutSetsRepsRest(String sets, String reps, String rest) {
+    return '$sets σετ × $reps επαν. (ξεκούραση: $restδ)';
+  }
+
+  @override
+  String get mainExploreExercisesSubtitle =>
+      'Εξερευνήστε πάνω από 800 ασκήσεις με οπτικούς οδηγούς';
+
+  @override
+  String mainSaveWeightForDate(String date) {
+    return 'Αποθήκευση βάρους για $date';
+  }
+
+  @override
+  String mainConfirmDeleteWeightDate(String date) {
+    return 'Θέλετε σίγουρα να διαγράψετε τη ζύγιση της $date;';
+  }
+
+  @override
+  String get mainNoEcoDataProduct =>
+      'Δεν υπάρχουν διαθέσιμα λεπτομερή περιβαλλοντικά δεδομένα για αυτό το προϊόν.';
+
+  @override
+  String mainRecipeAddedName(String name) {
+    return 'Η συνταγή προστέθηκε: $name';
+  }
+
+  @override
+  String mainEstimatedByAiSource(String source) {
+    return 'Εκτίμηση από AI ($source)';
+  }
+
+  @override
+  String mainFastStartedEndAt(String time) {
+    return 'Η νηστεία ξεκίνησε! Αναμενόμενη λήξη στις $time';
+  }
+
+  @override
+  String mainFastAddedOnDate(String plan, String date) {
+    return 'Νηστεία $plan προστέθηκε στις $date';
+  }
+
+  @override
+  String get mainDatePassed => 'Αυτή η ημερομηνία έχει περάσει.';
+
+  @override
+  String mainStartAtTime(String time) {
+    return 'Έναρξη: $time';
+  }
+
+  @override
+  String mainFastOfDuration(String duration) {
+    return 'Νηστεία $duration';
+  }
+
+  @override
+  String mainEndedOnDate(String date) {
+    return 'Ολοκληρώθηκε στις $date';
+  }
+
+  @override
+  String get mainRecommendedForYou => 'Προτείνεται για εσάς';
+
+  @override
+  String mainScannedOnDate(String date) {
+    return 'Σαρώθηκε στις $date';
+  }
+
+  @override
+  String mainEstimatedLeanMass(String mass) {
+    return 'Εκτιμώμενη άλιπη μάζα: $mass kg';
+  }
+
+  @override
+  String mainCountryAtSignup(String country) {
+    return 'Χώρα: $country (Ορίστηκε κατά την εγγραφή)';
+  }
+
+  @override
+  String get mainDietPoorDetail =>
+      'Συχνά μη ισορροπημένη (επεξεργασμένα κ.λπ.)';
+
+  @override
+  String get mainYourHealthGoals => 'Οι στόχοι υγείας σας';
+
+  @override
+  String get mainNoGoalDefinedYet => 'Δεν έχει οριστεί ακόμα στόχος.';
+
+  @override
+  String get mainDeleteAccountPermanentTitle => 'Οριστική διαγραφή λογαριασμού';
+
+  @override
+  String get mainDeleteAccountGdprNotice =>
+      'Σύμφωνα με τις απαιτήσεις των Apple (5.1.1(v)), Google Play και GDPR, μπορείτε να διαγράψετε οριστικά τον λογαριασμό σας και όλα τα προσωπικά σας δεδομένα.';
+
+  @override
+  String get mainVipStoreManageNotice =>
+      'Οι συνδρομές NutriZen VIP διαχειρίζονται απευθείας από το κατάστημα εφαρμογών σας (Google Play / App Store). Μπορείτε να ακυρώσετε ή να τροποποιήσετε την ανανέωση ανά πάσα στιγμή από τις ρυθμίσεις συνδρομών.';
+
+  @override
+  String mainScannedItemsPressFinish(int count) {
+    return 'Σαρώθηκαν $count προϊόντα. Πατήστε Τέλος όταν ολοκληρώσετε.';
+  }
+
+  @override
+  String get notifCarbSpikeTitle => 'Συμβουλή Ενέργειας 🚶';
+
+  @override
+  String get notifCarbSpikeBody =>
+      'Αυτό το γεύμα είναι πλούσιο σε υδατάνθρακες. Ένας περίπατος 15 λεπτών μπορεί να βοηθήσει στη σταθερή ενέργεια.';
+
+  @override
+  String get notifRecoveryFastTitle => 'Αποκατάσταση & Νηστεία ⏱️';
+
+  @override
+  String get notifRecoveryFastBody =>
+      'Καταγράφηκε έντονη δραστηριότητα. Θυμηθείτε να ενυδατωθείτε καλά και να προτιμήσετε πρωτεΐνες στο επόμενο παράθυρο φαγητού.';
+
+  @override
+  String get notifFridayPredictTitle =>
+      'Προετοιμαστείτε για το Σαββατοκύριακο! 🍕';
+
+  @override
+  String get notifFridayPredictBody =>
+      'Τα βράδια της Παρασκευής είναι συχνά δελεαστικά. Δείτε τις ισορροπημένες συνταγές σας για να απολαύσετε χωρίς ενοχές.';
+
+  @override
+  String get notifPlateauTitle => 'Εντοπίστηκε στασιμότητα βάρους 🛑';
+
+  @override
+  String get notifPlateauBody =>
+      'Το βάρος σας φαίνεται σταθερό παρά το έλλειμμα. Ένα σύντομο διάλειμμα συντήρησης (5-7 ημέρες) μπορεί να βοηθήσει το σώμα σας.';
+
+  @override
+  String get notifPlateauReturn =>
+      'Εντοπίστηκε στασιμότητα: σκεφτείτε 5-7 ημέρες σε θερμίδες συντήρησης για νέα ώθηση (όχι ιατρική συμβουλή).';
+
+  @override
+  String get notifSleepCravingTitle => 'Ύπνος & Όρεξη ⚡';
+
+  @override
+  String get notifSleepCravingBody =>
+      'Με λιγότερο από 6 ώρες ύπνου, οι λιγούρες είναι πιο συχνές. Προτιμήστε πρωτεΐνες και φυτικές ίνες σήμερα!';
+
+  @override
+  String get notifFridayEveningTitle => 'Οργανώστε το βράδυ σας! 🍕';
+
+  @override
+  String get notifFridayEveningBody =>
+      'Τα βράδια της Παρασκευής ευνοούν τις υπερβολές. Ανακαλύψτε ισορροπημένες συνταγές στην καρτέλα Μενού & AI!';
+
+  @override
+  String get notifDuelCreatedTitle => 'Νέα Πρόκληση Ξεκίνησε! 🔥';
+
+  @override
+  String notifDuelCreatedBody(String opponent, String theme) {
+    return 'Προκαλέσατε τον/την $opponent στο $theme!';
+  }
+
+  @override
+  String get notifDuelAcceptedTitle => 'Η Μονομαχία Έγινε Αποδεκτή! ⚔️';
+
+  @override
+  String get notifDuelAcceptedBody =>
+      'Η μονομαχία είναι πλέον ενεργή. Ας κερδίσει ο καλύτερος!';
+
+  @override
+  String get notifEncouragementSentTitle => 'Εστάλη ενθάρρυνση! 💪';
+
+  @override
+  String notifEncouragementSentBody(String name) {
+    return 'Στείλατε δύναμη στον/στην $name!';
+  }
 }

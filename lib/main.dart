@@ -1076,8 +1076,8 @@ class _SetNewGoalScreenState extends State<SetNewGoalScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Text(
-                'Félicitations pour votre progression ! Quel est votre prochain défi ?',
+              Text(
+                AppLocalizations.of(context)!.mainNextChallengeCongrats,
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
@@ -1695,7 +1695,7 @@ class _AuthScreenState extends State<AuthScreen> {
                               ),
                             const SizedBox(height: 6),
                             _isLoading
-                                ? const Center(
+                                ? Center(
                                   child: Padding(
                                     padding: EdgeInsets.all(12),
                                     child: CircularProgressIndicator(),
@@ -2283,9 +2283,9 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       barrierDismissible: false,
       builder:
           (ctx) => AlertDialog(
-            title: const Text('🎉 Félicitations ! 🎉'),
-            content: const Text(
-              'Vous avez atteint votre objectif. Continuez sur cette lancée !',
+            title: Text(AppLocalizations.of(context)!.evolutionCongratulations),
+            content: Text(
+              AppLocalizations.of(context)!.mainGoalReachedKeepGoing,
             ),
             actions: [
               ElevatedButton(
@@ -2440,7 +2440,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              '$addedCount / ${scannedBarcodes.length} produits ajoutés à votre historique.',
+              AppLocalizations.of(context)!.mainProductsAddedHistory(addedCount, scannedBarcodes.length),
             ),
             backgroundColor: Colors.teal,
           ),
@@ -2862,7 +2862,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
         builder:
             (context) =>
                 _userProfile == null
-                    ? const Center(child: CircularProgressIndicator())
+                    ? Center(child: CircularProgressIndicator())
                     : FastingTab(
                       fastingHistory: _allFastingSessions,
                       addFastingSession: _addFastingSession,
@@ -2925,7 +2925,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
         builder:
             (context) =>
                 _userProfile == null
-                    ? const Center(child: CircularProgressIndicator())
+                    ? Center(child: CircularProgressIndicator())
                     : MenuPlanningTab(
                       mealPlans: _mealPlans,
                       allFoodEntries: _allFoodEntries,
@@ -3351,7 +3351,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
           (ctx) => AlertDialog(
             title: Row(
               children: [
-                const Text('🔥 '),
+                Text('🔥 '),
                 Text(
                   AppLocalizations.of(context)!.dashboardCurrentStreak(_currentStreak),
                   style: const TextStyle(fontWeight: FontWeight.bold),
@@ -5260,7 +5260,7 @@ class _DashboardTabState extends State<DashboardTab>
                       _proposeNewGoalWithAI(context);
                     },
                     icon: const Icon(Icons.auto_awesome),
-                    label: const Text('Générer un nouvel objectif via l\'IA'),
+                    label: Text(AppLocalizations.of(context)!.profileDeduceGoalAi),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.green.shade600,
                       foregroundColor: Colors.white,
@@ -5723,7 +5723,7 @@ class _DashboardTabState extends State<DashboardTab>
                 Icon(goalIcon, color: goalColor),
                 const SizedBox(width: 10),
                 Text(
-                  'Objectif : $goalText',
+                  AppLocalizations.of(context)!.mainGoalWithLabel(goalText),
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
               ],
@@ -6342,8 +6342,8 @@ class _ActivitiesTabState extends State<ActivitiesTab>
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Erreur IA: Réseau ou serveur indisponible.'),
+          SnackBar(
+            content: Text(AppLocalizations.of(context)!.commonServerConnectionError),
             backgroundColor: Colors.red,
           ),
         );
@@ -6445,7 +6445,7 @@ class _ActivitiesTabState extends State<ActivitiesTab>
     } catch (e) {
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erreur IA: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text(AppLocalizations.of(context)!.commonErrorWithDetails(e.toString())), backgroundColor: Colors.red),
         );
     } finally {
       setState(() => _isWorkoutLoading = false);
@@ -6543,7 +6543,7 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                           controller: calController,
                           decoration: InputDecoration(
                             labelText: AppLocalizations.of(context)!.caloriesBurnedOptional,
-                            hintText: 'Calculées par IA sinon',
+                            hintText: AppLocalizations.of(context)!.mainAiCalculatedOtherwise,
                           ),
                           keyboardType: TextInputType.number,
                         ),
@@ -6717,7 +6717,7 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    '${_caloriesBurnedThisWeek.toStringAsFixed(0)} / ${weeklyGoal.toStringAsFixed(0)} kcal brûlées',
+                                    AppLocalizations.of(context)!.mainWeeklyBurnedProgress(_caloriesBurnedThisWeek.toStringAsFixed(0), weeklyGoal.toStringAsFixed(0)),
                                     style: theme.textTheme.bodyMedium?.copyWith(
                                       fontWeight: FontWeight.w600,
                                       color: AppTheme.caloriesColor,
@@ -7013,12 +7013,12 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                       color: Colors.green.shade800,
                       size: 40,
                     ),
-                    title: const Text(
-                      "Bibliothèque d'exercices",
+                    title: Text(
+                      AppLocalizations.of(context)!.exerciseLibrary,
                       style: TextStyle(fontWeight: FontWeight.bold),
                     ),
-                    subtitle: const Text(
-                      "Explorez plus de 800 exercices avec guides visuels",
+                    subtitle: Text(
+                      AppLocalizations.of(context)!.mainExploreExercisesSubtitle,
                     ),
                     trailing: const Icon(Icons.arrow_forward_ios),
                     onTap: () {
@@ -7098,7 +7098,7 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                 ),
               ),
               if (_isActivityAiLoading)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16.0),
                   child: SkeletonLoadingCard(
                     title: "L'IA analyse votre séance de sport...",
@@ -7505,8 +7505,8 @@ class _EvolutionTabState extends State<EvolutionTab>
       if (mounted) {
         if (mounted)
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Erreur IA: Réseau ou Serveur indisponible.'),
+            SnackBar(
+              content: Text(AppLocalizations.of(context)!.commonServerConnectionError),
               backgroundColor: Colors.red,
             ),
           );
@@ -8479,7 +8479,7 @@ class _EvolutionTabState extends State<EvolutionTab>
                           ),
                         ),
                         if (_isAiAnalyzing)
-                          const Padding(
+                          Padding(
                             padding: EdgeInsets.only(top: 8.0),
                             child: Center(child: CircularProgressIndicator()),
                           ),
@@ -9772,7 +9772,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                               ),
                               child: ScoreCircle(
                                 score: _categoryHealthScore!,
-                                title: 'Note Catégorie',
+                                title: AppLocalizations.of(context)!.mainCategoryRating,
                               ),
                             ),
                         ],
@@ -10609,7 +10609,7 @@ class _CaloriesTabState extends State<CaloriesTab>
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
-                              'Recette ajoutée : ${newRecipeFood.name}',
+                              AppLocalizations.of(context)!.mainRecipeAddedName(newRecipeFood.name),
                             ),
                             backgroundColor: Colors.green,
                           ),
@@ -10634,7 +10634,7 @@ class _CaloriesTabState extends State<CaloriesTab>
                     Icons.qr_code_scanner,
                     color: Colors.green,
                   ),
-                  title: const Text('Scanner un Produit'),
+                  title: Text(AppLocalizations.of(context)!.scanProduct),
                   onTap: () {
                     Navigator.pop(ctx);
                     _scanProduct();
@@ -10751,7 +10751,7 @@ class _CaloriesTabState extends State<CaloriesTab>
           ),
           const SizedBox(height: 4),
           if (_isFoodAiLoading)
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(horizontal: 16.0),
               child: SkeletonLoadingCard(
                 title: "L'IA analyse votre plat...",
@@ -10840,7 +10840,7 @@ class _CaloriesTabState extends State<CaloriesTab>
                                       if (entry.isAiEstimated) ...[
                                         const SizedBox(height: 4),
                                         Text(
-                                          'Estimé par IA (${entry.source})',
+                                          AppLocalizations.of(context)!.mainEstimatedByAiSource(entry.source ?? 'IA'),
                                           style: theme.textTheme.bodySmall
                                               ?.copyWith(
                                                 fontStyle: FontStyle.italic,
@@ -12119,7 +12119,7 @@ class _FastingTabState extends State<FastingTab>
                           context: context,
                           builder:
                               (ctx) => AlertDialog(
-                                title: const Text('⚠️ Ajouter un jeûne'),
+                                title: Text('⚠️ ${AppLocalizations.of(context)!.fastingAddToDay}'),
                                 content: Text(
                                   'Vous êtes sur le point d\'ajouter un jeûne à votre programme le ${DateFormat('d MMMM yyyy', Localizations.maybeLocaleOf(context)?.toString()).format(_selectedDay)}.\n\nAssurez-vous d\'être en bonne santé et de vous hydrater suffisamment.',
                                 ),
@@ -12246,7 +12246,7 @@ class _FastingTabState extends State<FastingTab>
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'Objectif: ${_formatSessionDuration(totalDuration)}',
+                              AppLocalizations.of(context)!.mainGoalWithDuration(_formatSessionDuration(totalDuration)),
                               style: const TextStyle(
                                 fontSize: 14,
                                 color: Colors.grey,
@@ -12408,7 +12408,7 @@ class _FastingTabState extends State<FastingTab>
                   color: targetReached ? Colors.green : Colors.orange,
                 ),
                 title: Text(
-                  'Jeûne de ${_formatSessionDuration(session.duration)}',
+                  AppLocalizations.of(context)!.mainFastOfDuration(_formatSessionDuration(session.duration)),
                 ),
                 subtitle: Text(
                   'Terminé le ${DateFormat('d MMM yyyy à HH:mm', Localizations.maybeLocaleOf(context)?.toString()).format(session.endTime)}',
@@ -12614,7 +12614,7 @@ class _FastingPlanSelectionScreenState
         children: [
           if (recommendedPlans.isNotEmpty) ...[
             Text(
-              'Recommandé pour vous',
+              AppLocalizations.of(context)!.mainRecommendedForYou,
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                 color: Theme.of(context).primaryColor,
               ),
@@ -12636,7 +12636,7 @@ class _FastingPlanSelectionScreenState
           _selectedPlan != null
               ? FloatingActionButton.extended(
                 onPressed: () => Navigator.pop(context, _selectedPlan),
-                label: Text('Démarrer : ${_selectedPlan!.name}'),
+                label: Text(AppLocalizations.of(context)!.mainStartWithPlan(_selectedPlan!.name)),
                 icon: const Icon(Icons.play_arrow),
               )
               : null,
@@ -13231,7 +13231,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
     // NOUVEAU: On construit dynamiquement la liste des objectifs possibles
     List<DropdownMenuItem<String>> goalTypeItems = [
-      const DropdownMenuItem(
+      DropdownMenuItem(
         value: 'gain',
         child: Text('Prendre du poids/muscle'),
       ),
@@ -13251,7 +13251,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       appBar: AppBar(title: Text(AppLocalizations.of(context)!.profileMyProfileAndGoals)),
       body:
           _isLoading
-              ? const Center(child: CircularProgressIndicator())
+              ? Center(child: CircularProgressIndicator())
               : Form(
                 key: _formKey,
                 child: ListView(
@@ -13300,7 +13300,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                           Padding(
                             padding: const EdgeInsets.only(top: 8.0),
                             child: Text(
-                              'Masse maigre estimée : ${_editableProfile.leanBodyMass!.toStringAsFixed(1)} kg',
+                              AppLocalizations.of(context)!.mainEstimatedLeanMass(_editableProfile.leanBodyMass!.toStringAsFixed(1)),
                               style: const TextStyle(
                                 color: Colors.teal,
                                 fontWeight: FontWeight.bold,
@@ -13326,7 +13326,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  'Pays : ${Countries.nameOf(_editableProfile.countryCode)} ${_editableProfile.countryCode.flagEmoji} (Défini à l\'inscription)',
+                                  AppLocalizations.of(context)!.mainCountryAtSignup('${Countries.nameOf(_editableProfile.countryCode)} ${_editableProfile.countryCode.flagEmoji}'),
                                   style: const TextStyle(
                                     color: Colors.grey,
                                     fontSize: 14,
@@ -13372,22 +13372,22 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                         DropdownButtonFormField<String>(
                           isExpanded: true,
                           initialValue: _editableProfile.dietQuality,
-                          decoration: const InputDecoration(
-                            labelText: 'Qualité globale de votre alimentation',
+                          decoration: InputDecoration(
+                            labelText: AppLocalizations.of(context)!.onboardingDietQualityQuestion,
                           ),
-                          items: const [
+                          items: [
                             DropdownMenuItem(
                               value: 'saine',
-                              child: Text('Plutôt saine et équilibrée'),
+                              child: Text(AppLocalizations.of(context)!.dietHealthy),
                             ),
                             DropdownMenuItem(
                               value: 'moyenne',
-                              child: Text('Variable, avec des excès'),
+                              child: Text(AppLocalizations.of(context)!.dietMedium),
                             ),
                             DropdownMenuItem(
                               value: 'peu_saine',
                               child: Text(
-                                'Souvent peu équilibrée (transformés, etc.)',
+                                AppLocalizations.of(context)!.mainDietPoorDetail,
                               ),
                             ),
                           ],
@@ -13433,7 +13433,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                 ),
                           ),
                         SwitchListTile(
-                          title: const Text('Tendance à manger trop sucré ?'),
+                          title: Text(AppLocalizations.of(context)!.mainEatTooSweetQuestion),
                           value: _editableProfile.tendsToEatSugary,
                           onChanged:
                               (v) => setState(
@@ -13443,7 +13443,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                               ),
                         ),
                         SwitchListTile(
-                          title: const Text('Tendance à manger trop salé ?'),
+                          title: Text(AppLocalizations.of(context)!.mainEatTooSaltyQuestion),
                           value: _editableProfile.tendsToEatSalty,
                           onChanged:
                               (v) => setState(
@@ -13456,7 +13456,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                     ),
                     const SizedBox(height: 32),
                     Text(
-                      'Vos objectifs de santé',
+                      AppLocalizations.of(context)!.mainYourHealthGoals,
                       style: Theme.of(context).textTheme.headlineSmall
                           ?.copyWith(fontWeight: FontWeight.bold),
                     ),
@@ -13709,7 +13709,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    'Suppression définitive du compte',
+                                    AppLocalizations.of(context)!.mainDeleteAccountPermanentTitle,
                                     style: TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 16,
@@ -13721,7 +13721,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              'Conformément aux exigences d\'Apple (5.1.1(v)), de Google Play et du RGPD, vous pouvez supprimer définitivement votre compte et effacer l\'intégralité de vos données personnelles.',
+                              AppLocalizations.of(context)!.mainDeleteAccountGdprNotice,
                               style: TextStyle(
                                 fontSize: 12,
                                 color: Colors.red.shade900,
@@ -13777,7 +13777,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           (ctx) => StatefulBuilder(
             builder:
                 (dialogCtx, setModalState) => AlertDialog(
-                  title: const Row(
+                  title: Row(
                     children: [
                       Icon(Icons.lock_outline, color: Colors.amber),
                       SizedBox(width: 8),
@@ -13903,7 +13903,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                   color: Colors.white,
                                 ),
                               )
-                              : const Text('Supprimer mon compte'),
+                              : Text(AppLocalizations.of(context)!.deleteAccount),
                     ),
                   ],
                 ),
@@ -14250,8 +14250,8 @@ class _GoalsTabState extends State<GoalsTab> {
         child: ListView(
           padding: const EdgeInsets.all(16.0),
           children: [
-            const ModernSectionHeader(
-              title: 'Définissez vos objectifs',
+            ModernSectionHeader(
+              title: AppLocalizations.of(context)!.profileMyProfileAndGoals,
               icon: Icons.flag_rounded,
             ),
             if (_isGoalAiLoading)
@@ -14262,7 +14262,7 @@ class _GoalsTabState extends State<GoalsTab> {
             const SizedBox(height: 12),
             _buildGoalCard(
               context: context,
-              title: 'Objectif de Poids / Muscle',
+              title: AppLocalizations.of(context)!.profileMainGoal,
               icon: Icons.monitor_weight,
               content: Column(
                 children: [
@@ -14801,8 +14801,8 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       builder:
           (ctx) => AlertDialog(
             title: Text(AppLocalizations.of(context)!.subManage),
-            content: const Text(
-              'Les abonnements NutriZen VIP sont gérés directement par votre boutique d\'applications (Google Play / App Store). Vous pouvez annuler ou modifier votre renouvellement à tout moment depuis vos paramètres d\'abonnement.',
+            content: Text(
+              AppLocalizations.of(context)!.mainVipStoreManageNotice,
             ),
             actions: [
               TextButton(
@@ -14860,7 +14860,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Erreur restauration : $e'),
+            content: Text(AppLocalizations.of(context)!.commonErrorWithDetails(e.toString())),
             backgroundColor: Colors.red,
           ),
         );
@@ -15931,7 +15931,7 @@ class _ScannerPageState extends State<ScannerPage> {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('Code ajouté: $barcodeValue'),
+                      content: Text(AppLocalizations.of(context)!.mainCodeAdded(barcodeValue)),
                       duration: const Duration(seconds: 1),
                     ),
                   );
@@ -15991,7 +15991,7 @@ class _ScannerPageState extends State<ScannerPage> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '${_scannedCodes.length} article(s) scanné(s). Appuyez sur Terminer lorsque vous avez terminé.',
+                    AppLocalizations.of(context)!.mainScannedItemsPressFinish(_scannedCodes.length),
                     style: const TextStyle(color: Colors.grey),
                   ),
                 ],

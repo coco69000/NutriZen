@@ -2019,4 +2019,232 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get profileDeduceGoalAi => 'Deduci l\'obiettivo con l\'IA';
+
+  @override
+  String get mainAiCalculatedOtherwise => 'Calcolate dall\'IA altrimenti';
+
+  @override
+  String get mainCategoryRating => 'Voto Categoria';
+
+  @override
+  String get mainRegeneration36h => 'Rigenerazione (36h+)';
+
+  @override
+  String mainGoalWithDuration(String duration) {
+    return 'Obiettivo: $duration';
+  }
+
+  @override
+  String mainStartWithPlan(String plan) {
+    return 'Avvia: $plan';
+  }
+
+  @override
+  String get mainEatTooSweetQuestion => 'Tendenza a mangiare troppo dolce?';
+
+  @override
+  String get mainEatTooSaltyQuestion => 'Tendenza a mangiare troppo salato?';
+
+  @override
+  String mainCodeAdded(String code) {
+    return 'Codice aggiunto: $code';
+  }
+
+  @override
+  String get mainNextChallengeCongrats =>
+      'Congratulazioni per i tuoi progressi! Qual è la tua prossima sfida?';
+
+  @override
+  String get mainGoalReachedKeepGoing =>
+      'Hai raggiunto il tuo obiettivo. Continua così!';
+
+  @override
+  String mainProductsAddedHistory(int added, int total) {
+    return '$added / $total prodotti aggiunti alla cronologia.';
+  }
+
+  @override
+  String mainGoalWithLabel(String goal) {
+    return 'Obiettivo: $goal';
+  }
+
+  @override
+  String mainWeeklyBurnedProgress(String burned, String goal) {
+    return '$burned / $goal kcal bruciate';
+  }
+
+  @override
+  String mainWorkoutSetsRepsRest(String sets, String reps, String rest) {
+    return '$sets serie × $reps rip. (riposo: ${rest}s)';
+  }
+
+  @override
+  String get mainExploreExercisesSubtitle =>
+      'Esplora oltre 800 esercizi con guide visive';
+
+  @override
+  String mainSaveWeightForDate(String date) {
+    return 'Salva peso per il $date';
+  }
+
+  @override
+  String mainConfirmDeleteWeightDate(String date) {
+    return 'Vuoi davvero eliminare la pesata del $date?';
+  }
+
+  @override
+  String get mainNoEcoDataProduct =>
+      'Nessun dato ambientale dettagliato disponibile per questo prodotto.';
+
+  @override
+  String mainRecipeAddedName(String name) {
+    return 'Ricetta aggiunta: $name';
+  }
+
+  @override
+  String mainEstimatedByAiSource(String source) {
+    return 'Stimato dall\'IA ($source)';
+  }
+
+  @override
+  String mainFastStartedEndAt(String time) {
+    return 'Digiuno avviato! Fine prevista alle $time';
+  }
+
+  @override
+  String mainFastAddedOnDate(String plan, String date) {
+    return 'Digiuno $plan aggiunto il $date';
+  }
+
+  @override
+  String get mainDatePassed => 'Questa data è passata.';
+
+  @override
+  String mainStartAtTime(String time) {
+    return 'Inizio: $time';
+  }
+
+  @override
+  String mainFastOfDuration(String duration) {
+    return 'Digiuno di $duration';
+  }
+
+  @override
+  String mainEndedOnDate(String date) {
+    return 'Terminato il $date';
+  }
+
+  @override
+  String get mainRecommendedForYou => 'Consigliato per te';
+
+  @override
+  String mainScannedOnDate(String date) {
+    return 'Scansionato il $date';
+  }
+
+  @override
+  String mainEstimatedLeanMass(String mass) {
+    return 'Massa magra stimata: $mass kg';
+  }
+
+  @override
+  String mainCountryAtSignup(String country) {
+    return 'Paese: $country (Impostato alla registrazione)';
+  }
+
+  @override
+  String get mainDietPoorDetail =>
+      'Spesso poco equilibrata (cibi processati, ecc.)';
+
+  @override
+  String get mainYourHealthGoals => 'I tuoi obiettivi di salute';
+
+  @override
+  String get mainNoGoalDefinedYet => 'Nessun obiettivo definito al momento.';
+
+  @override
+  String get mainDeleteAccountPermanentTitle =>
+      'Eliminazione definitiva dell\'account';
+
+  @override
+  String get mainDeleteAccountGdprNotice =>
+      'In conformità con i requisiti di Apple (5.1.1(v)), Google Play e GDPR, puoi eliminare definitivamente il tuo account e cancellare tutti i tuoi dati personali.';
+
+  @override
+  String get mainVipStoreManageNotice =>
+      'Gli abbonamenti NutriZen VIP sono gestiti direttamente dal tuo store (Google Play / App Store). Puoi annullare o modificare il rinnovo in qualsiasi momento dalle impostazioni dell\'abbonamento.';
+
+  @override
+  String mainScannedItemsPressFinish(int count) {
+    return '$count articolo/i scansionato/i. Tocca Fine quando hai finito.';
+  }
+
+  @override
+  String get notifCarbSpikeTitle => 'Consiglio Energia 🚶';
+
+  @override
+  String get notifCarbSpikeBody =>
+      'Questo pasto è ricco di carboidrati. Una passeggiata di 15 minuti può aiutarti a mantenere l\'energia stabile.';
+
+  @override
+  String get notifRecoveryFastTitle => 'Recupero e Digiuno ⏱️';
+
+  @override
+  String get notifRecoveryFastBody =>
+      'Attività intensa registrata. Ricorda di idratarti bene e privilegiare le proteine nella tua prossima finestra alimentare.';
+
+  @override
+  String get notifFridayPredictTitle => 'Anticipa il weekend! 🍕';
+
+  @override
+  String get notifFridayPredictBody =>
+      'Il venerdì sera è spesso più invitante. Dai un\'occhiata alle tue ricette equilibrate per concederti un piacere sereno.';
+
+  @override
+  String get notifPlateauTitle => 'Stallo del peso rilevato 🛑';
+
+  @override
+  String get notifPlateauBody =>
+      'Il tuo peso sembra stabile nonostante il deficit. Una breve pausa al mantenimento (5-7 giorni) può aiutare il tuo organismo.';
+
+  @override
+  String get notifPlateauReturn =>
+      'Stallo rilevato: valuta 5-7 giorni al mantenimento calorico per riprendere slancio (non è un parere medico).';
+
+  @override
+  String get notifSleepCravingTitle => 'Sonno e Appetito ⚡';
+
+  @override
+  String get notifSleepCravingBody =>
+      'Con meno di 6 ore di sonno, la voglia di spuntini aumenta. Privilegia proteine e fibre oggi!';
+
+  @override
+  String get notifFridayEveningTitle => 'Anticipa la tua serata! 🍕';
+
+  @override
+  String get notifFridayEveningBody =>
+      'Il venerdì sera favorisce gli eccessi. Scopri le nostre ricette equilibrate nella scheda Menu e IA!';
+
+  @override
+  String get notifDuelCreatedTitle => 'Nuova Sfida Lanciata! 🔥';
+
+  @override
+  String notifDuelCreatedBody(String opponent, String theme) {
+    return 'Hai sfidato $opponent su $theme!';
+  }
+
+  @override
+  String get notifDuelAcceptedTitle => 'Duello Accettato! ⚔️';
+
+  @override
+  String get notifDuelAcceptedBody =>
+      'Il duello è ora attivo. Che vinca il migliore!';
+
+  @override
+  String get notifEncouragementSentTitle => 'Incoraggiamento inviato! 💪';
+
+  @override
+  String notifEncouragementSentBody(String name) {
+    return 'Hai inviato energia a $name!';
+  }
 }

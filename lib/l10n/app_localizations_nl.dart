@@ -2012,4 +2012,230 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get profileDeduceGoalAi => 'Doel afleiden met AI';
+
+  @override
+  String get mainAiCalculatedOtherwise => 'Anders berekend door AI';
+
+  @override
+  String get mainCategoryRating => 'Categoriebeoordeling';
+
+  @override
+  String get mainRegeneration36h => 'Regeneratie (36u+)';
+
+  @override
+  String mainGoalWithDuration(String duration) {
+    return 'Doel: $duration';
+  }
+
+  @override
+  String mainStartWithPlan(String plan) {
+    return 'Starten: $plan';
+  }
+
+  @override
+  String get mainEatTooSweetQuestion => 'Neiging om te zoet te eten?';
+
+  @override
+  String get mainEatTooSaltyQuestion => 'Neiging om te zout te eten?';
+
+  @override
+  String mainCodeAdded(String code) {
+    return 'Code toegevoegd: $code';
+  }
+
+  @override
+  String get mainNextChallengeCongrats =>
+      'Gefeliciteerd met je voortgang! Wat is je volgende uitdaging?';
+
+  @override
+  String get mainGoalReachedKeepGoing => 'Je hebt je doel bereikt. Ga zo door!';
+
+  @override
+  String mainProductsAddedHistory(int added, int total) {
+    return '$added / $total producten toegevoegd aan je geschiedenis.';
+  }
+
+  @override
+  String mainGoalWithLabel(String goal) {
+    return 'Doel: $goal';
+  }
+
+  @override
+  String mainWeeklyBurnedProgress(String burned, String goal) {
+    return '$burned / $goal kcal verbrand';
+  }
+
+  @override
+  String mainWorkoutSetsRepsRest(String sets, String reps, String rest) {
+    return '$sets sets × $reps herh. (rust: ${rest}s)';
+  }
+
+  @override
+  String get mainExploreExercisesSubtitle =>
+      'Ontdek meer dan 800 oefeningen met visuele gidsen';
+
+  @override
+  String mainSaveWeightForDate(String date) {
+    return 'Gewicht opslaan voor $date';
+  }
+
+  @override
+  String mainConfirmDeleteWeightDate(String date) {
+    return 'Weet je zeker dat je de weging van $date wilt verwijderen?';
+  }
+
+  @override
+  String get mainNoEcoDataProduct =>
+      'Geen gedetailleerde milieugegevens beschikbaar voor dit product.';
+
+  @override
+  String mainRecipeAddedName(String name) {
+    return 'Recept toegevoegd: $name';
+  }
+
+  @override
+  String mainEstimatedByAiSource(String source) {
+    return 'Geschat door AI ($source)';
+  }
+
+  @override
+  String mainFastStartedEndAt(String time) {
+    return 'Vasten gestart! Verwacht einde om $time';
+  }
+
+  @override
+  String mainFastAddedOnDate(String plan, String date) {
+    return 'Vasten $plan toegevoegd op $date';
+  }
+
+  @override
+  String get mainDatePassed => 'Deze datum is voorbij.';
+
+  @override
+  String mainStartAtTime(String time) {
+    return 'Start: $time';
+  }
+
+  @override
+  String mainFastOfDuration(String duration) {
+    return 'Vasten van $duration';
+  }
+
+  @override
+  String mainEndedOnDate(String date) {
+    return 'Beëindigd op $date';
+  }
+
+  @override
+  String get mainRecommendedForYou => 'Aanbevolen voor jou';
+
+  @override
+  String mainScannedOnDate(String date) {
+    return 'Gescand op $date';
+  }
+
+  @override
+  String mainEstimatedLeanMass(String mass) {
+    return 'Geschatte vetvrije massa: $mass kg';
+  }
+
+  @override
+  String mainCountryAtSignup(String country) {
+    return 'Land: $country (Ingesteld bij registratie)';
+  }
+
+  @override
+  String get mainDietPoorDetail => 'Vaak onevenwichtig (bewerkt voedsel, enz.)';
+
+  @override
+  String get mainYourHealthGoals => 'Jouw gezondheidsdoelen';
+
+  @override
+  String get mainNoGoalDefinedYet => 'Nog geen doel ingesteld.';
+
+  @override
+  String get mainDeleteAccountPermanentTitle =>
+      'Definitieve accountverwijdering';
+
+  @override
+  String get mainDeleteAccountGdprNotice =>
+      'In overeenstemming met Apple (5.1.1(v)), Google Play en de AVG kun je je account definitief verwijderen en al je persoonlijke gegevens wissen.';
+
+  @override
+  String get mainVipStoreManageNotice =>
+      'NutriZen VIP-abonnementen worden rechtstreeks beheerd door je app store (Google Play / App Store). Je kunt je verlenging op elk moment annuleren of wijzigen in je abonnementsinstellingen.';
+
+  @override
+  String mainScannedItemsPressFinish(int count) {
+    return '$count artikel(en) gescand. Tik op Voltooien wanneer je klaar bent.';
+  }
+
+  @override
+  String get notifCarbSpikeTitle => 'Energietip 🚶';
+
+  @override
+  String get notifCarbSpikeBody =>
+      'Deze maaltijd is rijk aan koolhydraten. Een wandeling van 15 minuten kan helpen om je energie stabiel te houden.';
+
+  @override
+  String get notifRecoveryFastTitle => 'Herstel & Vasten ⏱️';
+
+  @override
+  String get notifRecoveryFastBody =>
+      'Intensieve activiteit geregistreerd. Vergeet niet goed te hydrateren en eiwitten te kiezen in je volgende eetvenster.';
+
+  @override
+  String get notifFridayPredictTitle => 'Bereid het weekend voor! 🍕';
+
+  @override
+  String get notifFridayPredictBody =>
+      'Vrijdagavonden zijn vaak verleidelijk. Bekijk je evenwichtige receptideeën om zorgeloos te genieten.';
+
+  @override
+  String get notifPlateauTitle => 'Gewichtsplateau gedetecteerd 🛑';
+
+  @override
+  String get notifPlateauBody =>
+      'Je gewicht lijkt stabiel ondanks je tekort. Een korte pauze op onderhoud (5–7 dagen) kan je lichaam helpen herstellen.';
+
+  @override
+  String get notifPlateauReturn =>
+      'Plateau gedetecteerd: overweeg 5–7 dagen op onderhoudscalorieën om weer vooruitgang te boeken (geen medisch advies).';
+
+  @override
+  String get notifSleepCravingTitle => 'Slaap & Eetlust ⚡';
+
+  @override
+  String get notifSleepCravingBody =>
+      'Met minder dan 6 uur slaap heb je vaker trek in snacks. Kies vandaag voor eiwitten en vezels!';
+
+  @override
+  String get notifFridayEveningTitle => 'Bereid je avond voor! 🍕';
+
+  @override
+  String get notifFridayEveningBody =>
+      'Vrijdagavonden nodigen uit tot te veel eten. Ontdek evenwichtige recepten in het tabblad Menu\'s & AI!';
+
+  @override
+  String get notifDuelCreatedTitle => 'Nieuwe Uitdaging Gestart! 🔥';
+
+  @override
+  String notifDuelCreatedBody(String opponent, String theme) {
+    return 'Je hebt $opponent uitgedaagd voor $theme!';
+  }
+
+  @override
+  String get notifDuelAcceptedTitle => 'Duel Geaccepteerd! ⚔️';
+
+  @override
+  String get notifDuelAcceptedBody =>
+      'Het duel is nu actief. Moge de beste winnen!';
+
+  @override
+  String get notifEncouragementSentTitle => 'Aanmoediging verzonden! 💪';
+
+  @override
+  String notifEncouragementSentBody(String name) {
+    return 'Je hebt kracht gestuurd naar $name!';
+  }
 }
