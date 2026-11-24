@@ -40,6 +40,7 @@ class _ProfileCreationLoadingScreenState
 
   @override
   Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
     return Scaffold(
@@ -85,7 +86,8 @@ class _ProfileCreationLoadingScreenState
                 ),
                 const SizedBox(height: 24),
                 Text(
-                  "Création de votre profil personnalisé...",
+                  loc?.onboardingCreatingProfile ??
+                      AppLocalizations.of(context)!.onboardingCreatingProfile,
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
@@ -93,7 +95,8 @@ class _ProfileCreationLoadingScreenState
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  "Nous préparons votre programme sur mesure.",
+                  loc?.onboardingPreparingPlan ??
+                      AppLocalizations.of(context)!.onboardingPreparingPlan,
                   style: theme.textTheme.bodyMedium,
                   textAlign: TextAlign.center,
                 ),
@@ -195,6 +198,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
     double? bmi,
     String physicalCondition,
     String activityLevel,
+    AppLocalizations? loc,
   ) {
     if (bmi == null) {
       return {
@@ -206,13 +210,15 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
           ),
         ),
         'recommendationMessage':
-            "Veuillez remplir vos informations pour obtenir une recommandation personnalisée.",
+            loc?.onboardingFillForRecommendation ??
+            AppLocalizations.of(context)!.onboardingFillForRecommendation,
         'recommendationColor': Colors.grey.shade200,
-        'maintainLabel': "Maintenir mon poids",
+        'maintainLabel': loc?.goalMaintain ?? AppLocalizations.of(context)!.goalMaintain,
       };
     }
 
-    final String bmiCategory = _getBmiCategory(bmi);
+    final String bmiStr = bmi.toStringAsFixed(1);
+    final String bmiCategory = _getBmiCategory(bmi, loc);
     final bool isAthletic =
         (physicalCondition == 'muscle' ||
             physicalCondition == 'legerement_muscle') &&
@@ -230,7 +236,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
               children: [
                 TextSpan(
                   text:
-                      "Votre IMC est de ${bmi.toStringAsFixed(1)} ($bmiCategory). ",
+                      "${loc?.onboardingBmiInfo(bmiStr, bmiCategory) ?? "Votre IMC est de $bmiStr ($bmiCategory)."} ",
                 ),
                 const TextSpan(
                   text:
@@ -264,15 +270,16 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                 ),
                 TextSpan(
                   text:
-                      " ALERTE SANTÉ : Votre IMC est de ${bmi.toStringAsFixed(1)} ($bmiCategory).",
+                      " ${loc?.onboardingBmiAlert(bmiStr, bmiCategory) ?? "ALERTE SANTÉ : Votre IMC est de $bmiStr ($bmiCategory)."}",
                 ),
               ],
             ),
           ),
           'recommendationMessage':
-              "Pour votre santé, une perte de poids est fortement recommandée. Cependant, vous gardez le choix final de votre objectif.",
+              loc?.onboardingBmiLoseAdvice ??
+              AppLocalizations.of(context)!.onboardingBmiLoseAdvice,
           'recommendationColor': Colors.red.shade100,
-          'maintainLabel': "Maintenir mon poids",
+          'maintainLabel': loc?.goalMaintain ?? AppLocalizations.of(context)!.goalMaintain,
         };
       }
     }
@@ -283,14 +290,18 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
         'bmiMessage': RichText(
           text: TextSpan(
             style: TextStyle(fontSize: 16, color: Colors.green.shade800),
-            text: "Votre IMC est de ${bmi.toStringAsFixed(1)} ($bmiCategory).",
+            text:
+                loc?.onboardingBmiInfo(bmiStr, bmiCategory) ??
+                "Votre IMC est de $bmiStr ($bmiCategory).",
           ),
         ),
         'recommendationMessage':
             "Votre poids est dans la norme. Choisissez l'objectif qui correspond le mieux à vos attentes.",
         'recommendationColor': Colors.green.shade100,
         'maintainLabel':
-            isAthletic ? "Maintenir mes muscles" : "Maintenir mon poids",
+            isAthletic
+                ? "Maintenir mes muscles"
+                : (loc?.goalMaintain ?? AppLocalizations.of(context)!.goalMaintain),
       };
     }
     // Cas 3 : Maigreur -> On recommande la prise de poids/muscle
@@ -311,27 +322,29 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
               ),
               TextSpan(
                 text:
-                    " ALERTE SANTÉ : Votre IMC est de ${bmi.toStringAsFixed(1)} ($bmiCategory).",
+                    " ${loc?.onboardingBmiAlert(bmiStr, bmiCategory) ?? "ALERTE SANTÉ : Votre IMC est de $bmiStr ($bmiCategory)."}",
               ),
             ],
           ),
         ),
         'recommendationMessage':
-            "Votre poids est inférieur à la norme de santé. Nous vous recommandons fortement de viser une prise de masse saine.",
+            loc?.onboardingBmiGainAdvice ??
+            AppLocalizations.of(context)!.onboardingBmiGainAdvice,
         'recommendationColor': Colors.red.shade100,
-        'maintainLabel': "Maintenir mon poids",
+        'maintainLabel': loc?.goalMaintain ?? AppLocalizations.of(context)!.goalMaintain,
       };
     }
   }
 
-  String _getBmiCategory(double bmi) {
+  String _getBmiCategory(double bmi, AppLocalizations? loc) {
     if (bmi < 18.5) return "Maigreur";
-    if (bmi < 25) return "Poids normal";
+    if (bmi < 25) return loc?.onboardingBmiNormal ?? AppLocalizations.of(context)!.onboardingBmiNormal;
     if (bmi < 30) return "Surpoids";
-    return "Obésité";
+    return loc?.onboardingBmiObesity ?? AppLocalizations.of(context)!.onboardingBmiObesity;
   }
 
   void _showUSNavyCalculator() {
+    final loc = AppLocalizations.of(context);
     final TextEditingController waistController = TextEditingController();
     final TextEditingController neckController = TextEditingController();
     final TextEditingController hipController = TextEditingController();
@@ -341,7 +354,9 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          title: const Text("Calcul avec la méthode US Navy"),
+          title: Text(
+            loc?.onboardingUsNavyTitle ?? AppLocalizations.of(context)!.onboardingUsNavyTitle,
+          ),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -382,7 +397,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text("Annuler"),
+              child: Text(loc?.cancel ?? AppLocalizations.of(context)!.cancel),
             ),
             ElevatedButton(
               onPressed: () {
@@ -431,9 +446,10 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                   }
                 } else {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
+                    SnackBar(
                       content: Text(
-                        "Veuillez remplir correctement (avec votre taille étape précédente).",
+                        loc?.onboardingUsNavyFillError ??
+                            "Veuillez remplir correctement (avec votre taille à l'étape précédente).",
                       ),
                     ),
                   );
@@ -454,6 +470,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
       bmi,
       _onboardingData['physicalCondition'],
       _onboardingData['activityLevel'],
+      loc,
     );
 
     final String? recommendedGoal = recommendation['recommendedGoal'];
@@ -463,12 +480,12 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
     final Color recommendationColor = recommendation['recommendationColor'];
     final String maintainLabel =
         recommendation['maintainLabel'] ??
-        (loc?.goalMaintain ?? "Maintenir mon poids");
+        (loc?.goalMaintain ?? AppLocalizations.of(context)!.goalMaintain);
 
     final List<Widget> pages = [
       _buildQuestionPage(
         context: context,
-        title: loc?.onboardingLetsTalk ?? "Parlons de vous...",
+        title: loc?.onboardingLetsTalk ?? AppLocalizations.of(context)!.onboardingLetsTalk,
         child: _buildChoiceSelector(
           key: 'gender',
           options: {
@@ -480,25 +497,25 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
       ),
       _buildTextFieldPage(
         formKey: _ageFormKey,
-        title: loc?.onboardingAgeQuestion ?? "Quel âge avez-vous ?",
+        title: loc?.onboardingAgeQuestion ?? AppLocalizations.of(context)!.onboardingAgeQuestion,
         child: TextFormField(
           controller: _ageController,
           keyboardType: TextInputType.number,
           decoration: InputDecoration(
-            labelText: loc?.age ?? 'Âge',
+            labelText: loc?.age ?? AppLocalizations.of(context)!.age,
             border: const OutlineInputBorder(),
           ),
           validator: (v) {
             if (v == null || v.isEmpty || int.tryParse(v) == null) {
-              return loc?.onboardingAgeInvalid ?? 'Âge invalide';
+              return loc?.onboardingAgeInvalid ?? AppLocalizations.of(context)!.onboardingAgeInvalid;
             }
             final age = int.parse(v);
             if (age < 16) {
               return loc?.onboardingAgeMinError ??
-                  'NutriZen est réservé aux personnes de 16 ans et plus.';
+                  AppLocalizations.of(context)!.onboardingAgeMinError;
             }
             if (age > 120) {
-              return loc?.onboardingAgeInvalid ?? 'Âge invalide';
+              return loc?.onboardingAgeInvalid ?? AppLocalizations.of(context)!.onboardingAgeInvalid;
             }
             return null;
           },
@@ -507,12 +524,12 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
       ),
       _buildTextFieldPage(
         formKey: _weightFormKey,
-        title: loc?.onboardingWeightQuestion ?? "Votre poids actuel ?",
+        title: loc?.onboardingWeightQuestion ?? AppLocalizations.of(context)!.onboardingWeightQuestion,
         child: TextFormField(
           controller: _weightController,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(
-            labelText: '${loc?.weight ?? "Poids"} (kg)',
+            labelText: '${loc?.weight ?? AppLocalizations.of(context)!.weight} (kg)',
             border: const OutlineInputBorder(),
           ),
           validator:
@@ -521,19 +538,19 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                           v.isEmpty ||
                           double.tryParse(v) == null ||
                           double.parse(v) < 30
-                      ? (loc?.onboardingWeightInvalid ?? 'Poids invalide')
+                      ? (loc?.onboardingWeightInvalid ?? AppLocalizations.of(context)!.onboardingTargetWeightInvalid)
                       : null,
           onSaved: (v) => _onboardingData['weight'] = safeParseDouble(v, 70.0),
         ),
       ),
       _buildTextFieldPage(
         formKey: _heightFormKey,
-        title: loc?.onboardingHeightQuestion ?? "Votre taille ?",
+        title: loc?.onboardingHeightQuestion ?? AppLocalizations.of(context)!.onboardingHeightQuestion,
         child: TextFormField(
           controller: _heightController,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(
-            labelText: '${loc?.height ?? "Taille"} (cm)',
+            labelText: '${loc?.height ?? AppLocalizations.of(context)!.height} (cm)',
             border: const OutlineInputBorder(),
           ),
           validator:
@@ -542,7 +559,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                           v.isEmpty ||
                           double.tryParse(v) == null ||
                           double.parse(v) < 100
-                      ? (loc?.onboardingHeightInvalid ?? 'Taille invalide')
+                      ? (loc?.onboardingHeightInvalid ?? AppLocalizations.of(context)!.onboardingHeightInvalid)
                       : null,
           onSaved: (v) => _onboardingData['height'] = safeParseDouble(v, 170.0),
         ),
@@ -551,7 +568,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
         formKey: _bodyFatFormKey,
         title:
             loc?.onboardingBodyFatQuestion ??
-            "Quel est votre pourcentage de masse grasse ? (Optionnel)",
+            AppLocalizations.of(context)!.onboardingBodyFatQuestion,
         child: Column(
           children: [
             TextFormField(
@@ -562,14 +579,14 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
               decoration: InputDecoration(
                 labelText: '${loc?.evolution ?? "Masse grasse"} (%)',
                 border: const OutlineInputBorder(),
-                hintText: loc?.onboardingBodyFatHint ?? 'Ex: 15.5',
+                hintText: loc?.onboardingBodyFatHint ?? AppLocalizations.of(context)!.onboardingBodyFatHint,
               ),
               validator: (v) {
                 if (v == null || v.isEmpty) return null; // Optionnel
                 final val = double.tryParse(v);
                 if (val == null || val < 1 || val > 70)
                   return loc?.onboardingBodyFatInvalid ??
-                      'Pourcentage invalide (1 - 70)';
+                      AppLocalizations.of(context)!.onboardingBodyFatInvalid;
                 return null;
               },
               onSaved: (v) {
@@ -592,7 +609,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
               onPressed: _showUSNavyCalculator,
               icon: const Icon(Icons.calculate),
               label: Text(
-                loc?.onboardingUsNavyBtn ?? "Estimer via méthode US Navy",
+                loc?.onboardingUsNavyBtn ?? AppLocalizations.of(context)!.onboardingUsNavyBtn,
               ),
             ),
           ],
@@ -618,7 +635,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
         context: context,
         title:
             loc?.onboardingPhysicalConditionQuestion ??
-            "Quelle est votre condition physique ?",
+            AppLocalizations.of(context)!.onboardingPhysicalConditionQuestion,
         child: _buildChoiceSelector(
           key: 'physicalCondition',
           options: {
@@ -636,7 +653,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
         context: context,
         title:
             loc?.onboardingMainGoalQuestion ??
-            "Quel est votre objectif principal ?",
+            AppLocalizations.of(context)!.onboardingMainGoalQuestion,
         child: Column(
           children: [
             Container(
@@ -692,30 +709,30 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
           title:
               _onboardingData['weightGoalType'] == 'lose'
                   ? (loc?.onboardingTargetWeightQuestion ??
-                      "Quel est votre poids cible ?")
+                      AppLocalizations.of(context)!.onboardingTargetWeightQuestion)
                   : (loc?.onboardingTargetWeightGainQuestion ??
-                      "Quel poids visez-vous (muscle inclus) ?"),
+                      AppLocalizations.of(context)!.onboardingTargetWeightGainQuestion),
           child: TextFormField(
             controller: _targetWeightController,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(
-              labelText: '${loc?.weight ?? "Poids"} cible (kg)',
+              labelText: '${loc?.weight ?? AppLocalizations.of(context)!.weight} cible (kg)',
               border: const OutlineInputBorder(),
             ),
             validator: (v) {
               if (v == null || v.isEmpty || double.tryParse(v) == null)
-                return loc?.onboardingTargetWeightInvalid ?? 'Poids invalide';
+                return loc?.onboardingTargetWeightInvalid ?? AppLocalizations.of(context)!.onboardingTargetWeightInvalid;
               final targetWeight = double.parse(v);
               final currentWeight = safeParseDouble(_onboardingData['weight']);
               if (_onboardingData['weightGoalType'] == 'lose' &&
                   targetWeight >= currentWeight) {
                 return loc?.onboardingTargetWeightLoseError ??
-                    'Le poids cible doit être inférieur au poids actuel.';
+                    AppLocalizations.of(context)!.onboardingTargetWeightLoseError;
               }
               if (_onboardingData['weightGoalType'] == 'gain' &&
                   targetWeight <= currentWeight) {
                 return loc?.onboardingTargetWeightGainError ??
-                    'Le poids cible doit être supérieur au poids actuel.';
+                    AppLocalizations.of(context)!.onboardingTargetWeightGainError;
               }
               return null;
             },
@@ -729,7 +746,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
         context: context,
         title:
             loc?.onboardingDietQualityQuestion ??
-            "Qualité de votre alimentation ?",
+            AppLocalizations.of(context)!.onboardingDietQualityQuestion,
         child: _buildChoiceSelector(
           key: 'dietQuality',
           options: {
@@ -772,7 +789,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
         context: context,
         title:
             loc?.onboardingStressLevelQuestion ??
-            "Votre niveau de stress général ?",
+            AppLocalizations.of(context)!.onboardingStressLevelQuestion,
         child: _buildChoiceSelector(
           key: 'stressLevel',
           options: {
@@ -786,7 +803,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
         context: context,
         title:
             loc?.onboardingMotivationQuestion ??
-            "Votre motivation principale ?",
+            AppLocalizations.of(context)!.onboardingMotivationQuestion,
         child: _buildChoiceSelector(
           key: 'mainMotivation',
           options: {
@@ -800,7 +817,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
       ),
       _buildQuestionPage(
         context: context,
-        title: loc?.onboardingCookingQuestion ?? "Aimez-vous cuisiner ?",
+        title: loc?.onboardingCookingQuestion ?? AppLocalizations.of(context)!.onboardingCookingQuestion,
         child: _buildChoiceSelector(
           key: 'likesCooking',
           options: {
@@ -815,7 +832,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
         context: context,
         title:
             loc?.onboardingCookingFrequencyQuestion ??
-            "À quelle fréquence cuisinez-vous ?",
+            AppLocalizations.of(context)!.onboardingCookingFrequencyQuestion,
         child: _buildChoiceSelector(
           key: 'cookingFrequency',
           options: {
@@ -844,10 +861,10 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
           context: context,
           title:
               loc?.onboardingHomeEquipmentQuestion ??
-              "Quel matériel avez-vous à la maison ?",
+              AppLocalizations.of(context)!.onboardingHomeEquipmentQuestion,
           options: [
-            'Haltères',
-            'Bande de résistance',
+            loc?.onboardingEquipDumbbells ?? AppLocalizations.of(context)!.onboardingEquipDumbbells,
+            loc?.onboardingEquipResistanceBand ?? AppLocalizations.of(context)!.onboardingEquipResistanceBand,
             'Barre de traction',
             'Kettlebell',
             'Tapis de sol',
@@ -865,14 +882,14 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
         formKey: _sportsFormKey,
         title:
             loc?.onboardingSportsPreferencesQuestion ??
-            "Vos préférences sportives",
+            AppLocalizations.of(context)!.onboardingSportsPreferencesQuestion,
         child: Column(
           children: [
             TextFormField(
               decoration: InputDecoration(
                 labelText:
                     loc?.onboardingLikedSportsLabel ??
-                    'Sports que vous aimez (ex: Vélo, Musculation)',
+                    AppLocalizations.of(context)!.onboardingLikedSportsLabel,
                 border: const OutlineInputBorder(),
               ),
               onSaved: (v) => _onboardingData['likedSports'] = v?.trim() ?? '',
@@ -882,7 +899,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
               decoration: InputDecoration(
                 labelText:
                     loc?.onboardingDislikedSportsLabel ??
-                    'Sports que vous détestez (ex: Course à pied)',
+                    AppLocalizations.of(context)!.onboardingDislikedSportsLabel,
                 border: const OutlineInputBorder(),
               ),
               onSaved:
@@ -895,7 +912,7 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
         context: context,
         title:
             loc?.onboardingFastingExperienceQuestion ??
-            "Votre expérience avec le jeûne ?",
+            AppLocalizations.of(context)!.onboardingFastingExperienceQuestion,
         child: _buildChoiceSelector(
           key: 'fastingExperience',
           options: {
@@ -909,10 +926,10 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
         context: context,
         title:
             loc?.onboardingDietaryPreferencesQuestion ??
-            "Avez-vous des préférences alimentaires ?",
+            AppLocalizations.of(context)!.onboardingDietaryPreferencesQuestion,
         options: [
-          'Végétarien',
-          'Végétalien',
+          loc?.onboardingDietVegetarian ?? AppLocalizations.of(context)!.onboardingDietVegetarian,
+          loc?.onboardingDietVegan ?? AppLocalizations.of(context)!.onboardingDietVegan,
           'Sans Gluten',
           'Sans Lactose',
           'Halal',
@@ -928,9 +945,14 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
         context: context,
         title:
             loc?.onboardingHealthConditionsQuestion ??
-            "Avez-vous des conditions de santé à noter ?",
-        encouragement: "Vous avez presque fini !",
-        options: ['Diabète', 'Hypertension', 'Maladie Cœliaque', 'Allergies'],
+            AppLocalizations.of(context)!.onboardingHealthConditionsQuestion,
+        encouragement: loc?.onboardingAlmostDone ?? AppLocalizations.of(context)!.onboardingAlmostDone,
+        options: [
+          loc?.onboardingHealthDiabetes ?? AppLocalizations.of(context)!.onboardingHealthDiabetes,
+          'Hypertension',
+          'Maladie Cœliaque',
+          'Allergies',
+        ],
         selected: _onboardingData['healthConditions'],
         onSelectionChanged:
             (selected) =>
@@ -1066,9 +1088,9 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                       ),
                       child: Text(
                         _currentPage < pages.length - 1
-                            ? (loc?.onboardingNext ?? 'Suivant')
+                            ? (loc?.onboardingNext ?? AppLocalizations.of(context)!.onboardingNext)
                             : (loc?.onboardingFinishAndCreate ??
-                                'Terminer et créer mon compte'),
+                                AppLocalizations.of(context)!.onboardingFinishAndCreate),
                       ),
                     ),
                   ),
@@ -1449,12 +1471,14 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
   // =========================================================
 
   void _submitAuthForm() async {
+    final loc = AppLocalizations.of(context);
     if (!_formKey.currentState!.validate()) return;
 
     if (!_acceptedTerms) {
       setState(() {
         _errorMessage =
-            'Vous devez accepter les CGU, la Politique de Confidentialité et le CLUF pour continuer.';
+            loc?.onboardingAcceptTermsError ??
+            AppLocalizations.of(context)!.onboardingAcceptTermsError;
       });
       return;
     }
@@ -1647,10 +1671,17 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
         }
       }
     } on FirebaseAuthException catch (e) {
-      setState(() => _errorMessage = e.message ?? 'Une erreur est survenue.');
+      setState(
+        () =>
+            _errorMessage =
+                e.message ?? (loc?.authGenericError ?? 'Une erreur est survenue.'),
+      );
     } catch (e) {
       setState(
-        () => _errorMessage = 'Erreur lors de la création du profil : $e',
+        () =>
+            _errorMessage =
+                loc?.onboardingProfileCreationError(e.toString()) ??
+                'Erreur lors de la création du profil : $e',
       );
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -1659,9 +1690,14 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text("Finalisez votre inscription")),
+      appBar: AppBar(
+        title: Text(
+          loc?.onboardingFinalizeTitle ?? AppLocalizations.of(context)!.onboardingFinalizeTitle,
+        ),
+      ),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16.0),
@@ -1674,7 +1710,8 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
                     Text(
-                      "Créez votre compte pour sauvegarder vos objectifs",
+                      loc?.onboardingCreateAccountSubtitle ??
+                          AppLocalizations.of(context)!.onboardingCreateAccountSubtitle,
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w800,
                       ),
@@ -1682,42 +1719,54 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
                     ),
                     const SizedBox(height: 20),
                     TextFormField(
-                      decoration: const InputDecoration(labelText: 'Prénom'),
+                      decoration: InputDecoration(
+                        labelText: loc?.onboardingFirstName ?? AppLocalizations.of(context)!.onboardingFirstName,
+                      ),
                       validator:
                           (v) =>
-                              v!.isEmpty ? 'Veuillez entrer un prénom.' : null,
+                              v!.isEmpty
+                                  ? (loc?.onboardingFirstNameRequired ??
+                                      AppLocalizations.of(context)!.onboardingFirstNameRequired)
+                                  : null,
                       onSaved: (v) => _firstName = v!,
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
-                      decoration: const InputDecoration(labelText: 'Nom'),
+                      decoration: InputDecoration(
+                        labelText: loc?.onboardingLastName ?? AppLocalizations.of(context)!.onboardingLastName,
+                      ),
                       validator:
-                          (v) => v!.isEmpty ? 'Veuillez entrer un nom.' : null,
+                          (v) =>
+                              v!.isEmpty
+                                  ? (loc?.onboardingLastNameRequired ??
+                                      AppLocalizations.of(context)!.onboardingLastNameRequired)
+                                  : null,
                       onSaved: (v) => _lastName = v!,
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
                       keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(
-                        labelText: 'Adresse E-mail',
+                      decoration: InputDecoration(
+                        labelText: loc?.email ?? AppLocalizations.of(context)!.email,
                       ),
                       validator:
                           (v) =>
                               v!.isEmpty || !v.contains('@')
-                                  ? 'Email invalide.'
+                                  ? (loc?.authInvalidEmail ?? 'Email invalide.')
                                   : null,
                       onSaved: (v) => _email = v!,
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
                       obscureText: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Mot de passe',
+                      decoration: InputDecoration(
+                        labelText: loc?.password ?? AppLocalizations.of(context)!.password,
                       ),
                       validator:
                           (v) =>
                               v!.length < 6
-                                  ? 'Le mot de passe doit faire au moins 6 caractères.'
+                                  ? (loc?.authPasswordMinLength ??
+                                      'Le mot de passe doit faire au moins 6 caractères.')
                                   : null,
                       onSaved: (v) => _password = v!,
                     ),
@@ -1785,6 +1834,7 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
                                   ),
                                   TextSpan(
                                     text:
+                                        loc?.termsOfService ??
                                         "Conditions Générales d'Utilisation (CGU)",
                                     style: const TextStyle(
                                       color: Colors.teal,
@@ -1797,7 +1847,9 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
                                   ),
                                   const TextSpan(text: ", la "),
                                   TextSpan(
-                                    text: "Politique de Confidentialité",
+                                    text:
+                                        loc?.privacyPolicy ??
+                                        AppLocalizations.of(context)!.privacyPolicy,
                                     style: const TextStyle(
                                       color: Colors.teal,
                                       fontWeight: FontWeight.bold,
@@ -1849,7 +1901,10 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
                           style: ElevatedButton.styleFrom(
                             minimumSize: const Size(double.infinity, 50),
                           ),
-                          child: const Text('Accéder à l\'application'),
+                          child: Text(
+                            loc?.onboardingAccessApp ??
+                                AppLocalizations.of(context)!.onboardingAccessApp,
+                          ),
                         ),
                   ],
                 ),

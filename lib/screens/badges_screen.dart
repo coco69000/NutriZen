@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 import '../models/badge_model.dart';
 import '../services/badge_service.dart';
 import '../ui/modern_components.dart';
@@ -37,25 +38,26 @@ class _BadgesScreenState extends State<BadgesScreen> {
     return _badges.where((b) => b.category == _selectedCategory).toList();
   }
 
-  String _getCategoryName(BadgeCategory cat) {
+  String _getCategoryName(BadgeCategory cat, AppLocalizations l10n) {
     switch (cat) {
-      case BadgeCategory.all: return 'Tous';
-      case BadgeCategory.nutrition: return 'Nutrition';
-      case BadgeCategory.fasting: return 'Jeûne';
-      case BadgeCategory.activity: return 'Sport';
-      case BadgeCategory.ecoScan: return 'Scanner';
-      case BadgeCategory.streak: return 'Régularité';
-      case BadgeCategory.social: return 'Social';
+      case BadgeCategory.all: return l10n.commonAll;
+      case BadgeCategory.nutrition: return l10n.commonNutrition;
+      case BadgeCategory.fasting: return l10n.fasting;
+      case BadgeCategory.activity: return l10n.commonSport;
+      case BadgeCategory.ecoScan: return l10n.commonScanner;
+      case BadgeCategory.streak: return l10n.badgesCategoryStreak;
+      case BadgeCategory.social: return l10n.badgesCategorySocial;
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final unlockedCount = _badges.where((b) => b.isUnlocked).length;
     final totalCount = _badges.length;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Trophées & Badges')),
+      appBar: AppBar(title: Text(l10n.badges)),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : Column(
@@ -89,9 +91,9 @@ class _BadgesScreenState extends State<BadgesScreen> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Vos Récompenses',
-                              style: TextStyle(
+                            Text(
+                              l10n.badgesYourRewards,
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 20,
                                 fontWeight: FontWeight.w800,
@@ -99,7 +101,7 @@ class _BadgesScreenState extends State<BadgesScreen> {
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              '$unlockedCount / $totalCount débloqués',
+                              l10n.badgesUnlockedProgress(unlockedCount, totalCount),
                               style: TextStyle(
                                 color: Colors.white.withValues(alpha: 0.85),
                                 fontWeight: FontWeight.w600,
@@ -147,7 +149,7 @@ class _BadgesScreenState extends State<BadgesScreen> {
                       return Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 4),
                         child: FilterChip(
-                          label: Text(_getCategoryName(cat)),
+                          label: Text(_getCategoryName(cat, l10n)),
                           selected: isSelected,
                           onSelected: (_) => setState(() => _selectedCategory = cat),
                         ),
@@ -190,6 +192,7 @@ class _BadgeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     return ModernCard(
       padding: const EdgeInsets.all(14),
@@ -229,7 +232,7 @@ class _BadgeCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            badge.title,
+            badge.localizedTitle(l10n),
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -242,7 +245,7 @@ class _BadgeCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            badge.description,
+            badge.localizedDescription(l10n),
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,

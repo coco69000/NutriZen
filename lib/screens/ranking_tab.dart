@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/ranking_models.dart';
 import '../services/ranking_service.dart';
 import 'public_profile_screen.dart';
@@ -121,6 +122,7 @@ class _RankingTabState extends State<RankingTab> {
 
   /// Barre unifiée et minimaliste regroupant la portée et les toggles de visibilité
   Widget _buildMinimalistBar() {
+    final l10n = AppLocalizations.of(context)!;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Padding(
@@ -130,11 +132,11 @@ class _RankingTabState extends State<RankingTab> {
           // 1. Sélecteur de portée (Amis / Pays / Monde)
           Row(
             children: [
-              Expanded(child: _scopeButton(RankingScope.friends, '👥 Amis')),
+              Expanded(child: _scopeButton(RankingScope.friends, '👥 ${l10n.rankingFriends}')),
               const SizedBox(width: 6),
-              Expanded(child: _scopeButton(RankingScope.country, '${widget.myCountryCode.flagEmoji} Pays')),
+              Expanded(child: _scopeButton(RankingScope.country, '${widget.myCountryCode.flagEmoji} ${l10n.rankingCountry}')),
               const SizedBox(width: 6),
-              Expanded(child: _scopeButton(RankingScope.world, '🌍 Monde')),
+              Expanded(child: _scopeButton(RankingScope.world, '🌍 ${l10n.rankingWorld}')),
             ],
           ),
           const SizedBox(height: 8),
@@ -144,7 +146,7 @@ class _RankingTabState extends State<RankingTab> {
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               Text(
-                'Visibilité :',
+                l10n.rankingVisibility,
                 style: TextStyle(
                   fontSize: 11,
                   color: isDark ? Colors.grey.shade500 : Colors.grey.shade600,
@@ -153,13 +155,13 @@ class _RankingTabState extends State<RankingTab> {
               ),
               const SizedBox(width: 8),
               _minimalVisibilityToggle(
-                label: 'Amis',
+                label: l10n.rankingFriends,
                 isActive: _friendsVisible,
                 onTap: () => _applyVisibility(!_friendsVisible, _worldVisible),
               ),
               const SizedBox(width: 6),
               _minimalVisibilityToggle(
-                label: 'Public',
+                label: l10n.rankingPublic,
                 isActive: _worldVisible,
                 onTap: () => _applyVisibility(_friendsVisible, !_worldVisible),
               ),
@@ -259,6 +261,7 @@ class _RankingTabState extends State<RankingTab> {
   }
 
   Widget _buildLockedView() {
+    final l10n = AppLocalizations.of(context)!;
     final random = Random(42);
     return Padding(
       padding: const EdgeInsets.all(12),
@@ -322,16 +325,16 @@ class _RankingTabState extends State<RankingTab> {
                   children: [
                     const Icon(Icons.lock_outline, size: 44, color: Colors.white),
                     const SizedBox(height: 10),
-                    const Text('Classement Masqué',
-                        style: TextStyle(
+                    Text(l10n.rankingHiddenTitle,
+                        style: const TextStyle(
                             color: Colors.white,
                             fontSize: 17,
                             fontWeight: FontWeight.bold)),
                     const SizedBox(height: 4),
                     Text(
                       _scope == RankingScope.friends
-                          ? 'Activez la visibilité Amis pour participer.'
-                          : 'Activez la visibilité Publique pour participer.',
+                          ? l10n.rankingEnableFriendsHint
+                          : l10n.rankingEnablePublicHint,
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: Colors.white70, fontSize: 13),
                     ),
@@ -339,7 +342,7 @@ class _RankingTabState extends State<RankingTab> {
                     ElevatedButton.icon(
                       onPressed: _enableCurrentScope,
                       icon: const Icon(Icons.visibility, size: 16),
-                      label: const Text('Rendre visible'),
+                      label: Text(l10n.rankingMakeVisible),
                       style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.white,
                           foregroundColor: Colors.black87),
@@ -355,6 +358,7 @@ class _RankingTabState extends State<RankingTab> {
   }
 
   Widget _buildLeaderboard() {
+    final l10n = AppLocalizations.of(context)!;
     final entries = _result?.entries ?? [];
     final me = _result?.me;
     final meNotInList = me != null && !entries.any((e) => e.uid == widget.myUid);
@@ -365,8 +369,8 @@ class _RankingTabState extends State<RankingTab> {
         padding: const EdgeInsets.all(24),
         child: Text(
           _scope == RankingScope.friends
-              ? 'Aucun ami n\'a encore activé ce classement.'
-              : 'Personne n\'a encore rejoint ce classement.',
+              ? l10n.rankingNoFriendsYet
+              : l10n.rankingNoOneYet,
           textAlign: TextAlign.center,
           style: const TextStyle(color: Colors.grey),
         ),
@@ -391,7 +395,7 @@ class _RankingTabState extends State<RankingTab> {
               children: [
                 const Icon(Icons.stars, color: Colors.white, size: 18),
                 const SizedBox(width: 8),
-                Text('Votre rang : ${_result!.myRank}ᵉ',
+                Text(l10n.rankingYourRank(_result!.myRank!),
                     style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
@@ -426,6 +430,7 @@ class _RankingTabState extends State<RankingTab> {
   }
 
   Widget _entryCard(RankingEntry entry, int index, {String? forcedRankText}) {
+    final l10n = AppLocalizations.of(context)!;
     final isMe = entry.uid == widget.myUid;
     final rankText = forcedRankText ?? '#${index + 1}';
     final level = RankLevel.fromScore(entry.score);
@@ -469,7 +474,7 @@ class _RankingTabState extends State<RankingTab> {
           children: [
             Flexible(
                 child: Text(
-              isMe ? '${entry.displayName} (moi)' : entry.displayName,
+              isMe ? '${entry.displayName} (${l10n.commonMe.toLowerCase()})' : entry.displayName,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                   fontSize: 14,
@@ -499,7 +504,7 @@ class _RankingTabState extends State<RankingTab> {
                     fontWeight: FontWeight.bold,
                     fontSize: 14,
                     color: Theme.of(context).primaryColor)),
-            Text('${level.emoji} Niv. ${level.level}',
+            Text('${level.emoji} ${l10n.rankingLevelShort(level.level)}',
                 style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
           ],
         ),

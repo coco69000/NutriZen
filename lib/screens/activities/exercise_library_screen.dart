@@ -137,7 +137,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
             child: TextField(
               controller: _searchController,
               decoration: InputDecoration(
-                hintText: 'Rechercher (nom, muscle, matériel)...',
+                hintText: l10n?.commonSearchExercisesHint ?? 'Rechercher (nom, muscle, matériel)...',
                 fillColor: Theme.of(context).colorScheme.surfaceBright,
                 filled: true,
                 prefixIcon: const Icon(Icons.search),
@@ -213,7 +213,7 @@ class ExerciseCard extends StatelessWidget {
                   const SizedBox(height: 4),
                 ],
                 if (exercise.mechanic != null) ...[
-                  Text('Mécanique: ${exercise.mechanic}', style: const TextStyle(fontStyle: FontStyle.italic)),
+                  Text(l10n?.commonMechanicLabel(exercise.mechanic!) ?? 'Mécanique: ${exercise.mechanic}', style: const TextStyle(fontStyle: FontStyle.italic)),
                   const SizedBox(height: 4),
                 ],
                 if (exercise.equipment != null) ...[

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/ranking_models.dart';
 import '../services/ranking_service.dart';
 import 'widgets/evolution_arrow.dart';
@@ -43,17 +44,48 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
     }
   }
 
+  String _localizedRankTitle(int level, AppLocalizations l10n) {
+    switch (level) {
+      case 1:
+        return l10n.rankRecruit;
+      case 2:
+        return l10n.rankBeginner;
+      case 3:
+        return l10n.rankRegular;
+      case 4:
+        return l10n.rankAthlete;
+      case 5:
+        return l10n.rankChampion;
+      case 6:
+        return l10n.rankElite;
+      default:
+        return l10n.rankLegend;
+    }
+  }
+
+  String _localizedGoalType(String type, AppLocalizations l10n) {
+    switch (type) {
+      case 'lose':
+        return l10n.goalLose;
+      case 'gain':
+        return l10n.goalGain;
+      default:
+        return l10n.goalMaintain;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final isMe = widget.uid == widget.myUid;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Profil du joueur'),
+        title: Text(l10n.publicProfileTitle),
         actions: [
           if (!isMe)
             PopupMenuButton<String>(
               icon: const Icon(Icons.more_vert),
-              tooltip: 'Modération',
+              tooltip: l10n.publicProfileModeration,
               onSelected: (val) {
                 if (val == 'report') {
                   _showReportDialog();
@@ -62,19 +94,19 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
                 }
               },
               itemBuilder: (ctx) => [
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: 'report',
                   child: ListTile(
-                    leading: Icon(Icons.flag_outlined, color: Colors.orange),
-                    title: Text('Signaler'),
+                    leading: const Icon(Icons.flag_outlined, color: Colors.orange),
+                    title: Text(l10n.report),
                     contentPadding: EdgeInsets.zero,
                   ),
                 ),
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: 'block',
                   child: ListTile(
-                    leading: Icon(Icons.block, color: Colors.red),
-                    title: Text('Bloquer'),
+                    leading: const Icon(Icons.block, color: Colors.red),
+                    title: Text(l10n.block),
                     contentPadding: EdgeInsets.zero,
                   ),
                 ),
@@ -91,36 +123,37 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
   }
 
   void _showReportDialog() {
-    String selectedReason = 'Contenu inapproprié ou offensant';
+    final l10n = AppLocalizations.of(context)!;
     final List<String> reasons = [
-      'Contenu inapproprié ou offensant',
-      'Photo de progression ou profil indécente',
-      'Harcèlement ou comportement abusif',
-      'Spam ou usurpation d\'identité',
-      'Autre motif',
+      l10n.moderationReasonInappropriate,
+      l10n.moderationReasonIndecent,
+      l10n.moderationReasonHarassment,
+      l10n.moderationReasonSpam,
+      l10n.moderationReasonOther,
     ];
+    String selectedReason = reasons.first;
 
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.flag, color: Colors.orange),
-              SizedBox(width: 8),
-              Text('Signaler cet utilisateur'),
+              const Icon(Icons.flag, color: Colors.orange),
+              const SizedBox(width: 8),
+              Flexible(child: Text(l10n.moderationReportUserTitle)),
             ],
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'NutriZen applique une politique de tolérance zéro contre les contenus abusifs (EULA). Les signalements sont traités sous 24h.',
-                style: TextStyle(fontSize: 12, color: Colors.grey),
+              Text(
+                l10n.moderationEulaNotice,
+                style: const TextStyle(fontSize: 12, color: Colors.grey),
               ),
               const SizedBox(height: 12),
-              const Text('Motif du signalement :', style: TextStyle(fontWeight: FontWeight.bold)),
+              Text(l10n.moderationReasonLabel, style: const TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
                 initialValue: selectedReason,
@@ -135,7 +168,7 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Annuler'),
+              child: Text(l10n.cancel),
             ),
             ElevatedButton(
               onPressed: () async {
@@ -152,8 +185,8 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
                   });
                   if (mounted) {
                     messenger.showSnackBar(
-                      const SnackBar(
-                        content: Text('Signalement envoyé. Modéré sous 24h selon notre politique EULA.'),
+                      SnackBar(
+                        content: Text(l10n.moderationReportSent),
                         backgroundColor: Colors.green,
                       ),
                     );
@@ -161,13 +194,13 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
                 } catch (e) {
                   if (mounted) {
                     messenger.showSnackBar(
-                      SnackBar(content: Text('Erreur: $e'), backgroundColor: Colors.red),
+                      SnackBar(content: Text(l10n.commonErrorWithDetails('$e')), backgroundColor: Colors.red),
                     );
                   }
                 }
               },
               style: ElevatedButton.styleFrom(backgroundColor: Colors.orange, foregroundColor: Colors.white),
-              child: const Text('Envoyer le signalement'),
+              child: Text(l10n.moderationSendReport),
             ),
           ],
         ),
@@ -176,23 +209,22 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
   }
 
   void _showBlockDialog() {
+    final l10n = AppLocalizations.of(context)!;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.block, color: Colors.red),
-            SizedBox(width: 8),
-            Text('Bloquer cet utilisateur ?'),
+            const Icon(Icons.block, color: Colors.red),
+            const SizedBox(width: 8),
+            Flexible(child: Text(l10n.moderationBlockUserTitle)),
           ],
         ),
-        content: const Text(
-          'Cet utilisateur ne pourra plus vous défier, voir vos activités sociales ou interagir avec vous. Vous pouvez le débloquer à tout moment.',
-        ),
+        content: Text(l10n.moderationBlockUserDesc),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Annuler'),
+            child: Text(l10n.cancel),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -211,8 +243,8 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
                 await userRef.collection('friends').doc(widget.uid).delete();
                 if (mounted) {
                   messenger.showSnackBar(
-                    const SnackBar(
-                      content: Text('Utilisateur bloqué.'),
+                    SnackBar(
+                      content: Text(l10n.moderationUserBlocked),
                       backgroundColor: Colors.grey,
                     ),
                   );
@@ -221,13 +253,13 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
               } catch (e) {
                 if (mounted) {
                   messenger.showSnackBar(
-                    SnackBar(content: Text('Erreur: $e'), backgroundColor: Colors.red),
+                    SnackBar(content: Text(l10n.commonErrorWithDetails('$e')), backgroundColor: Colors.red),
                   );
                 }
               }
             },
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
-            child: const Text('Bloquer'),
+            child: Text(l10n.block),
           ),
         ],
       ),
@@ -235,6 +267,7 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
   }
 
   Widget _buildLockedProfile() {
+    final l10n = AppLocalizations.of(context)!;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -243,11 +276,11 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
           children: [
             Icon(Icons.lock_rounded, size: 64, color: Colors.grey.shade400),
             const SizedBox(height: 16),
-            const Text('Profil privé',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            Text(l10n.publicProfilePrivateTitle,
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             Text(
-              'Cet utilisateur n\'a pas encore activé les classements.',
+              l10n.publicProfilePrivateDesc,
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.grey.shade600),
             ),
@@ -258,6 +291,7 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
   }
 
   Widget _buildContent() {
+    final l10n = AppLocalizations.of(context)!;
     final p = _profile!;
     final level = RankLevel.fromScore(p.score);
     final isMe = widget.uid == widget.myUid;
@@ -314,8 +348,8 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
                       decoration: BoxDecoration(
                           color: Colors.white24,
                           borderRadius: BorderRadius.circular(10)),
-                      child: const Text('Moi',
-                          style: TextStyle(
+                      child: Text(l10n.commonMe,
+                          style: const TextStyle(
                               color: Colors.white,
                               fontSize: 11,
                               fontWeight: FontWeight.bold)),
@@ -325,7 +359,7 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                  '${Countries.nameOf(p.countryCode)} • ${level.emoji} ${level.title}',
+                  '${Countries.nameOf(p.countryCode)} • ${level.emoji} ${_localizedRankTitle(level.level, l10n)}',
                   style: const TextStyle(color: Colors.white70)),
               const SizedBox(height: 16),
               // Score global avec flèche d'évolution
@@ -340,7 +374,7 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // ═══════════ ÉVOLUTIONS ═══════════
-              Text('📈 Évolutions (vs semaine dernière)',
+              Text(l10n.publicProfileEvolutionsTitle,
                   style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 12),
               Card(
@@ -348,16 +382,16 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     children: [
-                      _evolutionRow('Score global', Icons.stars,
+                      _evolutionRow(l10n.publicProfileGlobalScore, Icons.stars,
                           p.scoreEvolution, false),
                       const Divider(),
-                      _evolutionRow('Poids', Icons.monitor_weight,
+                      _evolutionRow(l10n.weight, Icons.monitor_weight,
                           p.weightEvolution, p.goalType == 'lose'),
                       const Divider(),
-                      _evolutionRow('Activité', Icons.directions_run,
+                      _evolutionRow(l10n.commonActivity, Icons.directions_run,
                           p.activityEvolution, false),
                       const Divider(),
-                      _evolutionRow('Nutrition', Icons.restaurant,
+                      _evolutionRow(l10n.commonNutrition, Icons.restaurant,
                           p.nutritionEvolution, false),
                     ],
                   ),
@@ -366,32 +400,32 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
               const SizedBox(height: 24),
 
               // ═══════════ STATISTIQUES ═══════════
-              Text('📊 Statistiques',
+              Text(l10n.publicProfileStatsTitle,
                   style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 12),
               Row(children: [
                 Expanded(
-                    child: _statCard('Série', '${p.streak} jours',
+                    child: _statCard(l10n.streak, l10n.publicProfileDaysCount(p.streak),
                         Icons.local_fire_department, Colors.orange)),
                 const SizedBox(width: 8),
                 Expanded(
-                    child: _statCard('Badges', '${p.badgesUnlocked}',
+                    child: _statCard(l10n.badges, '${p.badgesUnlocked}',
                         Icons.military_tech, Colors.deepPurple)),
               ]),
               const SizedBox(height: 8),
               Row(children: [
                 Expanded(
-                    child: _statCard('Pas (jour)', '${p.steps}',
+                    child: _statCard(l10n.publicProfileStepsDay, '${p.steps}',
                         Icons.directions_walk, Colors.blue)),
                 const SizedBox(width: 8),
                 Expanded(
-                    child: _statCard('IA utilisées', '${p.aiAnalyses}',
+                    child: _statCard(l10n.publicProfileAiUsed, '${p.aiAnalyses}',
                         Icons.smart_toy, Colors.purple)),
               ]),
               const SizedBox(height: 24),
 
               // ═══════════ PROGRESSION OBJECTIF ═══════════
-              Text('🎯 Progression de l\'objectif',
+              Text(l10n.publicProfileGoalProgress,
                   style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 12),
               Card(
@@ -405,7 +439,7 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
                           Icon(Icons.flag,
                               color: Theme.of(context).primaryColor),
                           const SizedBox(width: 8),
-                          Text(goalTypeLabelFr(p.goalType),
+                          Text(_localizedGoalType(p.goalType, l10n),
                               style:
                                   const TextStyle(fontWeight: FontWeight.bold)),
                           const Spacer(),
@@ -425,8 +459,9 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
                       const SizedBox(height: 8),
                       Text(
                         p.weightDelta == 0
-                            ? 'Pas encore de variation enregistrée.'
-                            : 'Variation : ${p.weightDelta > 0 ? '+' : ''}${p.weightDelta.toStringAsFixed(1)} kg',
+                            ? l10n.publicProfileNoWeightVariation
+                            : l10n.publicProfileWeightVariation(
+                                '${p.weightDelta > 0 ? '+' : ''}${p.weightDelta.toStringAsFixed(1)}'),
                         style: TextStyle(color: Colors.grey.shade700),
                       ),
                     ],
@@ -442,9 +477,9 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
                   child: ListTile(
                     leading:
                         Icon(Icons.water_drop, color: Colors.blue.shade700),
-                    title: const Text('Hydratation'),
-                    subtitle: Text
-                        ('${p.waterAdherence.toStringAsFixed(0)}% de l\'objectif'),
+                    title: Text(l10n.publicProfileHydration),
+                    subtitle: Text(
+                        l10n.publicProfileOfGoal(p.waterAdherence.toStringAsFixed(0))),
                   ),
                 )),
                 const SizedBox(width: 8),
@@ -452,8 +487,8 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
                     child: Card(
                   child: ListTile(
                     leading: Icon(Icons.timer, color: Colors.green.shade700),
-                    title: const Text('Jeûnes'),
-                    subtitle: Text('${p.fastingSessions} sessions'),
+                    title: Text(l10n.publicProfileFasts),
+                    subtitle: Text(l10n.publicProfileSessionsCount(p.fastingSessions)),
                   ),
                 )),
               ]),
@@ -464,7 +499,7 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
                 child: ListTile(
                   leading:
                       const Icon(Icons.access_time, color: Colors.blueGrey),
-                  title: const Text('Dernière activité'),
+                  title: Text(l10n.publicProfileLastActivity),
                   trailing: Text(
                     DateFormat('d MMM yyyy à HH:mm', Localizations.maybeLocaleOf(context)?.toString())
                         .format(p.lastActive),

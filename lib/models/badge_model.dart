@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 
 enum BadgeCategory { all, nutrition, fasting, activity, ecoScan, streak, social }
 
@@ -47,6 +48,100 @@ class BadgeItem {
       isUnlocked: map['isUnlocked'] ?? false,
       unlockedAt: map['unlockedAt'] != null ? DateTime.parse(map['unlockedAt']) : null,
     );
+  }
+
+  String localizedTitle(AppLocalizations l10n) {
+    switch (id) {
+      case 'first_meal':
+        return l10n.badgeFirstMealTitle;
+      case 'macro_master':
+        return l10n.badgeMacroMasterTitle;
+      case 'water_master':
+        return l10n.badgeWaterMasterTitle;
+      case 'custom_recipe':
+        return l10n.badgeCustomRecipeTitle;
+      case 'first_fast':
+        return l10n.badgeFirstFastTitle;
+      case 'warrior_fast':
+        return l10n.badgeWarriorFastTitle;
+      case 'fasting_streak_5':
+        return l10n.badgeFastingStreak5Title;
+      case 'first_workout':
+        return l10n.badgeFirstWorkoutTitle;
+      case 'step_titan':
+        return l10n.badgeStepTitanTitle;
+      case 'calorie_burner_500':
+        return l10n.badgeCalorieBurner500Title;
+      case 'first_scan':
+        return l10n.badgeFirstScanTitle;
+      case 'eco_hero_5':
+        return l10n.badgeEcoHero5Title;
+      case 'streak_3':
+        return l10n.badgeStreak3Title;
+      case 'streak_7':
+        return l10n.badgeStreak7Title;
+      case 'streak_30':
+        return l10n.badgeStreak30Title;
+      case 'goal_achieved':
+        return l10n.badgeGoalAchievedTitle;
+      case 'progress_photo':
+        return l10n.badgeProgressPhotoTitle;
+      case 'social_first_friend':
+        return l10n.badgeSocialFirstFriendTitle;
+      case 'social_challenge_join':
+        return l10n.badgeSocialChallengeJoinTitle;
+      case 'social_podium':
+        return l10n.badgeSocialPodiumTitle;
+      default:
+        return title;
+    }
+  }
+
+  String localizedDescription(AppLocalizations l10n) {
+    switch (id) {
+      case 'first_meal':
+        return l10n.badgeFirstMealDesc;
+      case 'macro_master':
+        return l10n.badgeMacroMasterDesc;
+      case 'water_master':
+        return l10n.badgeWaterMasterDesc;
+      case 'custom_recipe':
+        return l10n.badgeCustomRecipeDesc;
+      case 'first_fast':
+        return l10n.badgeFirstFastDesc;
+      case 'warrior_fast':
+        return l10n.badgeWarriorFastDesc;
+      case 'fasting_streak_5':
+        return l10n.badgeFastingStreak5Desc;
+      case 'first_workout':
+        return l10n.badgeFirstWorkoutDesc;
+      case 'step_titan':
+        return l10n.badgeStepTitanDesc;
+      case 'calorie_burner_500':
+        return l10n.badgeCalorieBurner500Desc;
+      case 'first_scan':
+        return l10n.badgeFirstScanDesc;
+      case 'eco_hero_5':
+        return l10n.badgeEcoHero5Desc;
+      case 'streak_3':
+        return l10n.badgeStreak3Desc;
+      case 'streak_7':
+        return l10n.badgeStreak7Desc;
+      case 'streak_30':
+        return l10n.badgeStreak30Desc;
+      case 'goal_achieved':
+        return l10n.badgeGoalAchievedDesc;
+      case 'progress_photo':
+        return l10n.badgeProgressPhotoDesc;
+      case 'social_first_friend':
+        return l10n.badgeSocialFirstFriendDesc;
+      case 'social_challenge_join':
+        return l10n.badgeSocialChallengeJoinDesc;
+      case 'social_podium':
+        return l10n.badgeSocialPodiumDesc;
+      default:
+        return description;
+    }
   }
 }
 

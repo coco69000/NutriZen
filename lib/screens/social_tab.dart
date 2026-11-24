@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../l10n/app_localizations.dart';
 import '../services/social_service.dart';
 import '../services/challenge_comparator.dart';
 import '../services/ranking_service.dart';
@@ -93,6 +94,7 @@ class _SocialTabState extends State<SocialTab>
   }
 
   void _showAddFriendDialog() {
+    final l10n = AppLocalizations.of(context)!;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -101,22 +103,22 @@ class _SocialTabState extends State<SocialTab>
           children: [
             Icon(Icons.person_add, color: Theme.of(context).primaryColor),
             const SizedBox(width: 10),
-            const Text('Ajouter un ami'),
+            Text(l10n.socialAddFriend),
           ],
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Entrez l\'adresse e-mail ou l\'identifiant unique de votre ami pour lancer des duels et comparer vos progrès.',
-              style: TextStyle(fontSize: 13, color: Colors.grey),
+            Text(
+              l10n.socialAddFriendDesc,
+              style: const TextStyle(fontSize: 13, color: Colors.grey),
             ),
             const SizedBox(height: 16),
             TextField(
               controller: _emailController,
               decoration: InputDecoration(
-                labelText: 'E-mail ou ID utilisateur',
+                labelText: l10n.email,
                 prefixIcon: const Icon(Icons.alternate_email),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -128,7 +130,7 @@ class _SocialTabState extends State<SocialTab>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Annuler'),
+            child: Text(l10n.cancel),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -143,8 +145,8 @@ class _SocialTabState extends State<SocialTab>
                       SnackBar(
                         content: Text(
                           success
-                              ? 'Ami ajouté avec succès ! 🎉'
-                              : 'Impossible de trouver ou d\'ajouter cet utilisateur.',
+                              ? l10n.socialFriendAdded
+                              : l10n.socialDuelLaunchError,
                         ),
                         backgroundColor: success ? Colors.green : Colors.red,
                       ),
@@ -154,7 +156,7 @@ class _SocialTabState extends State<SocialTab>
                 }
               }
             },
-            child: const Text('Ajouter'),
+            child: Text(l10n.commonAdd),
           ),
         ],
       ),
@@ -162,10 +164,11 @@ class _SocialTabState extends State<SocialTab>
   }
 
   void _showCreateDuelDialog({SocialFriend? preselectedFriend}) {
+    final l10n = AppLocalizations.of(context)!;
     if (_friends.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Ajoutez d\'abord un ami pour pouvoir lancer un duel ! 👥'),
+        SnackBar(
+          content: Text(l10n.socialNoFriendsDesc),
           backgroundColor: Colors.orange,
         ),
       );
@@ -177,7 +180,7 @@ class _SocialTabState extends State<SocialTab>
     int durationDays = 3;
     final targetController = TextEditingController(text: '10000');
     final wagerController =
-        TextEditingController(text: 'Le perdant paie le café ! ☕');
+        TextEditingController(text: l10n.duelLoserPaysCoffee);
 
     showDialog(
       context: context,
@@ -185,11 +188,11 @@ class _SocialTabState extends State<SocialTab>
         builder: (context, setDialogState) {
           return AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            title: const Row(
+            title: Row(
               children: [
-                Icon(Icons.sports_kabaddi, color: Colors.deepOrange),
-                SizedBox(width: 10),
-                Text('Nouveau Duel'),
+                const Icon(Icons.sports_kabaddi, color: Colors.deepOrange),
+                const SizedBox(width: 10),
+                Text(l10n.newDuel),
               ],
             ),
             content: SingleChildScrollView(
@@ -197,7 +200,7 @@ class _SocialTabState extends State<SocialTab>
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Adversaire :', style: TextStyle(fontWeight: FontWeight.bold)),
+                  Text('${l10n.duelOpponent} :', style: const TextStyle(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 6),
                   DropdownButtonFormField<SocialFriend>(
                     initialValue: selectedFriend,
@@ -216,7 +219,7 @@ class _SocialTabState extends State<SocialTab>
                     },
                   ),
                   const SizedBox(height: 14),
-                  const Text('Type d\'épreuve :', style: TextStyle(fontWeight: FontWeight.bold)),
+                  Text(l10n.socialDuelTypeLabel, style: const TextStyle(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 6),
                   DropdownButtonFormField<ChallengeType>(
                     initialValue: selectedType,
@@ -224,22 +227,22 @@ class _SocialTabState extends State<SocialTab>
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     ),
-                    items: const [
+                    items: [
                       DropdownMenuItem(
                         value: ChallengeType.steps,
-                        child: Text('Marche (Nombre de Pas 🚶)'),
+                        child: Text('${l10n.publicProfileStepsDay} 🚶'),
                       ),
                       DropdownMenuItem(
                         value: ChallengeType.calories,
-                        child: Text('Sport (Calories Brûlées 🔥)'),
+                        child: Text(l10n.socialDuelTypeSport),
                       ),
                       DropdownMenuItem(
                         value: ChallengeType.water,
-                        child: Text('Hydratation (Eau 💧)'),
+                        child: Text(l10n.socialDuelTypeHydration),
                       ),
                       DropdownMenuItem(
                         value: ChallengeType.fasting,
-                        child: Text('Jeûne (Heures ⏱️)'),
+                        child: Text(l10n.socialDuelTypeFasting),
                       ),
                     ],
                     onChanged: (val) {
@@ -261,7 +264,7 @@ class _SocialTabState extends State<SocialTab>
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    'Objectif (${selectedType.unit}) :',
+                    l10n.socialDuelGoalLabel(selectedType.unit),
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 6),
@@ -274,14 +277,14 @@ class _SocialTabState extends State<SocialTab>
                     ),
                   ),
                   const SizedBox(height: 14),
-                  const Text('Durée du duel :', style: TextStyle(fontWeight: FontWeight.bold)),
+                  Text(l10n.socialDuelDurationLabel, style: const TextStyle(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 6),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [1, 3, 7].map((days) {
                       final isSelected = durationDays == days;
                       return ChoiceChip(
-                        label: Text('$days jour${days > 1 ? 's' : ''}'),
+                        label: Text(l10n.publicProfileDaysCount(days)),
                         selected: isSelected,
                         onSelected: (selected) {
                           if (selected) {
@@ -292,13 +295,13 @@ class _SocialTabState extends State<SocialTab>
                     }).toList(),
                   ),
                   const SizedBox(height: 14),
-                  const Text('Enjeu / Gage 🏆 :', style: TextStyle(fontWeight: FontWeight.bold)),
+                  Text('${l10n.duelWager} 🏆 :', style: const TextStyle(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 6),
                   TextField(
                     controller: wagerController,
                     decoration: InputDecoration(
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      hintText: 'Ex: Le perdant paie le smoothie !',
+                      hintText: l10n.duelLoserPaysCoffee,
                     ),
                   ),
                 ],
@@ -307,7 +310,7 @@ class _SocialTabState extends State<SocialTab>
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('Annuler'),
+                child: Text(l10n.cancel),
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
@@ -337,8 +340,8 @@ class _SocialTabState extends State<SocialTab>
                         SnackBar(
                           content: Text(
                             challengeId != null
-                                ? 'Défi lancé à ${selectedFriend.displayName} ! 🔥'
-                                : 'Erreur lors du lancement.',
+                                ? l10n.socialDuelLaunched(selectedFriend.displayName)
+                                : l10n.socialDuelLaunchError,
                           ),
                           backgroundColor:
                               challengeId != null ? Colors.green : Colors.red,
@@ -348,7 +351,7 @@ class _SocialTabState extends State<SocialTab>
                     _loadSocialData();
                   }
                 },
-                child: const Text('Lancer le défi'),
+                child: Text(l10n.socialLaunchDuel),
               ),
             ],
           );
@@ -359,6 +362,7 @@ class _SocialTabState extends State<SocialTab>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     double userProgressPercent = widget.userTargetSteps > 0
         ? (widget.userCurrentSteps / widget.userTargetSteps) * 100
@@ -395,9 +399,9 @@ class _SocialTabState extends State<SocialTab>
                           ),
                         ),
                         icon: const Icon(Icons.person_add, size: 18),
-                        label: const Text(
-                          'Ajouter un ami',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        label: Text(
+                          l10n.socialAddFriend,
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                         ),
                         onPressed: _showAddFriendDialog,
                       ),
@@ -415,9 +419,9 @@ class _SocialTabState extends State<SocialTab>
                           ),
                         ),
                         icon: const Icon(Icons.sports_kabaddi, size: 18),
-                        label: const Text(
-                          'Nouveau Duel',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        label: Text(
+                          l10n.newDuel,
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                         ),
                         onPressed: () => _showCreateDuelDialog(),
                       ),
@@ -453,11 +457,11 @@ class _SocialTabState extends State<SocialTab>
                     unselectedLabelColor: isDark ? Colors.grey.shade400 : Colors.grey.shade700,
                     labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
                     unselectedLabelStyle: const TextStyle(fontSize: 12),
-                    tabs: const [
-                      Tab(text: 'Comparatif'),
-                      Tab(text: 'Duels'),
-                      Tab(text: 'Classement'),
-                      Tab(text: 'Succès'),
+                    tabs: [
+                      Tab(text: l10n.rankingFriends),
+                      Tab(text: l10n.socialTabDuels),
+                      Tab(text: l10n.socialTabRanking),
+                      Tab(text: l10n.socialTabSuccess),
                     ],
                   ),
                 ),
@@ -502,6 +506,7 @@ class _SocialTabState extends State<SocialTab>
 
   /// 1. Vue du Tableau de Bord Comparatif
   Widget _buildComparativeDashboard(double userProgressPercent) {
+    final l10n = AppLocalizations.of(context)!;
     return RefreshIndicator(
       onRefresh: _loadSocialData,
       child: SingleChildScrollView(
@@ -531,9 +536,9 @@ class _SocialTabState extends State<SocialTab>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'Ma Progression Actuelle',
-                                style: TextStyle(
+                              Text(
+                                l10n.dashboardDaySummary,
+                                style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
@@ -541,7 +546,7 @@ class _SocialTabState extends State<SocialTab>
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '${widget.userCurrentSteps.toInt()} pas • ${widget.userCaloriesBurned.toInt()} kcal • ${widget.userWeight} kg',
+                                '${widget.userCurrentSteps.toInt()} • ${widget.userCaloriesBurned.toInt()} kcal • ${widget.userWeight} kg',
                                 style: const TextStyle(color: Colors.white70, fontSize: 13),
                               ),
                             ],
@@ -568,12 +573,12 @@ class _SocialTabState extends State<SocialTab>
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  '📊 Comparatif avec mes Amis',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                Text(
+                  l10n.socialCompareFriends,
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                 ),
                 Text(
-                  '${_friends.length} ami(s)',
+                  '${_friends.length} ${l10n.rankingFriends.toLowerCase()}',
                   style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
                 ),
               ],
@@ -594,20 +599,20 @@ class _SocialTabState extends State<SocialTab>
                     children: [
                       const Icon(Icons.group_add_outlined, size: 54, color: Colors.grey),
                       const SizedBox(height: 12),
-                      const Text(
-                        'Aucun ami pour le moment',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                      Text(
+                        l10n.socialNoFriendsTitle,
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                       ),
                       const SizedBox(height: 6),
-                      const Text(
-                        'Ajoutez vos amis pour comparer vos activités et lancer des défis hebdomadaires !',
+                      Text(
+                        l10n.socialNoFriendsDesc,
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.grey, fontSize: 13),
+                        style: const TextStyle(color: Colors.grey, fontSize: 13),
                       ),
                       const SizedBox(height: 16),
                       ElevatedButton.icon(
                         icon: const Icon(Icons.person_add),
-                        label: const Text('Inviter un ami'),
+                        label: Text(l10n.socialAddFriend),
                         onPressed: _showAddFriendDialog,
                       ),
                     ],
@@ -695,13 +700,13 @@ class _SocialTabState extends State<SocialTab>
                               IconButton(
                                 icon: const Icon(Icons.sports_kabaddi,
                                     color: Colors.deepOrange),
-                                tooltip: 'Défier cet ami',
+                                tooltip: l10n.socialChallengeFriend,
                                 onPressed: () => _showCreateDuelDialog(
                                     preselectedFriend: friend),
                               ),
                               IconButton(
                                 icon: const Icon(Icons.bolt, color: Colors.amber),
-                                tooltip: 'Envoyer de la force 💪',
+                                tooltip: l10n.socialSendStrength,
                                 onPressed: () {
                                   widget.socialService.sendEncouragement(
                                     friend.uid,
@@ -710,7 +715,7 @@ class _SocialTabState extends State<SocialTab>
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
                                       content: Text(
-                                          'Encouragement envoyé à ${friend.displayName} ! 💪'),
+                                          l10n.socialStrengthSent(friend.displayName)),
                                     ),
                                   );
                                 },
@@ -722,17 +727,17 @@ class _SocialTabState extends State<SocialTab>
                             mainAxisAlignment: MainAxisAlignment.spaceAround,
                             children: [
                               _buildMetricColumn(
-                                  'Pas',
+                                  l10n.publicProfileStepsDay,
                                   '${friend.currentSteps.toInt()} / ${friend.targetSteps.toInt()}',
                                   Icons.directions_walk,
                                   Colors.blue),
                               _buildMetricColumn(
-                                  'Calories',
+                                  l10n.calories,
                                   '${friend.caloriesBurned.toInt()} kcal',
                                   Icons.local_fire_department,
                                   Colors.orange),
                               _buildMetricColumn(
-                                  'Poids',
+                                  l10n.weight,
                                   '${friend.currentWeight} kg',
                                   Icons.monitor_weight,
                                   Colors.purple),
@@ -770,6 +775,7 @@ class _SocialTabState extends State<SocialTab>
 
   /// 2. Vue des Duels Privés
   Widget _buildDuelsList() {
+    final l10n = AppLocalizations.of(context)!;
     final pendingDuels =
         _duels.where((d) => d.status == ChallengeStatus.pending).toList();
     final activeDuels =
@@ -786,9 +792,9 @@ class _SocialTabState extends State<SocialTab>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (pendingDuels.isNotEmpty) ...[
-              const Text(
-                '📨 Invitations en Attente',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              Text(
+                '📨 ${l10n.socialTabDuels}',
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 10),
               ...pendingDuels.map((duel) {
@@ -812,8 +818,8 @@ class _SocialTabState extends State<SocialTab>
                             Expanded(
                               child: Text(
                                 isMyInvitation
-                                    ? 'Invitation envoyée à ${duel.opponentName}'
-                                    : '${duel.creatorName} vous défie !',
+                                    ? l10n.socialInvitationSent(duel.opponentName)
+                                    : l10n.socialChallengesYou(duel.creatorName),
                                 style: const TextStyle(
                                     fontWeight: FontWeight.bold, fontSize: 15),
                               ),
@@ -821,14 +827,14 @@ class _SocialTabState extends State<SocialTab>
                             if (!isMyInvitation)
                               PopupMenuButton<String>(
                                 icon: const Icon(Icons.more_vert, size: 20),
-                                tooltip: 'Modération',
+                                tooltip: l10n.publicProfileModeration,
                                 onSelected: (val) {
                                   if (val == 'report') {
                                     _showReportContentDialog(
                                       reportedUid: duel.creatorUid,
                                       reportedName: duel.creatorName,
                                       contentType: 'duel_wager',
-                                      contentDetails: 'Défi: ${duel.targetValue} ${duel.unit}, Gage: ${duel.wager}',
+                                      contentDetails: '${duel.targetValue} ${duel.unit}, ${duel.wager}',
                                     );
                                   } else if (val == 'block') {
                                     _showBlockUserDialog(
@@ -838,19 +844,19 @@ class _SocialTabState extends State<SocialTab>
                                   }
                                 },
                                 itemBuilder: (ctx) => [
-                                  const PopupMenuItem(
+                                  PopupMenuItem(
                                     value: 'report',
                                     child: ListTile(
-                                      leading: Icon(Icons.flag_outlined, color: Colors.orange),
-                                      title: Text('Signaler ce défi / gage'),
+                                      leading: const Icon(Icons.flag_outlined, color: Colors.orange),
+                                      title: Text(l10n.moderationReportDuelTitle),
                                       contentPadding: EdgeInsets.zero,
                                     ),
                                   ),
-                                  const PopupMenuItem(
+                                  PopupMenuItem(
                                     value: 'block',
                                     child: ListTile(
-                                      leading: Icon(Icons.block, color: Colors.red),
-                                      title: Text('Bloquer l\'utilisateur'),
+                                      leading: const Icon(Icons.block, color: Colors.red),
+                                      title: Text(l10n.moderationBlockUserAction),
                                       contentPadding: EdgeInsets.zero,
                                     ),
                                   ),
@@ -860,14 +866,14 @@ class _SocialTabState extends State<SocialTab>
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Défi : ${duel.targetValue.toInt()} ${duel.unit} (${duel.typeLabel})',
+                          '${duel.targetValue.toInt()} ${duel.unit} (${duel.typeLabel})',
                           style: TextStyle(
                             color: isDark ? Colors.grey.shade200 : Colors.grey.shade800,
                           ),
                         ),
                         if (duel.wager.isNotEmpty) ...[
                           const SizedBox(height: 4),
-                          Text('Gage 🏆 : ${duel.wager}',
+                          Text('${l10n.duelWager} 🏆 : ${duel.wager}',
                               style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                   color: Colors.deepOrange)),
@@ -884,7 +890,7 @@ class _SocialTabState extends State<SocialTab>
                                     await widget.socialService.acceptDuel(duel.id);
                                     _loadSocialData();
                                   },
-                                  child: const Text('Accepter ⚔️'),
+                                  child: Text(l10n.socialAcceptDuel),
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -894,14 +900,14 @@ class _SocialTabState extends State<SocialTab>
                                     await widget.socialService.declineDuel(duel.id);
                                     _loadSocialData();
                                   },
-                                  child: const Text('Refuser'),
+                                  child: Text(l10n.decline),
                                 ),
                               ),
                             ],
                           )
                         else
-                          const Text('En attente de la réponse de votre ami...',
-                              style: TextStyle(
+                          Text(l10n.socialWaitingFriend,
+                              style: const TextStyle(
                                   fontStyle: FontStyle.italic, color: Colors.grey)),
                       ],
                     ),
@@ -911,9 +917,9 @@ class _SocialTabState extends State<SocialTab>
               const SizedBox(height: 16),
             ],
 
-            const Text(
-              '⚔️ Duels en Cours',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            Text(
+              l10n.socialActiveDuels,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
 
@@ -925,13 +931,13 @@ class _SocialTabState extends State<SocialTab>
                   borderRadius: BorderRadius.circular(16),
                   side: BorderSide(color: Colors.grey.withValues(alpha: 0.2)),
                 ),
-                child: const Padding(
-                  padding: EdgeInsets.all(24.0),
+                child: Padding(
+                  padding: const EdgeInsets.all(24.0),
                   child: Center(
                     child: Text(
-                      'Aucun duel actif pour l\'instant.\nCliquez sur "Nouveau Duel" ci-dessus pour vous mesurer à un ami ! 🔥',
+                      l10n.socialNoRecentActivityTitle,
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey),
+                      style: const TextStyle(color: Colors.grey),
                     ),
                   ),
                 ),
@@ -971,7 +977,7 @@ class _SocialTabState extends State<SocialTab>
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Chip(
-                                  label: Text(iAmLeading ? 'Vous menez 👑' : 'Meneur : $opponentName'),
+                                  label: Text(iAmLeading ? l10n.socialYouLead : '👑 $opponentName'),
                                   backgroundColor: iAmLeading ? Colors.green.shade50 : Colors.orange.shade50,
                                   labelStyle: TextStyle(
                                       color: iAmLeading ? Colors.green.shade800 : Colors.orange.shade800,
@@ -980,7 +986,7 @@ class _SocialTabState extends State<SocialTab>
                                 ),
                                 PopupMenuButton<String>(
                                   icon: const Icon(Icons.more_vert, size: 20),
-                                  tooltip: 'Modération',
+                                  tooltip: l10n.publicProfileModeration,
                                   onSelected: (val) {
                                     final targetUid = duel.creatorUid == widget.myUid ? duel.opponentUid : duel.creatorUid;
                                     if (val == 'report') {
@@ -988,7 +994,7 @@ class _SocialTabState extends State<SocialTab>
                                         reportedUid: targetUid,
                                         reportedName: opponentName,
                                         contentType: 'duel_wager',
-                                        contentDetails: 'Défi: ${duel.targetValue} ${duel.unit}, Gage: ${duel.wager}',
+                                        contentDetails: '${duel.targetValue} ${duel.unit}, ${duel.wager}',
                                       );
                                     } else if (val == 'block') {
                                       _showBlockUserDialog(
@@ -998,19 +1004,19 @@ class _SocialTabState extends State<SocialTab>
                                     }
                                   },
                                   itemBuilder: (ctx) => [
-                                    const PopupMenuItem(
+                                    PopupMenuItem(
                                       value: 'report',
                                       child: ListTile(
-                                        leading: Icon(Icons.flag_outlined, color: Colors.orange),
-                                        title: Text('Signaler ce duel / gage'),
+                                        leading: const Icon(Icons.flag_outlined, color: Colors.orange),
+                                        title: Text(l10n.moderationReportDuelTitle),
                                         contentPadding: EdgeInsets.zero,
                                       ),
                                     ),
-                                    const PopupMenuItem(
+                                    PopupMenuItem(
                                       value: 'block',
                                       child: ListTile(
-                                        leading: Icon(Icons.block, color: Colors.red),
-                                        title: Text('Bloquer l\'utilisateur'),
+                                        leading: const Icon(Icons.block, color: Colors.red),
+                                        title: Text(l10n.moderationBlockUserAction),
                                         contentPadding: EdgeInsets.zero,
                                       ),
                                     ),
@@ -1022,7 +1028,7 @@ class _SocialTabState extends State<SocialTab>
                         ),
                         if (duel.wager.isNotEmpty) ...[
                           const SizedBox(height: 4),
-                          Text('Gage 🏆 : ${duel.wager}',
+                          Text('${l10n.duelWager} 🏆 : ${duel.wager}',
                               style: const TextStyle(
                                   color: Colors.deepOrange,
                                   fontWeight: FontWeight.w600,
@@ -1035,7 +1041,7 @@ class _SocialTabState extends State<SocialTab>
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text('Moi : ${myScore.toInt()} ${duel.unit}',
+                                  Text('${l10n.commonMe} : ${myScore.toInt()} ${duel.unit}',
                                       style: const TextStyle(fontWeight: FontWeight.bold)),
                                   const SizedBox(height: 4),
                                   LinearProgressIndicator(
@@ -1078,7 +1084,7 @@ class _SocialTabState extends State<SocialTab>
                           builder: (context) {
                             final locale = Localizations.maybeLocaleOf(context)?.toString();
                             return Text(
-                              'Fin du duel : ${DateFormat('d MMM à HH:mm', locale).format(duel.endDate)}',
+                              DateFormat('d MMM HH:mm', locale).format(duel.endDate),
                               style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
                             );
                           },
@@ -1091,9 +1097,9 @@ class _SocialTabState extends State<SocialTab>
 
             if (finishedDuels.isNotEmpty) ...[
               const SizedBox(height: 20),
-              const Text(
-                '🏁 Duels Terminés',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              Text(
+                l10n.socialFinishedDuels,
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 10),
               ...finishedDuels.map((duel) {
@@ -1118,12 +1124,12 @@ class _SocialTabState extends State<SocialTab>
                     ),
                     title: Text(
                       isDraw
-                          ? 'Match nul contre $otherName 🤝'
-                          : (iWon ? 'Victoire contre $otherName ! 🎉' : 'Défaite contre $otherName'),
+                          ? '🤝 $otherName'
+                          : (iWon ? '🎉 $otherName' : l10n.socialDefeatAgainst(otherName)),
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                     subtitle: Text(
-                      'Scores : ${duel.creatorScore.toInt()} vs ${duel.opponentScore.toInt()} • Gage : ${duel.wager}',
+                      '${duel.creatorScore.toInt()} vs ${duel.opponentScore.toInt()} • ${l10n.duelWager} : ${duel.wager}',
                       style: const TextStyle(fontSize: 12),
                     ),
                   ),
@@ -1138,6 +1144,7 @@ class _SocialTabState extends State<SocialTab>
 
   /// 3. Vue des Notifications et Succès des Amis
   Widget _buildFriendActivityFeedList() {
+    final l10n = AppLocalizations.of(context)!;
     if (_activityFeed.isEmpty) {
       return Center(
         child: Padding(
@@ -1147,13 +1154,13 @@ class _SocialTabState extends State<SocialTab>
             children: [
               const Icon(Icons.notifications_none, size: 50, color: Colors.grey),
               const SizedBox(height: 12),
-              const Text(
-                'Aucune activité récente',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              Text(
+                l10n.socialNoRecentActivityTitle,
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 6),
               Text(
-                'Les accomplissements et trophées débloqués par vos amis apparaîtront ici !',
+                l10n.socialNoRecentActivityDesc,
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
               ),
@@ -1176,7 +1183,7 @@ class _SocialTabState extends State<SocialTab>
               child: Icon(Icons.workspace_premium, color: Colors.white),
             ),
             title: Text(
-              '${activity.friendName} a débloqué le badge ${activity.badgeTitle}',
+              l10n.socialFriendUnlockedBadge(activity.friendName, activity.badgeTitle),
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
             ),
             subtitle: Column(
@@ -1226,15 +1233,15 @@ class _SocialTabState extends State<SocialTab>
                     messenger.showSnackBar(
                       SnackBar(
                         content: Text(activity.isLiked
-                            ? 'Félicitations envoyées à ${activity.friendName} ! 👏'
-                            : 'Mention J\'aime retirée.'),
+                            ? l10n.socialCongratsSent(activity.friendName)
+                            : l10n.socialLikeRemoved),
                       ),
                     );
                   },
                 ),
                 PopupMenuButton<String>(
                   icon: const Icon(Icons.more_vert, size: 20),
-                  tooltip: 'Options',
+                  tooltip: l10n.publicProfileModeration,
                   onSelected: (val) {
                     if (val == 'report') {
                       _showReportContentDialog(
@@ -1251,19 +1258,19 @@ class _SocialTabState extends State<SocialTab>
                     }
                   },
                   itemBuilder: (ctx) => [
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'report',
                       child: ListTile(
-                        leading: Icon(Icons.flag_outlined, color: Colors.orange),
-                        title: Text('Signaler'),
+                        leading: const Icon(Icons.flag_outlined, color: Colors.orange),
+                        title: Text(l10n.report),
                         contentPadding: EdgeInsets.zero,
                       ),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'block',
                       child: ListTile(
-                        leading: Icon(Icons.block, color: Colors.red),
-                        title: Text('Bloquer'),
+                        leading: const Icon(Icons.block, color: Colors.red),
+                        title: Text(l10n.block),
                         contentPadding: EdgeInsets.zero,
                       ),
                     ),
@@ -1283,36 +1290,37 @@ class _SocialTabState extends State<SocialTab>
     required String contentType,
     String? contentDetails,
   }) {
-    String selectedReason = 'Contenu inapproprié ou offensant';
+    final l10n = AppLocalizations.of(context)!;
+    String selectedReason = l10n.moderationReasonInappropriate;
     final List<String> reasons = [
-      'Contenu inapproprié ou offensant',
-      'Gage ou texte de défi vulgaire/inapproprié',
-      'Harcèlement ou provocation abusive',
-      'Spam',
-      'Autre motif',
+      l10n.moderationReasonInappropriate,
+      l10n.moderationReasonVulgarWager,
+      l10n.moderationReasonHarassment,
+      l10n.moderationReasonSpam,
+      l10n.moderationReasonOther,
     ];
 
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.flag, color: Colors.orange),
-              SizedBox(width: 8),
-              Expanded(child: Text('Signaler ce contenu')),
+              const Icon(Icons.flag, color: Colors.orange),
+              const SizedBox(width: 8),
+              Expanded(child: Text(l10n.moderationReportContentTitle)),
             ],
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'NutriZen applique une politique de tolérance zéro envers les contenus inappropriés. Tout contenu signalé est modéré sous 24h.',
-                style: TextStyle(fontSize: 12, color: Colors.grey),
+              Text(
+                l10n.moderationEulaNotice,
+                style: const TextStyle(fontSize: 12, color: Colors.grey),
               ),
               const SizedBox(height: 12),
-              const Text('Motif du signalement :', style: TextStyle(fontWeight: FontWeight.bold)),
+              Text(l10n.moderationReasonLabel, style: const TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
                 initialValue: selectedReason,
@@ -1327,7 +1335,7 @@ class _SocialTabState extends State<SocialTab>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Annuler'),
+              child: Text(l10n.cancel),
             ),
             ElevatedButton(
               onPressed: () async {
@@ -1346,8 +1354,8 @@ class _SocialTabState extends State<SocialTab>
                   });
                   if (mounted) {
                     messenger.showSnackBar(
-                      const SnackBar(
-                        content: Text('Signalement envoyé. Notre équipe modère sous 24h.'),
+                      SnackBar(
+                        content: Text(l10n.moderationReportSent),
                         backgroundColor: Colors.green,
                       ),
                     );
@@ -1355,13 +1363,13 @@ class _SocialTabState extends State<SocialTab>
                 } catch (e) {
                   if (mounted) {
                     messenger.showSnackBar(
-                      SnackBar(content: Text('Erreur: $e'), backgroundColor: Colors.red),
+                      SnackBar(content: Text(l10n.commonErrorWithDetails(e.toString())), backgroundColor: Colors.red),
                     );
                   }
                 }
               },
               style: ElevatedButton.styleFrom(backgroundColor: Colors.orange, foregroundColor: Colors.white),
-              child: const Text('Envoyer le signalement'),
+              child: Text(l10n.moderationSendReport),
             ),
           ],
         ),
@@ -1373,23 +1381,24 @@ class _SocialTabState extends State<SocialTab>
     required String targetUid,
     required String targetName,
   }) {
+    final l10n = AppLocalizations.of(context)!;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.block, color: Colors.red),
-            SizedBox(width: 8),
-            Expanded(child: Text('Bloquer cet utilisateur ?')),
+            const Icon(Icons.block, color: Colors.red),
+            const SizedBox(width: 8),
+            Expanded(child: Text(l10n.moderationBlockUserTitle)),
           ],
         ),
         content: Text(
-          '$targetName ne pourra plus vous défier, voir vos activités sociales ou interagir avec vous.',
+          l10n.moderationBlockNamedDesc(targetName),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Annuler'),
+            child: Text(l10n.cancel),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -1402,7 +1411,7 @@ class _SocialTabState extends State<SocialTab>
                 if (mounted) {
                   messenger.showSnackBar(
                     SnackBar(
-                      content: Text('$targetName a été bloqué(e).'),
+                      content: Text(l10n.moderationNamedBlocked(targetName)),
                       backgroundColor: Colors.grey,
                     ),
                   );
@@ -1411,13 +1420,13 @@ class _SocialTabState extends State<SocialTab>
               } catch (e) {
                 if (mounted) {
                   messenger.showSnackBar(
-                    SnackBar(content: Text('Erreur: $e'), backgroundColor: Colors.red),
+                    SnackBar(content: Text(l10n.commonErrorWithDetails(e.toString())), backgroundColor: Colors.red),
                   );
                 }
               }
             },
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
-            child: const Text('Bloquer'),
+            child: Text(l10n.block),
           ),
         ],
       ),

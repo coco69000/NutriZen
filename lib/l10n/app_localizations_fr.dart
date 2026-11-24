@@ -555,4 +555,1469 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get logout => 'Déconnexion';
+
+  @override
+  String get commonAdd => 'Ajouter';
+
+  @override
+  String get commonClose => 'Fermer';
+
+  @override
+  String get commonContinue => 'Continuer';
+
+  @override
+  String get commonSend => 'Envoyer';
+
+  @override
+  String get commonValidate => 'Valider';
+
+  @override
+  String get commonValidateAndContinue => 'Valider et continuer';
+
+  @override
+  String get commonLater => 'Plus tard';
+
+  @override
+  String get commonStart => 'Démarrer';
+
+  @override
+  String get commonRetry => 'Réessayer';
+
+  @override
+  String get commonAll => 'Tous';
+
+  @override
+  String get commonNone => 'Aucune';
+
+  @override
+  String get commonYes => 'Oui';
+
+  @override
+  String get commonNo => 'Non';
+
+  @override
+  String get commonMe => 'Moi';
+
+  @override
+  String get commonSystem => 'Système';
+
+  @override
+  String get commonLight => 'Clair';
+
+  @override
+  String get commonDark => 'Sombre';
+
+  @override
+  String get commonGeneral => 'Général';
+
+  @override
+  String get commonHealth => 'Santé';
+
+  @override
+  String get commonWellness => 'Bien-être';
+
+  @override
+  String get commonNutrition => 'Nutrition';
+
+  @override
+  String get commonSport => 'Sport';
+
+  @override
+  String get commonActivity => 'Activité';
+
+  @override
+  String get commonScanner => 'Scanner';
+
+  @override
+  String get commonUnlimited => 'Illimité';
+
+  @override
+  String commonErrorWithDetails(String error) {
+    return 'Erreur : $error';
+  }
+
+  @override
+  String get commonFieldRequired => 'Ce champ ne peut pas être vide.';
+
+  @override
+  String get commonServerConnectionError => 'Erreur de connexion au serveur.';
+
+  @override
+  String get commonAuthError => 'Erreur d\'authentification.';
+
+  @override
+  String get commonUserNotConnected => 'Utilisateur non connecté';
+
+  @override
+  String commonSaveError(String error) {
+    return 'Erreur lors de la sauvegarde : $error';
+  }
+
+  @override
+  String commonDeleteError(String error) {
+    return 'Erreur lors de la suppression : $error';
+  }
+
+  @override
+  String get commonReset => 'RÉINITIALISER';
+
+  @override
+  String get commonSearchExercisesHint =>
+      'Rechercher (nom, muscle, matériel)...';
+
+  @override
+  String commonMechanicLabel(String mechanic) {
+    return 'Mécanique : $mechanic';
+  }
+
+  @override
+  String get mealBreakfast => 'Petit-déjeuner';
+
+  @override
+  String get mealLunch => 'Déjeuner';
+
+  @override
+  String get mealSnack => 'Collation';
+
+  @override
+  String get mealDinner => 'Dîner';
+
+  @override
+  String get mealStarter => 'Entrée';
+
+  @override
+  String get authSignInSubtitle => 'Connectez-vous pour retrouver votre suivi';
+
+  @override
+  String get authInvalidEmail => 'Veuillez entrer une adresse e-mail valide.';
+
+  @override
+  String get authPasswordMinLength =>
+      'Le mot de passe doit contenir au moins 6 caractères.';
+
+  @override
+  String get authForgotPassword => 'Mot de passe oublié ?';
+
+  @override
+  String get authForgotPasswordTitle => 'Mot de passe oublié';
+
+  @override
+  String get authYourEmail => 'Votre adresse e-mail';
+
+  @override
+  String get authResetEmailSent => 'E-mail de réinitialisation envoyé !';
+
+  @override
+  String get authResetEmailError =>
+      'Impossible d\'envoyer l\'e-mail. Vérifiez l\'adresse saisie.';
+
+  @override
+  String get authUserNotFound =>
+      'Aucun compte trouvé pour cet email. Vérifiez votre adresse.';
+
+  @override
+  String get authWrongPassword =>
+      'Mot de passe incorrect. Vérifiez vos identifiants.';
+
+  @override
+  String get authInvalidEmailCode => 'Adresse email invalide.';
+
+  @override
+  String get authUserDisabled =>
+      'Ce compte a été désactivé. Contactez le support.';
+
+  @override
+  String get authTooManyRequests =>
+      'Trop de tentatives. Veuillez réessayer dans quelques minutes.';
+
+  @override
+  String get authGenericError =>
+      'Une erreur est survenue. Vérifiez vos identifiants.';
+
+  @override
+  String get authCreateAccountPrompt =>
+      'Pas encore de compte ? Créer un compte';
+
+  @override
+  String get onboardingCreatingProfile =>
+      'Création de votre profil personnalisé...';
+
+  @override
+  String get onboardingPreparingPlan =>
+      'Nous préparons votre programme sur mesure.';
+
+  @override
+  String get onboardingAlmostDone => 'Vous avez presque fini !';
+
+  @override
+  String get onboardingFinalizeTitle => 'Finalisez votre inscription';
+
+  @override
+  String get onboardingCreateAccountSubtitle =>
+      'Créez votre compte pour sauvegarder vos objectifs';
+
+  @override
+  String get onboardingFirstName => 'Prénom';
+
+  @override
+  String get onboardingFirstNameRequired => 'Veuillez entrer un prénom.';
+
+  @override
+  String get onboardingLastName => 'Nom';
+
+  @override
+  String get onboardingLastNameRequired => 'Veuillez entrer un nom.';
+
+  @override
+  String get onboardingAcceptTermsError =>
+      'Vous devez accepter les CGU, la Politique de Confidentialité et le CLUF pour continuer.';
+
+  @override
+  String get onboardingAccessApp => 'Accéder à l\'application';
+
+  @override
+  String onboardingProfileCreationError(String error) {
+    return 'Erreur lors de la création du profil : $error';
+  }
+
+  @override
+  String get onboardingUsNavyTitle => 'Calcul avec la méthode US Navy';
+
+  @override
+  String get onboardingUsNavyFillError =>
+      'Veuillez remplir correctement (avec votre taille à l\'étape précédente).';
+
+  @override
+  String get onboardingFillForRecommendation =>
+      'Veuillez remplir vos informations pour obtenir une recommandation personnalisée.';
+
+  @override
+  String get onboardingBmiNormal => 'Poids normal';
+
+  @override
+  String get onboardingBmiObesity => 'Obésité';
+
+  @override
+  String onboardingBmiInfo(String bmi, String category) {
+    return 'Votre IMC est de $bmi ($category).';
+  }
+
+  @override
+  String onboardingBmiAlert(String bmi, String category) {
+    return 'ALERTE SANTÉ : Votre IMC est de $bmi ($category).';
+  }
+
+  @override
+  String get onboardingBmiLoseAdvice =>
+      'Pour votre santé, une perte de poids est fortement recommandée. Cependant, vous gardez le choix final de votre objectif.';
+
+  @override
+  String get onboardingBmiGainAdvice =>
+      'Votre poids est inférieur à la norme de santé. Nous vous recommandons fortement de viser une prise de masse saine.';
+
+  @override
+  String get onboardingEquipDumbbells => 'Haltères';
+
+  @override
+  String get onboardingEquipResistanceBand => 'Bande de résistance';
+
+  @override
+  String get onboardingDietVegetarian => 'Végétarien';
+
+  @override
+  String get onboardingDietVegan => 'Végétalien';
+
+  @override
+  String get onboardingHealthDiabetes => 'Diabète';
+
+  @override
+  String get updateAvailableTitle => 'Mise à jour disponible';
+
+  @override
+  String get updateRequiredTitle => 'Mise à jour requise';
+
+  @override
+  String get maintenanceTitle => 'Maintenance en cours';
+
+  @override
+  String get updateNowBtn => 'Mettre à jour maintenant';
+
+  @override
+  String get updateBtn => 'Mettre à jour';
+
+  @override
+  String get updateLatestVersion => 'Dernière version';
+
+  @override
+  String updateMinVersionRequired(String version) {
+    return 'Version minimale requise : $version';
+  }
+
+  @override
+  String updateSoftMessage(String version) {
+    return 'Une nouvelle version ($version) de NutriZen est disponible avec des nouveautés et corrections !';
+  }
+
+  @override
+  String get updateHardDefaultMessage =>
+      'Une nouvelle version de NutriZen est disponible ! Vous devez mettre à jour l\'application pour continuer.';
+
+  @override
+  String get maintenanceDefaultMessage =>
+      'NutriZen est temporairement en maintenance. Veuillez réessayer dans quelques instants.';
+
+  @override
+  String get versionObsoleteMessage =>
+      'Cette version de NutriZen n\'est plus supportée. Veuillez installer la dernière version pour continuer.';
+
+  @override
+  String get ratingTitle => 'Vous aimez NutriZen ?';
+
+  @override
+  String get ratingBody =>
+      'Votre avis nous aide énormément à améliorer l\'application ! Quelle note nous donneriez-vous ?';
+
+  @override
+  String get ratingFiveStarsHint =>
+      'Merci ! Touchez ci-dessous pour noter 5★ sur le Play Store.';
+
+  @override
+  String get ratingFeedbackHint =>
+      'Merci pour votre retour ! Vos suggestions nous aident à progresser.';
+
+  @override
+  String get ratingNeverShow => 'Ne plus afficher';
+
+  @override
+  String get ratingRateFiveStars => 'Noter 5★ (Play Store)';
+
+  @override
+  String get ratingThankYou => 'Merci pour votre avis !';
+
+  @override
+  String get badgesYourRewards => 'Vos Récompenses';
+
+  @override
+  String badgesUnlockedProgress(int unlocked, int total) {
+    return '$unlocked / $total débloqués';
+  }
+
+  @override
+  String get badgesCategoryStreak => 'Régularité';
+
+  @override
+  String get badgesCategorySocial => 'Social';
+
+  @override
+  String get badgesMyBadges => 'Mes Badges';
+
+  @override
+  String badgesNewUnlocked(String titles) {
+    return '🏆 Nouveaux badges débloqués : $titles !';
+  }
+
+  @override
+  String get badgeFirstMealTitle => 'Premier Pas Gourmand';
+
+  @override
+  String get badgeFirstMealDesc =>
+      'Enregistrer votre tout premier repas dans le journal.';
+
+  @override
+  String get badgeMacroMasterTitle => 'Maître des Macros';
+
+  @override
+  String get badgeMacroMasterDesc =>
+      'Atteindre vos objectifs en protéines, glucides et lipides sur une journée.';
+
+  @override
+  String get badgeWaterMasterTitle => 'Océan de Vitalité';
+
+  @override
+  String get badgeWaterMasterDesc =>
+      'Atteindre votre objectif d\'hydratation 5 jours au total.';
+
+  @override
+  String get badgeCustomRecipeTitle => 'Chef Cordon Bleu';
+
+  @override
+  String get badgeCustomRecipeDesc =>
+      'Créer et enregistrer une recette personnalisée.';
+
+  @override
+  String get badgeFirstFastTitle => 'Initiation Circadienne';
+
+  @override
+  String get badgeFirstFastDesc =>
+      'Compléter votre première session de jeûne avec succès.';
+
+  @override
+  String get badgeWarriorFastTitle => 'Guerrier Métabolique';
+
+  @override
+  String get badgeWarriorFastDesc =>
+      'Compléter un jeûne prolongé de plus de 20 heures.';
+
+  @override
+  String get badgeFastingStreak5Title => 'Horloge Biologique';
+
+  @override
+  String get badgeFastingStreak5Desc =>
+      'Réussir 5 sessions de jeûne prévues dans votre programme.';
+
+  @override
+  String get badgeFirstWorkoutTitle => 'En Mouvement';
+
+  @override
+  String get badgeFirstWorkoutDesc =>
+      'Enregistrer votre première séance de sport ou activité.';
+
+  @override
+  String get badgeStepTitanTitle => 'Titans des Pas';
+
+  @override
+  String get badgeStepTitanDesc => 'Atteindre 10 000 pas en une seule journée.';
+
+  @override
+  String get badgeCalorieBurner500Title => 'Fournaise Métabolique';
+
+  @override
+  String get badgeCalorieBurner500Desc =>
+      'Brûler plus de 500 kcal en une seule séance sportive.';
+
+  @override
+  String get badgeFirstScanTitle => 'Inspecteur Nutrition';
+
+  @override
+  String get badgeFirstScanDesc =>
+      'Scanner un code-barres de produit alimentaire.';
+
+  @override
+  String get badgeEcoHero5Title => 'Éco-Héros';
+
+  @override
+  String get badgeEcoHero5Desc => 'Scanner 5 produits notés Eco-Score A ou B.';
+
+  @override
+  String get badgeStreak3Title => 'Sur les Rails';
+
+  @override
+  String get badgeStreak3Desc => 'Se connecter 3 jours consécutifs.';
+
+  @override
+  String get badgeStreak7Title => 'Habitude d\'Acier';
+
+  @override
+  String get badgeStreak7Desc => 'Maintenir une série de 7 jours consécutifs.';
+
+  @override
+  String get badgeStreak30Title => 'Légende NutriZen';
+
+  @override
+  String get badgeStreak30Desc => 'Atteindre 30 jours de série ininterrompue !';
+
+  @override
+  String get badgeGoalAchievedTitle => 'Objectif Pulvérisé';
+
+  @override
+  String get badgeGoalAchievedDesc =>
+      'Atteindre le poids cible défini dans votre profil.';
+
+  @override
+  String get badgeProgressPhotoTitle => 'Preuve en Image';
+
+  @override
+  String get badgeProgressPhotoDesc =>
+      'Ajouter une photo à votre galerie de suivi corporel.';
+
+  @override
+  String get badgeSocialFirstFriendTitle => 'Esprit d\'Équipe';
+
+  @override
+  String get badgeSocialFirstFriendDesc =>
+      'Ajouter votre premier ami sur NutriZen.';
+
+  @override
+  String get badgeSocialChallengeJoinTitle => 'Compétiteur Né';
+
+  @override
+  String get badgeSocialChallengeJoinDesc =>
+      'Participer à un défi hebdomadaire de groupe.';
+
+  @override
+  String get badgeSocialPodiumTitle => 'Sur le Podium';
+
+  @override
+  String get badgeSocialPodiumDesc =>
+      'Terminer dans le top 3 du classement hebdomadaire des amis.';
+
+  @override
+  String get rankingFriends => 'Amis';
+
+  @override
+  String get rankingCountry => 'Pays';
+
+  @override
+  String get rankingWorld => 'Monde';
+
+  @override
+  String get rankingPublic => 'Public';
+
+  @override
+  String get rankingVisibility => 'Visibilité :';
+
+  @override
+  String get rankingHiddenTitle => 'Classement Masqué';
+
+  @override
+  String get rankingEnableFriendsHint =>
+      'Activez la visibilité Amis pour participer.';
+
+  @override
+  String get rankingEnablePublicHint =>
+      'Activez la visibilité Publique pour participer.';
+
+  @override
+  String get rankingMakeVisible => 'Rendre visible';
+
+  @override
+  String get rankingNoFriendsYet =>
+      'Aucun ami n\'a encore activé ce classement.';
+
+  @override
+  String get rankingNoOneYet => 'Personne n\'a encore rejoint ce classement.';
+
+  @override
+  String rankingYourRank(int rank) {
+    return 'Votre rang : #$rank';
+  }
+
+  @override
+  String rankingLevelShort(int level) {
+    return 'Niv. $level';
+  }
+
+  @override
+  String get publicProfileTitle => 'Profil du joueur';
+
+  @override
+  String get publicProfileModeration => 'Modération';
+
+  @override
+  String get publicProfilePrivateTitle => 'Profil privé';
+
+  @override
+  String get publicProfilePrivateDesc =>
+      'Cet utilisateur n\'a pas encore activé les classements.';
+
+  @override
+  String get publicProfileEvolutionsTitle =>
+      '📈 Évolutions (vs semaine dernière)';
+
+  @override
+  String get publicProfileGlobalScore => 'Score global';
+
+  @override
+  String get publicProfileStatsTitle => '📊 Statistiques';
+
+  @override
+  String publicProfileDaysCount(int count) {
+    return '$count jours';
+  }
+
+  @override
+  String get publicProfileStepsDay => 'Pas (jour)';
+
+  @override
+  String get publicProfileAiUsed => 'IA utilisées';
+
+  @override
+  String get publicProfileGoalProgress => '🎯 Progression de l\'objectif';
+
+  @override
+  String get publicProfileNoWeightVariation =>
+      'Pas encore de variation enregistrée.';
+
+  @override
+  String publicProfileWeightVariation(String delta) {
+    return 'Variation : $delta kg';
+  }
+
+  @override
+  String get publicProfileHydration => 'Hydratation';
+
+  @override
+  String publicProfileOfGoal(String percent) {
+    return '$percent% de l\'objectif';
+  }
+
+  @override
+  String get publicProfileFasts => 'Jeûnes';
+
+  @override
+  String publicProfileSessionsCount(int count) {
+    return '$count sessions';
+  }
+
+  @override
+  String get publicProfileLastActivity => 'Dernière activité';
+
+  @override
+  String get moderationReportUserTitle => 'Signaler cet utilisateur';
+
+  @override
+  String get moderationReportContentTitle => 'Signaler ce contenu';
+
+  @override
+  String get moderationReportDuelTitle => 'Signaler ce duel / gage';
+
+  @override
+  String get moderationEulaNotice =>
+      'NutriZen applique une politique de tolérance zéro contre les contenus abusifs (EULA). Les signalements sont traités sous 24h.';
+
+  @override
+  String get moderationReasonLabel => 'Motif du signalement :';
+
+  @override
+  String get moderationReasonInappropriate =>
+      'Contenu inapproprié ou offensant';
+
+  @override
+  String get moderationReasonIndecent =>
+      'Photo de progression ou profil indécente';
+
+  @override
+  String get moderationReasonHarassment => 'Harcèlement ou comportement abusif';
+
+  @override
+  String get moderationReasonSpam => 'Spam ou usurpation d\'identité';
+
+  @override
+  String get moderationReasonVulgarWager =>
+      'Gage ou texte de défi vulgaire/inapproprié';
+
+  @override
+  String get moderationReasonOther => 'Autre motif';
+
+  @override
+  String get moderationSendReport => 'Envoyer le signalement';
+
+  @override
+  String get moderationReportSent =>
+      'Signalement envoyé. Modéré sous 24h selon notre politique EULA.';
+
+  @override
+  String get moderationBlockUserTitle => 'Bloquer cet utilisateur ?';
+
+  @override
+  String get moderationBlockUserDesc =>
+      'Cet utilisateur ne pourra plus vous défier, voir vos activités sociales ou interagir avec vous. Vous pouvez le débloquer à tout moment.';
+
+  @override
+  String moderationBlockNamedDesc(String name) {
+    return '$name ne pourra plus vous défier, voir vos activités sociales ou interagir avec vous.';
+  }
+
+  @override
+  String get moderationUserBlocked => 'Utilisateur bloqué.';
+
+  @override
+  String moderationNamedBlocked(String name) {
+    return '$name a été bloqué(e).';
+  }
+
+  @override
+  String get moderationBlockUserAction => 'Bloquer l\'utilisateur';
+
+  @override
+  String get socialTabDuels => 'Duels';
+
+  @override
+  String get socialTabRanking => 'Classement';
+
+  @override
+  String get socialTabSuccess => 'Succès';
+
+  @override
+  String get socialAddFriend => 'Ajouter un ami';
+
+  @override
+  String get socialAddFriendDesc =>
+      'Entrez l\'adresse e-mail ou l\'identifiant unique de votre ami pour lancer des duels et comparer vos progrès.';
+
+  @override
+  String get socialFriendAdded => 'Ami ajouté avec succès ! 🎉';
+
+  @override
+  String get socialNoFriendsTitle => 'Aucun ami pour le moment';
+
+  @override
+  String get socialNoFriendsDesc =>
+      'Ajoutez vos amis pour comparer vos activités et lancer des défis hebdomadaires !';
+
+  @override
+  String get socialNoRecentActivityTitle => 'Aucune activité récente';
+
+  @override
+  String get socialNoRecentActivityDesc =>
+      'Les accomplissements et trophées débloqués par vos amis apparaîtront ici !';
+
+  @override
+  String get socialCompareFriends => '📊 Comparatif avec mes Amis';
+
+  @override
+  String get socialActiveDuels => '⚔️ Duels en Cours';
+
+  @override
+  String get socialFinishedDuels => '🏁 Duels Terminés';
+
+  @override
+  String get socialChallengeFriend => 'Défier cet ami';
+
+  @override
+  String get socialSendStrength => 'Envoyer de la force 💪';
+
+  @override
+  String socialStrengthSent(String name) {
+    return 'Encouragement envoyé à $name ! 💪';
+  }
+
+  @override
+  String socialCongratsSent(String name) {
+    return 'Félicitations envoyées à $name ! 👏';
+  }
+
+  @override
+  String get socialLikeRemoved => 'Mention J\'aime retirée.';
+
+  @override
+  String socialFriendUnlockedBadge(String friend, String badge) {
+    return '$friend a débloqué le badge $badge';
+  }
+
+  @override
+  String socialChallengesYou(String name) {
+    return '$name vous défie !';
+  }
+
+  @override
+  String get socialAcceptDuel => 'Accepter ⚔️';
+
+  @override
+  String get socialWaitingFriend => 'En attente de la réponse de votre ami...';
+
+  @override
+  String socialInvitationSent(String name) {
+    return 'Invitation envoyée à $name';
+  }
+
+  @override
+  String get socialYouLead => 'Vous menez 👑';
+
+  @override
+  String socialDefeatAgainst(String name) {
+    return 'Défaite contre $name';
+  }
+
+  @override
+  String get socialLaunchDuel => 'Lancer le défi';
+
+  @override
+  String socialDuelLaunched(String name) {
+    return 'Défi lancé à $name ! 🔥';
+  }
+
+  @override
+  String get socialDuelLaunchError => 'Erreur lors du lancement.';
+
+  @override
+  String get socialDuelTypeLabel => 'Type d\'épreuve :';
+
+  @override
+  String get socialDuelDurationLabel => 'Durée du duel :';
+
+  @override
+  String socialDuelGoalLabel(String unit) {
+    return 'Objectif ($unit) :';
+  }
+
+  @override
+  String get socialDuelTypeHydration => 'Hydratation (Eau 💧)';
+
+  @override
+  String get socialDuelTypeFasting => 'Jeûne (Heures ⏱️)';
+
+  @override
+  String get socialDuelTypeSport => 'Sport (Calories Brûlées 🔥)';
+
+  @override
+  String get menuDayTitle => 'Menu du Jour';
+
+  @override
+  String get menuWeekTitle => 'Semaine';
+
+  @override
+  String get menuGenerateAi => 'Générer un menu IA';
+
+  @override
+  String get menuMealsToInclude => 'Repas à inclure :';
+
+  @override
+  String get menuRecipeDifficulty => 'Difficulté des recettes';
+
+  @override
+  String get menuPreferencesHint => 'Préférences (ex: pas de viande)';
+
+  @override
+  String get menuNoRestriction => 'Aucune restriction';
+
+  @override
+  String get menuNoMealPlanned => 'Aucun repas planifié pour ce jour.';
+
+  @override
+  String get menuAddToTracker => 'Ajouter au suivi';
+
+  @override
+  String menuMealAdded(String name) {
+    return '$name ajouté !';
+  }
+
+  @override
+  String get menuIngredients => 'Ingrédients';
+
+  @override
+  String get menuPreparation => 'Préparation';
+
+  @override
+  String get menuRequiredUtensils => 'Ustensiles Nécessaires';
+
+  @override
+  String get menuRecipe => 'Recette';
+
+  @override
+  String get menuMeal => 'Repas';
+
+  @override
+  String get menuNoInstructions => 'Aucune instruction disponible.';
+
+  @override
+  String get menuShoppingListTitle => '🛒 Ma Liste de Courses';
+
+  @override
+  String get menuViewLastShoppingList =>
+      'Voir ma dernière liste de courses (Auto)';
+
+  @override
+  String get menuNoUpcomingIngredients =>
+      'Aucun ingrédient pour les repas planifiés à venir.';
+
+  @override
+  String get menuDailySuggestion => 'Suggestion du Jour (TheMealDB)';
+
+  @override
+  String get menuFetchingRecipes => 'Récupération des recettes TheMealDB...';
+
+  @override
+  String get menuTheMealDbSuccess => 'Menu TheMealDB généré avec succès !';
+
+  @override
+  String get menuFridgeAiBtn => 'Générer ma recette Vide-Frigo';
+
+  @override
+  String menuFridgeAiDesc(int calories) {
+    return 'Cochez ou saisissez vos restes : l\'IA vous crée une recette équilibrée adaptée à votre objectif ($calories kcal/j).';
+  }
+
+  @override
+  String get menuFridgeSelectIngredient =>
+      'Sélectionnez ou saisissez au moins un ingrédient.';
+
+  @override
+  String menuFridgeCreated(String name) {
+    return 'Recette Vide-Frigo créée : $name !';
+  }
+
+  @override
+  String get menuFridgeBalancedDefault => 'Recette Vide-Frigo équilibrée';
+
+  @override
+  String menuGenerationError(String error) {
+    return 'Erreur lors de la génération du menu : $error';
+  }
+
+  @override
+  String get menuAiLimitFree =>
+      'Limite de 5 appels IA par jour atteinte (Free). Passez Premium !';
+
+  @override
+  String get menuAiInvalidResponse => 'Réponse IA invalide';
+
+  @override
+  String get mainNoVisibleTabs =>
+      'Aucun onglet visible. Veuillez gérer vos onglets via le menu en haut à droite pour les afficher.';
+
+  @override
+  String mainFoodAdded(String name) {
+    return '\"$name\" ajouté au suivi.';
+  }
+
+  @override
+  String get mainFoodDeleted => 'Aliment supprimé.';
+
+  @override
+  String get mainFastingSaved => 'Session de jeûne enregistrée !';
+
+  @override
+  String get mainFastingDeleted => 'Session de jeûne supprimée.';
+
+  @override
+  String get mainScanDeleted => 'Produit scanné supprimé.';
+
+  @override
+  String get mainMealPlanDeleted => 'Repas planifié supprimé.';
+
+  @override
+  String mainActivityAdded(String name) {
+    return 'Activité \"$name\" ajoutée.';
+  }
+
+  @override
+  String get mainActivityDeleted => 'Activité supprimée.';
+
+  @override
+  String mainWeightSaved(String weight) {
+    return 'Poids de $weight kg enregistré.';
+  }
+
+  @override
+  String get mainWeightDeleted => 'Poids supprimé.';
+
+  @override
+  String mainWaterAdded(String liters) {
+    return '$liters L d\'eau ajoutés.';
+  }
+
+  @override
+  String get dashboardDaySummary => 'Résumé de la Journée';
+
+  @override
+  String get dashboardHealthScore => 'Score Santé';
+
+  @override
+  String get dashboardHowScoreCalculated => 'Comment ce score est-il calculé ?';
+
+  @override
+  String get dashboardAddDataForScore =>
+      'Ajoutez des repas, activités et autres données pour obtenir votre score de vie journalier.';
+
+  @override
+  String get dashboardTouchDayHint =>
+      'Touchez un jour pour afficher ses données nutritionnelles.';
+
+  @override
+  String get dashboardDailyChallenge => 'Défi Quotidien';
+
+  @override
+  String get dashboardChallengeDone => 'Défi Accompli !';
+
+  @override
+  String get dashboardChallengeDoneToast =>
+      '🎉 Défi du jour accompli ! Bravo !';
+
+  @override
+  String get dashboardClickToGenerateChallenge =>
+      'Cliquez ici pour générer votre défi !';
+
+  @override
+  String get dashboardEcoScoreDay => 'Eco-Score Jour';
+
+  @override
+  String get dashboardGoalsAndImpact => 'Objectifs & Impact';
+
+  @override
+  String get dashboardAddWater => 'Ajouter de l\'eau';
+
+  @override
+  String dashboardCurrentStreak(int count) {
+    return 'Série Actuelle : $count j';
+  }
+
+  @override
+  String get dashboardKeepStreakHint =>
+      'Maintenez votre série en vous connectant chaque jour pour gagner des récompenses !';
+
+  @override
+  String get dashboardAskAiReview => 'Demander un bilan à l\'IA';
+
+  @override
+  String get dashboardAddDataForAnalysis =>
+      'Ajoutez des données pour obtenir une analyse.';
+
+  @override
+  String get dashboardAllMeals => 'Tous les repas';
+
+  @override
+  String get caloriesDailyTitle => 'Calories Journalières';
+
+  @override
+  String get caloriesConsumed => 'Calories consommées';
+
+  @override
+  String get caloriesNoFood => 'Aucun aliment enregistré';
+
+  @override
+  String get caloriesAddFood => 'Ajouter un aliment';
+
+  @override
+  String get caloriesAddFoodManually => 'Ajouter un aliment manuellement';
+
+  @override
+  String get caloriesDescribeMealForAi => 'Décrire votre repas pour l\'IA';
+
+  @override
+  String get caloriesDescribeMealPrompt => 'Veuillez décrire votre repas.';
+
+  @override
+  String get caloriesCreateRecipe => 'Créer une Recette';
+
+  @override
+  String get caloriesCreateCustomRecipe => 'Créer une recette personnalisée';
+
+  @override
+  String get caloriesCustomRecipe => 'Recette Perso';
+
+  @override
+  String get caloriesAddIngredient => 'Ajouter un ingrédient';
+
+  @override
+  String get caloriesIngredient => 'Ingrédient';
+
+  @override
+  String get caloriesGramsConsumed => 'Grammes consommés';
+
+  @override
+  String get caloriesDeleteFoodQuestion => 'Supprimer cet aliment ?';
+
+  @override
+  String get caloriesEstimatedByAi => 'Estimé par IA';
+
+  @override
+  String get caloriesEstimatedByVisionAi => 'Repas estimé par Vision IA !';
+
+  @override
+  String get caloriesPhotoLimitFree =>
+      'Vous avez atteint la limite de 1 analyse photo IA par jour (version Free). Passez au Premium pour un usage illimité !';
+
+  @override
+  String get caloriesAiLimitFree =>
+      'Vous avez atteint la limite de 5 appels IA par jour (version Free). Passez au Premium pour un usage illimité !';
+
+  @override
+  String get fastingNoActive => 'Aucun jeûne en cours';
+
+  @override
+  String get fastingStartTitle => 'Démarrer un Jeûne';
+
+  @override
+  String get fastingChoosePlan => 'Choisir un Plan de Jeûne';
+
+  @override
+  String get fastingConfigureAndStart => 'Configurer et Démarrer le Jeûne';
+
+  @override
+  String get fastingStartPlanned => 'Démarrer le Jeûne Planifié';
+
+  @override
+  String get fastingEndAndSave => 'Terminer et enregistrer le jeûne';
+
+  @override
+  String get fastingEndQuestion => 'Terminer le jeûne ?';
+
+  @override
+  String get fastingEndConfirm =>
+      'Voulez-vous terminer et enregistrer votre session de jeûne actuelle ?';
+
+  @override
+  String get fastingNotFeelingWell => 'Je ne me sens pas bien (Arrêter)';
+
+  @override
+  String get fastingSessionCancelled => 'Session annulée';
+
+  @override
+  String get fastingGoalReachedTitle => '🎉 Objectif de Jeûne Atteint !';
+
+  @override
+  String get fastingElapsedTime => 'Temps écoulé';
+
+  @override
+  String get fastingStartTime => 'Heure de début';
+
+  @override
+  String get fastingEstimatedEndTime => 'Heure de fin (estimée)';
+
+  @override
+  String get fastingHistoryTitle => 'Historique des Jeûnes';
+
+  @override
+  String get fastingSummaryTitle => 'Résumé des Jeûnes';
+
+  @override
+  String get fastingNoPlannedDay => 'Aucun jeûne planifié pour ce jour.';
+
+  @override
+  String get fastingNoRecent => 'Aucun jeûne récent.';
+
+  @override
+  String get fastingAddToDay => 'Ajouter un jeûne à ce jour';
+
+  @override
+  String get fastingAlreadyActive => 'Un jeûne est déjà en cours...';
+
+  @override
+  String get fastingPremiumPlanOnly =>
+      'Ce plan de jeûne est réservé aux membres Premium.';
+
+  @override
+  String get fastingFutureWarning =>
+      'Ce jeûne est prévu dans le futur.\nVous pourrez le démarrer le jour J.';
+
+  @override
+  String get fastingProlongedWarning =>
+      'Jeûne prolongé (>24h). Écoutez votre corps.';
+
+  @override
+  String get fastingSessions => 'Sessions';
+
+  @override
+  String get fastingGoalsReached => 'Objectifs atteints';
+
+  @override
+  String get fastingGoalReached => 'Objectif atteint';
+
+  @override
+  String get fastingGoalNotReached => 'Non atteint';
+
+  @override
+  String get activitiesAddTitle => 'Ajouter une activité';
+
+  @override
+  String get activitiesAddManually => 'Ajouter une activité manuellement';
+
+  @override
+  String get activitiesDescribeWorkout => 'Décrivez votre séance de sport';
+
+  @override
+  String get activitiesDescribeRequired => 'Veuillez décrire votre activité.';
+
+  @override
+  String get activitiesFillRequired =>
+      'Veuillez remplir les champs Description et Durée';
+
+  @override
+  String get activitiesEstimateCaloriesAi => 'Estimer calories brûlées (IA)';
+
+  @override
+  String get activitiesActivityType => 'Type d\'activité';
+
+  @override
+  String get activitiesNoActivityDate =>
+      'Aucune activité enregistrée pour cette date. Ajoutez-en une !';
+
+  @override
+  String get activitiesDeleteQuestion => 'Supprimer l\'activité ?';
+
+  @override
+  String get activitiesWeeklyGoal => 'Objectif hebdomadaire';
+
+  @override
+  String get activitiesGenerateAtGym => 'Générer (Je suis à la salle !)';
+
+  @override
+  String get activitiesGenerateWeeklyPlan => 'Générer un plan pour la semaine';
+
+  @override
+  String get activitiesValidateSession => 'Valider cette séance';
+
+  @override
+  String get activitiesSession => 'Séance';
+
+  @override
+  String get activitiesBeginner => '🟢 Débutant';
+
+  @override
+  String get activitiesIntermediate => '🟡 Intermédiaire';
+
+  @override
+  String get activitiesAdvanced => '🔴 Avancé';
+
+  @override
+  String get evolutionWeightTitle => 'Évolution du poids';
+
+  @override
+  String get evolutionSaveWeight => 'Enregistrer mon poids';
+
+  @override
+  String get evolutionNoWeight => 'Aucune mesure de poids enregistrée.';
+
+  @override
+  String get evolutionAddOneWeightChart =>
+      'Ajoutez au moins une pesée pour voir le graphique.';
+
+  @override
+  String get evolutionAddTwoWeightsProj =>
+      'Ajoutez au moins deux pesées pour activer les projections.';
+
+  @override
+  String get evolutionDeleteWeightQuestion => 'Supprimer la pesée ?';
+
+  @override
+  String get evolutionDeletePhotoQuestion => 'Supprimer la photo ?';
+
+  @override
+  String get evolutionPhotoDeleteWarning =>
+      'Cette photo sera définitivement supprimée.';
+
+  @override
+  String get evolutionHistoryProjectionGoal =>
+      'Historique • Projection • Objectif';
+
+  @override
+  String get evolutionAiProjections8Weeks =>
+      'Projections IA activées sur 8 semaines';
+
+  @override
+  String get evolutionGoalHistory => 'Historique des Objectifs';
+
+  @override
+  String get evolutionSetNewGoal => 'Définir un nouvel objectif';
+
+  @override
+  String get evolutionNewGoalSaved =>
+      'Nouvel objectif défini ! En route vers le succès !';
+
+  @override
+  String get evolutionCongratulations =>
+      '🎉 Félicitations ! Objectif atteint !';
+
+  @override
+  String get scanProductDetails => 'Détails du Produit';
+
+  @override
+  String get scanBarcodeTitle => 'Scanner le code-barres';
+
+  @override
+  String get scanMultiShopping => 'Scan multiple / Courses';
+
+  @override
+  String get scanScannedCodes => 'Codes scannés';
+
+  @override
+  String get scanNoProduct => 'Aucun produit scanné';
+
+  @override
+  String get scanNotFound => 'Produit non trouvé pour ce code-barres.';
+
+  @override
+  String get scanDeleteQuestion => 'Supprimer ce scan ?';
+
+  @override
+  String get scanAddToJournal => 'Ajouter au journal';
+
+  @override
+  String get scanNutritionPer100g => 'Repères Nutritionnels (pour 100g)';
+
+  @override
+  String get scanBetterAlternatives =>
+      'Meilleures alternatives dans la même catégorie';
+
+  @override
+  String get scanNoBetterAlternative =>
+      'Aucune meilleure alternative trouvée dans cette catégorie.';
+
+  @override
+  String get scanEcoScoreOfficial => 'Eco-score Produit (Officiel)';
+
+  @override
+  String get scanEcoScoreAi => 'Eco-score Produit (Estimé par IA)';
+
+  @override
+  String get scanAdditivesOfficial => 'Additifs (Données Officielles)';
+
+  @override
+  String get scanVeganProduct => 'Produit Végétalien (Vegan)';
+
+  @override
+  String get scanVegetarianProduct => 'Produit Végétarien';
+
+  @override
+  String get scanVegetarianUnknown => 'Statut végétarien inconnu';
+
+  @override
+  String get scanLimitFree =>
+      'Limite de 5 scans IA atteinte (Free). Passez Premium !';
+
+  @override
+  String get subUpgradeVip => 'Passez à NutriZen VIP';
+
+  @override
+  String get subMonthly => 'Abonnement Mensuel';
+
+  @override
+  String get subAnnual => 'Abonnement Annuel';
+
+  @override
+  String get subSave20 => 'ÉCONOMISEZ 20%';
+
+  @override
+  String get subCancelAnytime => 'Sans engagement, résiliable à tout moment';
+
+  @override
+  String get subManage => 'Gérer l\'abonnement';
+
+  @override
+  String get subCancel => 'Annuler l\'abonnement';
+
+  @override
+  String get subFeaturesTitle => 'Fonctionnalités de l\'abonnement';
+
+  @override
+  String get subWelcomeVip =>
+      '🎉 Bienvenue dans NutriZen VIP ! Vos fonctionnalités sont débloquées.';
+
+  @override
+  String get subVipCongrats =>
+      'Félicitations ! Vous bénéficiez de toutes les fonctionnalités illimitées.';
+
+  @override
+  String get subRestoreSuccess =>
+      'Achats restaurés avec succès ! Statut VIP en cours de synchronisation 🎉';
+
+  @override
+  String get subRestoreNone => 'Aucun abonnement actif trouvé à restaurer.';
+
+  @override
+  String get subOfferUnavailable =>
+      'Offre indisponible pour le moment. Veuillez réessayer.';
+
+  @override
+  String get subOffersUnavailableRetry => 'Offres indisponibles — Réessayer';
+
+  @override
+  String get subPremiumFeature => 'Fonctionnalité Premium';
+
+  @override
+  String get subPremiumOnly =>
+      'Cette fonctionnalité est réservée aux membres Premium.';
+
+  @override
+  String get subYourCreditsToday => 'Vos Crédits & Limites (Aujourd\'hui)';
+
+  @override
+  String get subFeatureUnlimitedPhoto => 'Analyses photo IA illimitées';
+
+  @override
+  String get subFeatureUnlimitedAi => 'Appels API Modèle IA illimités';
+
+  @override
+  String get subFeatureWeeklyMenus =>
+      'Génération de menus complets à la semaine';
+
+  @override
+  String get subFeatureExtendedHistory => 'Historique étendu des données';
+
+  @override
+  String get subFeatureProactiveAi => 'Conseils IA personnalisés et proactifs';
+
+  @override
+  String get subFeatureAdvancedFasting =>
+      'Protocoles de jeûne avancés (20:4, OMAD, 36h)';
+
+  @override
+  String get subFeatureUnlimitedScans =>
+      'Scans IA de produits illimités et plus rapides';
+
+  @override
+  String get profileTitle => 'Profil';
+
+  @override
+  String get profileMyProfileAndGoals => 'Mon Profil et Objectifs';
+
+  @override
+  String get profileMainGoal => 'Objectif Principal';
+
+  @override
+  String get profileDailyNutritionGoals =>
+      'Objectifs Nutritionnels Journaliers';
+
+  @override
+  String get profileGoalsUpdated => 'Objectifs mis à jour !';
+
+  @override
+  String get profileWeightKg => 'Poids (kg)';
+
+  @override
+  String get profileCurrentWeightKg => 'Poids Actuel (kg)';
+
+  @override
+  String get profileTargetWeightKg => 'Poids Cible (kg)';
+
+  @override
+  String get profileCaloriesKcal => 'Calories (kcal)';
+
+  @override
+  String get profileProteinsG => 'Protéines (g)';
+
+  @override
+  String get profileWaterLiters => 'Eau (Litres)';
+
+  @override
+  String get profileAppTheme => 'Thème de l\'application';
+
+  @override
+  String get profileTheme => 'Thème';
+
+  @override
+  String get profileTrainAtGym => 'Je m\'entraîne en salle de sport';
+
+  @override
+  String get profileMyHomeEquipment => 'Mon matériel à la maison';
+
+  @override
+  String get profileLegalAndGdpr => 'Informations Légales & RGPD';
+
+  @override
+  String get profileTermsCguEula => 'Conditions Générales (CGU & EULA)';
+
+  @override
+  String get profilePrivacyGdpr => 'Confidentialité (RGPD)';
+
+  @override
+  String get profileMedicalWarning => 'Avertissement Médical & Santé';
+
+  @override
+  String get profileDeleteAccountTitle =>
+      'Supprimer définitivement le compte ?';
+
+  @override
+  String get profileDeleteAccountBtn => 'Supprimer mon compte et mes données';
+
+  @override
+  String get profileDeleteAccountConfirmBtn => 'Oui, tout supprimer';
+
+  @override
+  String get profileDeleteAccountWarning =>
+      'Attention : Cette action est irréversible.\n\nToutes vos données associées (profil, journal nutritionnel, photos de progression, historiques de poids, jeûne, activités, badges, défis) seront définitivement effacées de nos serveurs conformément au RGPD.\n\nVoulez-vous vraiment continuer ?';
+
+  @override
+  String get profileDeleteAccountReauth =>
+      'Par sécurité avant la suppression définitive de toutes vos données, veuillez confirmer votre mot de passe.';
+
+  @override
+  String get profileHiddenTabs => 'Onglets masqués';
+
+  @override
+  String get profileDragToReorder => 'Glisser pour réorganiser';
+
+  @override
+  String get profileDeduceGoalAi => 'Déduire l\'objectif avec l\'IA';
 }

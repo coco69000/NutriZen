@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 
 // --- CONFIGURATION DE LA VERSION ACTUELLE ---
@@ -53,13 +54,9 @@ class GlobalSecurityHandler {
   }) {
     lockdownNotifier.value = SecurityLockdownState(
       isMaintenance: isMaintenance,
-      message:
-          message ??
-          (isMaintenance
-              ? "NutriZen est temporairement en maintenance. Veuillez réessayer dans quelques instants."
-              : "Cette version de NutriZen n'est plus supportée. Veuillez installer la dernière version pour continuer."),
+      message: message ?? '',
       storeUrl: storeUrl ?? getDefaultStoreUrl(),
-      minVersion: minVersion ?? "Dernière version",
+      minVersion: minVersion ?? '',
     );
   }
 
@@ -112,46 +109,57 @@ class _ForceUpdateGateState extends State<ForceUpdateGate> {
       showDialog(
         context: navContext,
         barrierDismissible: true,
-        builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          title: const Row(
-            children: [
-              Icon(Icons.system_update_rounded, color: AppTheme.primaryLight),
-              SizedBox(width: 10),
-              Expanded(child: Text("Mise à jour disponible")),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                message.isNotEmpty
-                    ? message
-                    : "Une nouvelle version ($newVersion) de NutriZen est disponible avec des nouveautés et corrections !",
-                style: const TextStyle(fontSize: 14, height: 1.4),
+        builder: (ctx) {
+          final l10n = AppLocalizations.of(ctx);
+          return AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            title: Row(
+              children: [
+                const Icon(
+                  Icons.system_update_rounded,
+                  color: AppTheme.primaryLight,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    l10n?.updateAvailableTitle ?? "Mise à jour disponible",
+                  ),
+                ),
+              ],
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  message.isNotEmpty
+                      ? message
+                      : (l10n?.updateSoftMessage(newVersion) ??
+                          "Une nouvelle version ($newVersion) de NutriZen est disponible avec des nouveautés et corrections !"),
+                  style: const TextStyle(fontSize: 14, height: 1.4),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(l10n?.commonLater ?? "Plus tard"),
+              ),
+              ElevatedButton(
+                onPressed: () async {
+                  Navigator.pop(ctx);
+                  final uri = Uri.parse(storeUrl);
+                  if (await canLaunchUrl(uri)) {
+                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                  }
+                },
+                child: Text(l10n?.updateBtn ?? "Mettre à jour"),
               ),
             ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text("Plus tard"),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                Navigator.pop(ctx);
-                final uri = Uri.parse(storeUrl);
-                if (await canLaunchUrl(uri)) {
-                  await launchUrl(uri, mode: LaunchMode.externalApplication);
-                }
-              },
-              child: const Text("Mettre à jour"),
-            ),
-          ],
-        ),
+          );
+        },
       );
     });
   }
@@ -187,10 +195,18 @@ class _ForceUpdateGateState extends State<ForceUpdateGate> {
             final int latestBuildNumber =
                 (data['latestBuildNumber'] as num?)?.toInt() ??
                 minRequiredBuildNumber;
+            final l10n = AppLocalizations.of(context);
             final bool isMaintenance = data['isMaintenance'] == true;
-            final String updateMessage =
-                (data['updateMessage'] as String?) ??
-                "Une nouvelle version de NutriZen est disponible ! Vous devez mettre à jour l'application pour continuer.";
+            final String rawUpdateMessage =
+                (data['updateMessage'] as String?) ?? '';
+            final String hardUpdateMessage =
+                rawUpdateMessage.isNotEmpty
+                    ? rawUpdateMessage
+                    : (isMaintenance
+                        ? (l10n?.maintenanceDefaultMessage ??
+                            "NutriZen est temporairement en maintenance. Veuillez réessayer dans quelques instants.")
+                        : (l10n?.updateHardDefaultMessage ??
+                            "Une nouvelle version de NutriZen est disponible ! Vous devez mettre à jour l'application pour continuer."));
 
             final String defaultStoreUrl = getDefaultStoreUrl();
             final String? platformUrl =
@@ -206,7 +222,7 @@ class _ForceUpdateGateState extends State<ForceUpdateGate> {
 
             final String minVersionName =
                 (data['minRequiredVersionName'] as String?) ??
-                "Dernière version";
+                (l10n?.updateLatestVersion ?? "Dernière version");
             final String latestVersionName =
                 (data['latestVersionName'] as String?) ?? minVersionName;
 
@@ -214,7 +230,7 @@ class _ForceUpdateGateState extends State<ForceUpdateGate> {
             if (CURRENT_APP_BUILD_NUMBER < minRequiredBuildNumber ||
                 isMaintenance) {
               return ForceUpdateScreen(
-                message: updateMessage,
+                message: hardUpdateMessage,
                 storeUrl: storeUrl,
                 isMaintenance: isMaintenance,
                 minVersion: minVersionName,
@@ -224,7 +240,7 @@ class _ForceUpdateGateState extends State<ForceUpdateGate> {
             // 2. CAS RECOMMANDÉ : Mise à jour disponible mais non obligatoire
             if (CURRENT_APP_BUILD_NUMBER < latestBuildNumber) {
               _showSoftUpdateDialog(
-                updateMessage,
+                rawUpdateMessage,
                 storeUrl,
                 latestVersionName,
               );
@@ -262,8 +278,21 @@ class ForceUpdateScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accentColor = isMaintenance ? Colors.orange : AppTheme.primaryLight;
+    final effectiveMessage =
+        message.isNotEmpty
+            ? message
+            : (isMaintenance
+                ? (l10n?.maintenanceDefaultMessage ??
+                    "NutriZen est temporairement en maintenance. Veuillez réessayer dans quelques instants.")
+                : (l10n?.versionObsoleteMessage ??
+                    "Cette version de NutriZen n'est plus supportée. Veuillez installer la dernière version pour continuer."));
+    final effectiveMinVersion =
+        minVersion.isNotEmpty
+            ? minVersion
+            : (l10n?.updateLatestVersion ?? "Dernière version");
 
     return PopScope(
       canPop: false,
@@ -293,8 +322,8 @@ class ForceUpdateScreen extends StatelessWidget {
                 const SizedBox(height: 28),
                 Text(
                   isMaintenance
-                      ? "Maintenance en cours"
-                      : "Mise à jour requise",
+                      ? (l10n?.maintenanceTitle ?? "Maintenance en cours")
+                      : (l10n?.updateRequiredTitle ?? "Mise à jour requise"),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 24,
@@ -303,7 +332,7 @@ class ForceUpdateScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  message,
+                  effectiveMessage,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 15,
@@ -314,7 +343,10 @@ class ForceUpdateScreen extends StatelessWidget {
                 const SizedBox(height: 10),
                 if (!isMaintenance)
                   Chip(
-                    label: Text("Version minimale requise : $minVersion"),
+                    label: Text(
+                      l10n?.updateMinVersionRequired(effectiveMinVersion) ??
+                          "Version minimale requise : $effectiveMinVersion",
+                    ),
                     backgroundColor:
                         AppTheme.primaryLight.withValues(alpha: 0.1),
                   ),
@@ -329,9 +361,9 @@ class ForceUpdateScreen extends StatelessWidget {
                         Icons.download_rounded,
                         color: Colors.white,
                       ),
-                      label: const Text(
-                        "Mettre à jour maintenant",
-                        style: TextStyle(
+                      label: Text(
+                        l10n?.updateNowBtn ?? "Mettre à jour maintenant",
+                        style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                           color: Colors.white,

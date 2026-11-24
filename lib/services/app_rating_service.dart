@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../l10n/app_localizations.dart';
+
 /// Service de gestion du popup de notation Play Store aux moments stratégiques.
 class AppRatingService {
   static const String _keyNeverShow = 'app_rating_never_show';
@@ -66,6 +68,7 @@ class AppRatingService {
         builder: (ctx) {
           return StatefulBuilder(
             builder: (dialogCtx, setDialogState) {
+              final l10n = AppLocalizations.of(dialogCtx);
               final theme = Theme.of(dialogCtx);
               final bool isFiveStars = selectedStars == 5;
 
@@ -81,10 +84,10 @@ class AppRatingService {
                       size: 30,
                     ),
                     const SizedBox(width: 10),
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'Vous aimez NutriZen ?',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                        l10n?.ratingTitle ?? 'Vous aimez NutriZen ?',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ),
                   ],
@@ -93,7 +96,8 @@ class AppRatingService {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Votre avis nous aide énormément à améliorer l\'application ! Quelle note nous donneriez-vous ?',
+                      l10n?.ratingBody ??
+                          'Votre avis nous aide énormément à améliorer l\'application ! Quelle note nous donneriez-vous ?',
                       style: theme.textTheme.bodyMedium,
                     ),
                     const SizedBox(height: 16),
@@ -125,8 +129,10 @@ class AppRatingService {
                       const SizedBox(height: 10),
                       Text(
                         isFiveStars
-                            ? 'Merci ! Touchez ci-dessous pour noter 5★ sur le Play Store.'
-                            : 'Merci pour votre retour ! Vos suggestions nous aident à progresser.',
+                            ? (l10n?.ratingFiveStarsHint ??
+                                'Merci ! Touchez ci-dessous pour noter 5★ sur le Play Store.')
+                            : (l10n?.ratingFeedbackHint ??
+                                'Merci pour votre retour ! Vos suggestions nous aident à progresser.'),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 12,
@@ -151,7 +157,7 @@ class AppRatingService {
                           await prefs.setBool(_keyNeverShow, true);
                           if (dialogCtx.mounted) Navigator.pop(dialogCtx);
                         },
-                        child: const Text('Ne plus afficher'),
+                        child: Text(l10n?.ratingNeverShow ?? 'Ne plus afficher'),
                       ),
                       TextButton(
                         onPressed: () async {
@@ -164,7 +170,7 @@ class AppRatingService {
                           );
                           if (dialogCtx.mounted) Navigator.pop(dialogCtx);
                         },
-                        child: const Text('Plus tard'),
+                        child: Text(l10n?.commonLater ?? 'Plus tard'),
                       ),
                     ],
                   ),
@@ -173,13 +179,15 @@ class AppRatingService {
                       onPressed: () async {
                         final prefs = await SharedPreferences.getInstance();
                         await prefs.setBool(_keyNeverShow, true);
+                        final thankYouText =
+                            l10n?.ratingThankYou ?? 'Merci pour votre avis !';
                         if (dialogCtx.mounted) Navigator.pop(dialogCtx);
                         if (isFiveStars) {
                           await openPlayStoreListing();
                         } else if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Merci pour votre avis !'),
+                            SnackBar(
+                              content: Text(thankYouText),
                               backgroundColor: Colors.teal,
                             ),
                           );
@@ -190,7 +198,10 @@ class AppRatingService {
                         size: 18,
                       ),
                       label: Text(
-                        isFiveStars ? 'Noter 5★ (Play Store)' : 'Envoyer',
+                        isFiveStars
+                            ? (l10n?.ratingRateFiveStars ??
+                                'Noter 5★ (Play Store)')
+                            : (l10n?.commonSend ?? 'Envoyer'),
                       ),
                     ),
                 ],

@@ -549,4 +549,1457 @@ class AppLocalizationsNo extends AppLocalizations {
 
   @override
   String get logout => 'Logg ut';
+
+  @override
+  String get commonAdd => 'Legg til';
+
+  @override
+  String get commonClose => 'Lukk';
+
+  @override
+  String get commonContinue => 'Fortsett';
+
+  @override
+  String get commonSend => 'Send';
+
+  @override
+  String get commonValidate => 'Bekreft';
+
+  @override
+  String get commonValidateAndContinue => 'Bekreft og fortsett';
+
+  @override
+  String get commonLater => 'Senere';
+
+  @override
+  String get commonStart => 'Start';
+
+  @override
+  String get commonRetry => 'Prøv igjen';
+
+  @override
+  String get commonAll => 'Alle';
+
+  @override
+  String get commonNone => 'Ingen';
+
+  @override
+  String get commonYes => 'Ja';
+
+  @override
+  String get commonNo => 'Nei';
+
+  @override
+  String get commonMe => 'Meg';
+
+  @override
+  String get commonSystem => 'System';
+
+  @override
+  String get commonLight => 'Lys';
+
+  @override
+  String get commonDark => 'Mørk';
+
+  @override
+  String get commonGeneral => 'Generelt';
+
+  @override
+  String get commonHealth => 'Helse';
+
+  @override
+  String get commonWellness => 'Velvære';
+
+  @override
+  String get commonNutrition => 'Ernæring';
+
+  @override
+  String get commonSport => 'Sport';
+
+  @override
+  String get commonActivity => 'Aktivitet';
+
+  @override
+  String get commonScanner => 'Skanner';
+
+  @override
+  String get commonUnlimited => 'Ubegrenset';
+
+  @override
+  String commonErrorWithDetails(String error) {
+    return 'Feil: $error';
+  }
+
+  @override
+  String get commonFieldRequired => 'Dette feltet kan ikke være tomt.';
+
+  @override
+  String get commonServerConnectionError => 'Feil ved tilkobling til serveren.';
+
+  @override
+  String get commonAuthError => 'Autentiseringsfeil.';
+
+  @override
+  String get commonUserNotConnected => 'Bruker ikke innlogget';
+
+  @override
+  String commonSaveError(String error) {
+    return 'Feil ved lagring: $error';
+  }
+
+  @override
+  String commonDeleteError(String error) {
+    return 'Feil ved sletting: $error';
+  }
+
+  @override
+  String get commonReset => 'TILBAKESTILL';
+
+  @override
+  String get commonSearchExercisesHint => 'Søk (navn, muskel, utstyr)...';
+
+  @override
+  String commonMechanicLabel(String mechanic) {
+    return 'Mekanikk: $mechanic';
+  }
+
+  @override
+  String get mealBreakfast => 'Frokost';
+
+  @override
+  String get mealLunch => 'Lunsj';
+
+  @override
+  String get mealSnack => 'Mellommåltid';
+
+  @override
+  String get mealDinner => 'Middag';
+
+  @override
+  String get mealStarter => 'Forrett';
+
+  @override
+  String get authSignInSubtitle => 'Logg inn for å finne din sporing';
+
+  @override
+  String get authInvalidEmail => 'Vennligst oppgi en gyldig e-postadresse.';
+
+  @override
+  String get authPasswordMinLength => 'Passordet må inneholde minst 6 tegn.';
+
+  @override
+  String get authForgotPassword => 'Glemt passord?';
+
+  @override
+  String get authForgotPasswordTitle => 'Glemt passord';
+
+  @override
+  String get authYourEmail => 'Din e-postadresse';
+
+  @override
+  String get authResetEmailSent => 'E-post for tilbakestilling sendt!';
+
+  @override
+  String get authResetEmailError =>
+      'Kunne ikke sende e-posten. Sjekk adressen du oppga.';
+
+  @override
+  String get authUserNotFound =>
+      'Ingen konto funnet for denne e-posten. Sjekk adressen din.';
+
+  @override
+  String get authWrongPassword =>
+      'Feil passord. Sjekk påloggingsinformasjonen din.';
+
+  @override
+  String get authInvalidEmailCode => 'Ugyldig e-postadresse.';
+
+  @override
+  String get authUserDisabled =>
+      'Denne kontoen er deaktivert. Kontakt kundestøtte.';
+
+  @override
+  String get authTooManyRequests =>
+      'For mange forsøk. Vennligst prøv igjen om noen minutter.';
+
+  @override
+  String get authGenericError =>
+      'Det oppstod en feil. Sjekk påloggingsinformasjonen din.';
+
+  @override
+  String get authCreateAccountPrompt =>
+      'Har du ikke konto ennå? Opprett en konto';
+
+  @override
+  String get onboardingCreatingProfile => 'Oppretter din personlige profil...';
+
+  @override
+  String get onboardingPreparingPlan =>
+      'Vi forbereder ditt skreddersydde program.';
+
+  @override
+  String get onboardingAlmostDone => 'Du er nesten ferdig!';
+
+  @override
+  String get onboardingFinalizeTitle => 'Fullfør registreringen';
+
+  @override
+  String get onboardingCreateAccountSubtitle =>
+      'Opprett kontoen din for å lagre målene dine';
+
+  @override
+  String get onboardingFirstName => 'Fornavn';
+
+  @override
+  String get onboardingFirstNameRequired => 'Vennligst oppgi et fornavn.';
+
+  @override
+  String get onboardingLastName => 'Etternavn';
+
+  @override
+  String get onboardingLastNameRequired => 'Vennligst oppgi et etternavn.';
+
+  @override
+  String get onboardingAcceptTermsError =>
+      'Du må godta vilkårene, personvernerklæringen og EULA for å fortsette.';
+
+  @override
+  String get onboardingAccessApp => 'Gå til appen';
+
+  @override
+  String onboardingProfileCreationError(String error) {
+    return 'Feil ved oppretting av profil: $error';
+  }
+
+  @override
+  String get onboardingUsNavyTitle => 'Beregning med US Navy-metoden';
+
+  @override
+  String get onboardingUsNavyFillError =>
+      'Vennligst fyll ut riktig (med høyden din fra forrige trinn).';
+
+  @override
+  String get onboardingFillForRecommendation =>
+      'Vennligst fyll ut informasjonen din for å få en personlig anbefaling.';
+
+  @override
+  String get onboardingBmiNormal => 'Normalvekt';
+
+  @override
+  String get onboardingBmiObesity => 'Fedme';
+
+  @override
+  String onboardingBmiInfo(String bmi, String category) {
+    return 'Din BMI er $bmi ($category).';
+  }
+
+  @override
+  String onboardingBmiAlert(String bmi, String category) {
+    return 'HELSEVARSEL: Din BMI er $bmi ($category).';
+  }
+
+  @override
+  String get onboardingBmiLoseAdvice =>
+      'For helsen din anbefales vektnedgang på det sterkeste. Du har likevel det endelige valget av mål.';
+
+  @override
+  String get onboardingBmiGainAdvice =>
+      'Vekten din er under helsenormen. Vi anbefaler på det sterkeste at du sikter mot en sunn vektøkning.';
+
+  @override
+  String get onboardingEquipDumbbells => 'Manualer';
+
+  @override
+  String get onboardingEquipResistanceBand => 'Treningsstrikk';
+
+  @override
+  String get onboardingDietVegetarian => 'Vegetarisk';
+
+  @override
+  String get onboardingDietVegan => 'Vegansk';
+
+  @override
+  String get onboardingHealthDiabetes => 'Diabetes';
+
+  @override
+  String get updateAvailableTitle => 'Oppdatering tilgjengelig';
+
+  @override
+  String get updateRequiredTitle => 'Oppdatering påkrevd';
+
+  @override
+  String get maintenanceTitle => 'Vedlikehold pågår';
+
+  @override
+  String get updateNowBtn => 'Oppdater nå';
+
+  @override
+  String get updateBtn => 'Oppdater';
+
+  @override
+  String get updateLatestVersion => 'Nyeste versjon';
+
+  @override
+  String updateMinVersionRequired(String version) {
+    return 'Minste påkrevde versjon: $version';
+  }
+
+  @override
+  String updateSoftMessage(String version) {
+    return 'En ny versjon ($version) av NutriZen er tilgjengelig med nyheter og feilrettinger!';
+  }
+
+  @override
+  String get updateHardDefaultMessage =>
+      'En ny versjon av NutriZen er tilgjengelig! Du må oppdatere appen for å fortsette.';
+
+  @override
+  String get maintenanceDefaultMessage =>
+      'NutriZen er midlertidig under vedlikehold. Vennligst prøv igjen om et øyeblikk.';
+
+  @override
+  String get versionObsoleteMessage =>
+      'Denne versjonen av NutriZen støttes ikke lenger. Vennligst installer den nyeste versjonen for å fortsette.';
+
+  @override
+  String get ratingTitle => 'Liker du NutriZen?';
+
+  @override
+  String get ratingBody =>
+      'Tilbakemeldingen din hjelper oss enormt med å forbedre appen! Hvilken vurdering vil du gi oss?';
+
+  @override
+  String get ratingFiveStarsHint =>
+      'Takk! Trykk nedenfor for å gi 5★ i Play Butikk.';
+
+  @override
+  String get ratingFeedbackHint =>
+      'Takk for tilbakemeldingen! Forslagene dine hjelper oss med å bli bedre.';
+
+  @override
+  String get ratingNeverShow => 'Ikke vis igjen';
+
+  @override
+  String get ratingRateFiveStars => 'Gi 5★ (Play Butikk)';
+
+  @override
+  String get ratingThankYou => 'Takk for vurderingen din!';
+
+  @override
+  String get badgesYourRewards => 'Dine belønninger';
+
+  @override
+  String badgesUnlockedProgress(int unlocked, int total) {
+    return '$unlocked / $total låst opp';
+  }
+
+  @override
+  String get badgesCategoryStreak => 'Regelmessighet';
+
+  @override
+  String get badgesCategorySocial => 'Sosialt';
+
+  @override
+  String get badgesMyBadges => 'Mine merker';
+
+  @override
+  String badgesNewUnlocked(String titles) {
+    return '🏆 Nye merker låst opp: $titles!';
+  }
+
+  @override
+  String get badgeFirstMealTitle => 'Første smakfulle steg';
+
+  @override
+  String get badgeFirstMealDesc =>
+      'Registrer ditt aller første måltid i dagboken.';
+
+  @override
+  String get badgeMacroMasterTitle => 'Makromester';
+
+  @override
+  String get badgeMacroMasterDesc =>
+      'Nå målene dine for proteiner, karbohydrater og fett på én dag.';
+
+  @override
+  String get badgeWaterMasterTitle => 'Vitalitetens hav';
+
+  @override
+  String get badgeWaterMasterDesc => 'Nå hydreringsmålet ditt 5 dager totalt.';
+
+  @override
+  String get badgeCustomRecipeTitle => 'Mesterkokk';
+
+  @override
+  String get badgeCustomRecipeDesc =>
+      'Opprett og lagre en egendefinert oppskrift.';
+
+  @override
+  String get badgeFirstFastTitle => 'Sirkadisk innvielse';
+
+  @override
+  String get badgeFirstFastDesc => 'Fullfør din første fasteøkt med suksess.';
+
+  @override
+  String get badgeWarriorFastTitle => 'Metabolsk kriger';
+
+  @override
+  String get badgeWarriorFastDesc =>
+      'Fullfør en forlenget faste på over 20 timer.';
+
+  @override
+  String get badgeFastingStreak5Title => 'Biologisk klokke';
+
+  @override
+  String get badgeFastingStreak5Desc =>
+      'Fullfør 5 planlagte fasteøkter i programmet ditt.';
+
+  @override
+  String get badgeFirstWorkoutTitle => 'I bevegelse';
+
+  @override
+  String get badgeFirstWorkoutDesc =>
+      'Registrer din første trenings- eller aktivitetsøkt.';
+
+  @override
+  String get badgeStepTitanTitle => 'Skritt-titan';
+
+  @override
+  String get badgeStepTitanDesc => 'Nå 10 000 skritt på én enkelt dag.';
+
+  @override
+  String get badgeCalorieBurner500Title => 'Metabolsk ovn';
+
+  @override
+  String get badgeCalorieBurner500Desc =>
+      'Forbrenn over 500 kcal i én enkelt treningsøkt.';
+
+  @override
+  String get badgeFirstScanTitle => 'Ernæringsinspektør';
+
+  @override
+  String get badgeFirstScanDesc => 'Skann en strekkode på et matprodukt.';
+
+  @override
+  String get badgeEcoHero5Title => 'Øko-helt';
+
+  @override
+  String get badgeEcoHero5Desc => 'Skann 5 produkter med Eco-Score A eller B.';
+
+  @override
+  String get badgeStreak3Title => 'På rett spor';
+
+  @override
+  String get badgeStreak3Desc => 'Logg inn 3 dager på rad.';
+
+  @override
+  String get badgeStreak7Title => 'Stålvane';
+
+  @override
+  String get badgeStreak7Desc => 'Oppretthold en rekke på 7 dager på rad.';
+
+  @override
+  String get badgeStreak30Title => 'NutriZen-legende';
+
+  @override
+  String get badgeStreak30Desc => 'Nå en uavbrutt rekke på 30 dager!';
+
+  @override
+  String get badgeGoalAchievedTitle => 'Mål knust';
+
+  @override
+  String get badgeGoalAchievedDesc => 'Nå målvekten angitt i profilen din.';
+
+  @override
+  String get badgeProgressPhotoTitle => 'Bildebevis';
+
+  @override
+  String get badgeProgressPhotoDesc =>
+      'Legg til et bilde i fremgangsgalleriet ditt.';
+
+  @override
+  String get badgeSocialFirstFriendTitle => 'Lagånd';
+
+  @override
+  String get badgeSocialFirstFriendDesc =>
+      'Legg til din første venn på NutriZen.';
+
+  @override
+  String get badgeSocialChallengeJoinTitle => 'Født konkurrent';
+
+  @override
+  String get badgeSocialChallengeJoinDesc =>
+      'Delta i en ukentlig gruppeutfordring.';
+
+  @override
+  String get badgeSocialPodiumTitle => 'På pallen';
+
+  @override
+  String get badgeSocialPodiumDesc =>
+      'Avslutt blant topp 3 på vennenes ukentlige rangering.';
+
+  @override
+  String get rankingFriends => 'Venner';
+
+  @override
+  String get rankingCountry => 'Land';
+
+  @override
+  String get rankingWorld => 'Verden';
+
+  @override
+  String get rankingPublic => 'Offentlig';
+
+  @override
+  String get rankingVisibility => 'Synlighet:';
+
+  @override
+  String get rankingHiddenTitle => 'Rangering skjult';
+
+  @override
+  String get rankingEnableFriendsHint =>
+      'Aktiver synlighet for venner for å delta.';
+
+  @override
+  String get rankingEnablePublicHint =>
+      'Aktiver offentlig synlighet for å delta.';
+
+  @override
+  String get rankingMakeVisible => 'Gjør synlig';
+
+  @override
+  String get rankingNoFriendsYet =>
+      'Ingen venner har aktivert denne rangeringen ennå.';
+
+  @override
+  String get rankingNoOneYet =>
+      'Ingen har blitt med på denne rangeringen ennå.';
+
+  @override
+  String rankingYourRank(int rank) {
+    return 'Din plassering: #$rank';
+  }
+
+  @override
+  String rankingLevelShort(int level) {
+    return 'Niv. $level';
+  }
+
+  @override
+  String get publicProfileTitle => 'Spillerprofil';
+
+  @override
+  String get publicProfileModeration => 'Moderering';
+
+  @override
+  String get publicProfilePrivateTitle => 'Privat profil';
+
+  @override
+  String get publicProfilePrivateDesc =>
+      'Denne brukeren har ikke aktivert rangeringer ennå.';
+
+  @override
+  String get publicProfileEvolutionsTitle => '📈 Utvikling (vs. forrige uke)';
+
+  @override
+  String get publicProfileGlobalScore => 'Samlet poengsum';
+
+  @override
+  String get publicProfileStatsTitle => '📊 Statistikk';
+
+  @override
+  String publicProfileDaysCount(int count) {
+    return '$count dager';
+  }
+
+  @override
+  String get publicProfileStepsDay => 'Skritt (dag)';
+
+  @override
+  String get publicProfileAiUsed => 'AI brukt';
+
+  @override
+  String get publicProfileGoalProgress => '🎯 Målfremgang';
+
+  @override
+  String get publicProfileNoWeightVariation =>
+      'Ingen vektendring registrert ennå.';
+
+  @override
+  String publicProfileWeightVariation(String delta) {
+    return 'Endring: $delta kg';
+  }
+
+  @override
+  String get publicProfileHydration => 'Hydrering';
+
+  @override
+  String publicProfileOfGoal(String percent) {
+    return '$percent% av målet';
+  }
+
+  @override
+  String get publicProfileFasts => 'Faster';
+
+  @override
+  String publicProfileSessionsCount(int count) {
+    return '$count økter';
+  }
+
+  @override
+  String get publicProfileLastActivity => 'Siste aktivitet';
+
+  @override
+  String get moderationReportUserTitle => 'Rapporter denne brukeren';
+
+  @override
+  String get moderationReportContentTitle => 'Rapporter dette innholdet';
+
+  @override
+  String get moderationReportDuelTitle => 'Rapporter denne duellen / innsatsen';
+
+  @override
+  String get moderationEulaNotice =>
+      'NutriZen har nulltoleranse mot støtende innhold (EULA). Rapporter behandles innen 24 timer.';
+
+  @override
+  String get moderationReasonLabel => 'Årsak til rapportering:';
+
+  @override
+  String get moderationReasonInappropriate =>
+      'Upassende eller støtende innhold';
+
+  @override
+  String get moderationReasonIndecent =>
+      'Uanstendig fremgangs- eller profilbilde';
+
+  @override
+  String get moderationReasonHarassment =>
+      'Trakassering eller krenkende oppførsel';
+
+  @override
+  String get moderationReasonSpam => 'Spam eller identitetstyveri';
+
+  @override
+  String get moderationReasonVulgarWager =>
+      'Vulgær/upassende innsats eller utfordringstekst';
+
+  @override
+  String get moderationReasonOther => 'Annen årsak';
+
+  @override
+  String get moderationSendReport => 'Send rapport';
+
+  @override
+  String get moderationReportSent =>
+      'Rapport sendt. Moderert innen 24 timer i henhold til vår EULA-policy.';
+
+  @override
+  String get moderationBlockUserTitle => 'Blokker denne brukeren?';
+
+  @override
+  String get moderationBlockUserDesc =>
+      'Denne brukeren vil ikke lenger kunne utfordre deg, se dine sosiale aktiviteter eller samhandle med deg. Du kan fjerne blokkeringen når som helst.';
+
+  @override
+  String moderationBlockNamedDesc(String name) {
+    return '$name vil ikke lenger kunne utfordre deg, se dine sosiale aktiviteter eller samhandle med deg.';
+  }
+
+  @override
+  String get moderationUserBlocked => 'Bruker blokkert.';
+
+  @override
+  String moderationNamedBlocked(String name) {
+    return '$name har blitt blokkert.';
+  }
+
+  @override
+  String get moderationBlockUserAction => 'Blokker bruker';
+
+  @override
+  String get socialTabDuels => 'Dueller';
+
+  @override
+  String get socialTabRanking => 'Rangering';
+
+  @override
+  String get socialTabSuccess => 'Prestasjoner';
+
+  @override
+  String get socialAddFriend => 'Legg til en venn';
+
+  @override
+  String get socialAddFriendDesc =>
+      'Oppgi vennens e-postadresse eller unike ID for å starte dueller og sammenligne fremgang.';
+
+  @override
+  String get socialFriendAdded => 'Venn lagt til! 🎉';
+
+  @override
+  String get socialNoFriendsTitle => 'Ingen venner ennå';
+
+  @override
+  String get socialNoFriendsDesc =>
+      'Legg til vennene dine for å sammenligne aktiviteter og starte ukentlige utfordringer!';
+
+  @override
+  String get socialNoRecentActivityTitle => 'Ingen nylig aktivitet';
+
+  @override
+  String get socialNoRecentActivityDesc =>
+      'Prestasjoner og trofeer som vennene dine låser opp vil vises her!';
+
+  @override
+  String get socialCompareFriends => '📊 Sammenligning med mine venner';
+
+  @override
+  String get socialActiveDuels => '⚔️ Aktive dueller';
+
+  @override
+  String get socialFinishedDuels => '🏁 Fullførte dueller';
+
+  @override
+  String get socialChallengeFriend => 'Utfordre denne vennen';
+
+  @override
+  String get socialSendStrength => 'Send styrke 💪';
+
+  @override
+  String socialStrengthSent(String name) {
+    return 'Oppmuntrende hilsen sendt til $name! 💪';
+  }
+
+  @override
+  String socialCongratsSent(String name) {
+    return 'Gratulasjon sendt til $name! 👏';
+  }
+
+  @override
+  String get socialLikeRemoved => 'Likerklikk fjernet.';
+
+  @override
+  String socialFriendUnlockedBadge(String friend, String badge) {
+    return '$friend låste opp merket $badge';
+  }
+
+  @override
+  String socialChallengesYou(String name) {
+    return '$name utfordrer deg!';
+  }
+
+  @override
+  String get socialAcceptDuel => 'Godta ⚔️';
+
+  @override
+  String get socialWaitingFriend => 'Venter på svar fra vennen din...';
+
+  @override
+  String socialInvitationSent(String name) {
+    return 'Invitasjon sendt til $name';
+  }
+
+  @override
+  String get socialYouLead => 'Du leder 👑';
+
+  @override
+  String socialDefeatAgainst(String name) {
+    return 'Tap mot $name';
+  }
+
+  @override
+  String get socialLaunchDuel => 'Start utfordringen';
+
+  @override
+  String socialDuelLaunched(String name) {
+    return 'Utfordring sendt til $name! 🔥';
+  }
+
+  @override
+  String get socialDuelLaunchError => 'Feil ved oppstart.';
+
+  @override
+  String get socialDuelTypeLabel => 'Type utfordring:';
+
+  @override
+  String get socialDuelDurationLabel => 'Varighet på duellen:';
+
+  @override
+  String socialDuelGoalLabel(String unit) {
+    return 'Mål ($unit):';
+  }
+
+  @override
+  String get socialDuelTypeHydration => 'Hydrering (Vann 💧)';
+
+  @override
+  String get socialDuelTypeFasting => 'Faste (Timer ⏱️)';
+
+  @override
+  String get socialDuelTypeSport => 'Sport (Forbrente kalorier 🔥)';
+
+  @override
+  String get menuDayTitle => 'Dagens meny';
+
+  @override
+  String get menuWeekTitle => 'Uke';
+
+  @override
+  String get menuGenerateAi => 'Generer AI-meny';
+
+  @override
+  String get menuMealsToInclude => 'Måltider som skal inkluderes:';
+
+  @override
+  String get menuRecipeDifficulty => 'Vanskelighetsgrad på oppskrifter';
+
+  @override
+  String get menuPreferencesHint => 'Preferanser (f.eks. ikke kjøtt)';
+
+  @override
+  String get menuNoRestriction => 'Ingen begrensninger';
+
+  @override
+  String get menuNoMealPlanned => 'Ingen måltider planlagt for denne dagen.';
+
+  @override
+  String get menuAddToTracker => 'Legg til i sporing';
+
+  @override
+  String menuMealAdded(String name) {
+    return '$name lagt til!';
+  }
+
+  @override
+  String get menuIngredients => 'Ingredienser';
+
+  @override
+  String get menuPreparation => 'Tilberedning';
+
+  @override
+  String get menuRequiredUtensils => 'Nødvendig kjøkkenutstyr';
+
+  @override
+  String get menuRecipe => 'Oppskrift';
+
+  @override
+  String get menuMeal => 'Måltid';
+
+  @override
+  String get menuNoInstructions => 'Ingen instruksjoner tilgjengelig.';
+
+  @override
+  String get menuShoppingListTitle => '🛒 Min handleliste';
+
+  @override
+  String get menuViewLastShoppingList => 'Se min siste handleliste (Auto)';
+
+  @override
+  String get menuNoUpcomingIngredients =>
+      'Ingen ingredienser for kommende planlagte måltider.';
+
+  @override
+  String get menuDailySuggestion => 'Dagens forslag (TheMealDB)';
+
+  @override
+  String get menuFetchingRecipes => 'Henter TheMealDB-oppskrifter...';
+
+  @override
+  String get menuTheMealDbSuccess => 'TheMealDB-meny generert!';
+
+  @override
+  String get menuFridgeAiBtn => 'Generer min Tøm-kjøleskapet-oppskrift';
+
+  @override
+  String menuFridgeAiDesc(int calories) {
+    return 'Kryss av eller skriv inn restene dine: AI lager en balansert oppskrift tilpasset målet ditt ($calories kcal/dag).';
+  }
+
+  @override
+  String get menuFridgeSelectIngredient =>
+      'Velg eller skriv inn minst én ingrediens.';
+
+  @override
+  String menuFridgeCreated(String name) {
+    return 'Tøm-kjøleskapet-oppskrift opprettet: $name!';
+  }
+
+  @override
+  String get menuFridgeBalancedDefault => 'Balansert Tøm-kjøleskapet-oppskrift';
+
+  @override
+  String menuGenerationError(String error) {
+    return 'Feil ved generering av meny: $error';
+  }
+
+  @override
+  String get menuAiLimitFree =>
+      'Grense på 5 AI-kall per dag nådd (Gratis). Oppgrader til Premium!';
+
+  @override
+  String get menuAiInvalidResponse => 'Ugyldig AI-svar';
+
+  @override
+  String get mainNoVisibleTabs =>
+      'Ingen synlige faner. Vennligst administrer fanene dine via menyen øverst til høyre for å vise dem.';
+
+  @override
+  String mainFoodAdded(String name) {
+    return '\"$name\" lagt til i sporing.';
+  }
+
+  @override
+  String get mainFoodDeleted => 'Matvare slettet.';
+
+  @override
+  String get mainFastingSaved => 'Fasteøkt lagret!';
+
+  @override
+  String get mainFastingDeleted => 'Fasteøkt slettet.';
+
+  @override
+  String get mainScanDeleted => 'Skannet produkt slettet.';
+
+  @override
+  String get mainMealPlanDeleted => 'Planlagt måltid slettet.';
+
+  @override
+  String mainActivityAdded(String name) {
+    return 'Aktivitet \"$name\" lagt til.';
+  }
+
+  @override
+  String get mainActivityDeleted => 'Aktivitet slettet.';
+
+  @override
+  String mainWeightSaved(String weight) {
+    return 'Vekt på $weight kg lagret.';
+  }
+
+  @override
+  String get mainWeightDeleted => 'Vekt slettet.';
+
+  @override
+  String mainWaterAdded(String liters) {
+    return '$liters L vann lagt til.';
+  }
+
+  @override
+  String get dashboardDaySummary => 'Dagens oppsummering';
+
+  @override
+  String get dashboardHealthScore => 'Helsescore';
+
+  @override
+  String get dashboardHowScoreCalculated =>
+      'Hvordan beregnes denne poengsummen?';
+
+  @override
+  String get dashboardAddDataForScore =>
+      'Legg til måltider, aktiviteter og andre data for å få din daglige livsstilsscore.';
+
+  @override
+  String get dashboardTouchDayHint =>
+      'Trykk på en dag for å se ernæringsdataene.';
+
+  @override
+  String get dashboardDailyChallenge => 'Daglig utfordring';
+
+  @override
+  String get dashboardChallengeDone => 'Utfordring fullført!';
+
+  @override
+  String get dashboardChallengeDoneToast =>
+      '🎉 Dagens utfordring fullført! Bra jobba!';
+
+  @override
+  String get dashboardClickToGenerateChallenge =>
+      'Klikk her for å generere din utfordring!';
+
+  @override
+  String get dashboardEcoScoreDay => 'Dagens Eco-Score';
+
+  @override
+  String get dashboardGoalsAndImpact => 'Mål & Påvirkning';
+
+  @override
+  String get dashboardAddWater => 'Legg til vann';
+
+  @override
+  String dashboardCurrentStreak(int count) {
+    return 'Nåværende rekke: $count d';
+  }
+
+  @override
+  String get dashboardKeepStreakHint =>
+      'Hold rekken i gang ved å logge inn hver dag for å få belønninger!';
+
+  @override
+  String get dashboardAskAiReview => 'Be AI om en gjennomgang';
+
+  @override
+  String get dashboardAddDataForAnalysis =>
+      'Legg til data for å få en analyse.';
+
+  @override
+  String get dashboardAllMeals => 'Alle måltider';
+
+  @override
+  String get caloriesDailyTitle => 'Daglige kalorier';
+
+  @override
+  String get caloriesConsumed => 'Inntatte kalorier';
+
+  @override
+  String get caloriesNoFood => 'Ingen matvarer registrert';
+
+  @override
+  String get caloriesAddFood => 'Legg til en matvare';
+
+  @override
+  String get caloriesAddFoodManually => 'Legg til en matvare manuelt';
+
+  @override
+  String get caloriesDescribeMealForAi => 'Beskriv måltidet ditt for AI';
+
+  @override
+  String get caloriesDescribeMealPrompt => 'Vennligst beskriv måltidet ditt.';
+
+  @override
+  String get caloriesCreateRecipe => 'Opprett en oppskrift';
+
+  @override
+  String get caloriesCreateCustomRecipe => 'Opprett en egendefinert oppskrift';
+
+  @override
+  String get caloriesCustomRecipe => 'Egen oppskrift';
+
+  @override
+  String get caloriesAddIngredient => 'Legg til en ingrediens';
+
+  @override
+  String get caloriesIngredient => 'Ingrediens';
+
+  @override
+  String get caloriesGramsConsumed => 'Gram inntatt';
+
+  @override
+  String get caloriesDeleteFoodQuestion => 'Slett denne matvaren?';
+
+  @override
+  String get caloriesEstimatedByAi => 'Estimert av AI';
+
+  @override
+  String get caloriesEstimatedByVisionAi => 'Måltid estimert av Vision AI!';
+
+  @override
+  String get caloriesPhotoLimitFree =>
+      'Du har nådd grensen på 1 AI-bildeanalyse per dag (Gratisversjon). Oppgrader til Premium for ubegrenset bruk!';
+
+  @override
+  String get caloriesAiLimitFree =>
+      'Du har nådd grensen på 5 AI-kall per dag (Gratisversjon). Oppgrader til Premium for ubegrenset bruk!';
+
+  @override
+  String get fastingNoActive => 'Ingen aktiv faste';
+
+  @override
+  String get fastingStartTitle => 'Start en faste';
+
+  @override
+  String get fastingChoosePlan => 'Velg en fasteplan';
+
+  @override
+  String get fastingConfigureAndStart => 'Konfigurer og start faste';
+
+  @override
+  String get fastingStartPlanned => 'Start planlagt faste';
+
+  @override
+  String get fastingEndAndSave => 'Avslutt og lagre faste';
+
+  @override
+  String get fastingEndQuestion => 'Avslutte fasten?';
+
+  @override
+  String get fastingEndConfirm =>
+      'Vil du avslutte og lagre din nåværende fasteøkt?';
+
+  @override
+  String get fastingNotFeelingWell => 'Jeg føler meg ikke bra (Stopp)';
+
+  @override
+  String get fastingSessionCancelled => 'Økt avbrutt';
+
+  @override
+  String get fastingGoalReachedTitle => '🎉 Fastemål nådd!';
+
+  @override
+  String get fastingElapsedTime => 'Forløpt tid';
+
+  @override
+  String get fastingStartTime => 'Starttidspunkt';
+
+  @override
+  String get fastingEstimatedEndTime => 'Sluttidspunkt (estimert)';
+
+  @override
+  String get fastingHistoryTitle => 'Fastehistorikk';
+
+  @override
+  String get fastingSummaryTitle => 'Fasteoppsummering';
+
+  @override
+  String get fastingNoPlannedDay => 'Ingen faste planlagt for denne dagen.';
+
+  @override
+  String get fastingNoRecent => 'Ingen nylige faster.';
+
+  @override
+  String get fastingAddToDay => 'Legg til en faste på denne dagen';
+
+  @override
+  String get fastingAlreadyActive => 'En faste pågår allerede...';
+
+  @override
+  String get fastingPremiumPlanOnly =>
+      'Denne fasteplanen er forbeholdt Premium-medlemmer.';
+
+  @override
+  String get fastingFutureWarning =>
+      'Denne fasten er planlagt i fremtiden.\nDu kan starte den på selve dagen.';
+
+  @override
+  String get fastingProlongedWarning =>
+      'Forlenget faste (>24t). Lytt til kroppen din.';
+
+  @override
+  String get fastingSessions => 'Økter';
+
+  @override
+  String get fastingGoalsReached => 'Oppnådde mål';
+
+  @override
+  String get fastingGoalReached => 'Mål nådd';
+
+  @override
+  String get fastingGoalNotReached => 'Ikke nådd';
+
+  @override
+  String get activitiesAddTitle => 'Legg til en aktivitet';
+
+  @override
+  String get activitiesAddManually => 'Legg til en aktivitet manuelt';
+
+  @override
+  String get activitiesDescribeWorkout => 'Beskriv treningsøkten din';
+
+  @override
+  String get activitiesDescribeRequired => 'Vennligst beskriv aktiviteten din.';
+
+  @override
+  String get activitiesFillRequired =>
+      'Vennligst fyll ut feltene Beskrivelse og Varighet';
+
+  @override
+  String get activitiesEstimateCaloriesAi => 'Estimer forbrente kalorier (AI)';
+
+  @override
+  String get activitiesActivityType => 'Aktivitetstype';
+
+  @override
+  String get activitiesNoActivityDate =>
+      'Ingen aktivitet registrert for denne datoen. Legg til en!';
+
+  @override
+  String get activitiesDeleteQuestion => 'Slett aktiviteten?';
+
+  @override
+  String get activitiesWeeklyGoal => 'Ukentlig mål';
+
+  @override
+  String get activitiesGenerateAtGym => 'Generer (Jeg er på treningssenteret!)';
+
+  @override
+  String get activitiesGenerateWeeklyPlan => 'Generer en plan for uken';
+
+  @override
+  String get activitiesValidateSession => 'Bekreft denne økten';
+
+  @override
+  String get activitiesSession => 'Økt';
+
+  @override
+  String get activitiesBeginner => '🟢 Nybegynner';
+
+  @override
+  String get activitiesIntermediate => '🟡 Viderekommen';
+
+  @override
+  String get activitiesAdvanced => '🔴 Avansert';
+
+  @override
+  String get evolutionWeightTitle => 'Vektutvikling';
+
+  @override
+  String get evolutionSaveWeight => 'Lagre vekten min';
+
+  @override
+  String get evolutionNoWeight => 'Ingen vektmåling registrert.';
+
+  @override
+  String get evolutionAddOneWeightChart =>
+      'Legg til minst én veiing for å se grafen.';
+
+  @override
+  String get evolutionAddTwoWeightsProj =>
+      'Legg til minst to veiinger for å aktivere prognoser.';
+
+  @override
+  String get evolutionDeleteWeightQuestion => 'Slett veiingen?';
+
+  @override
+  String get evolutionDeletePhotoQuestion => 'Slett bildet?';
+
+  @override
+  String get evolutionPhotoDeleteWarning =>
+      'Dette bildet vil bli permanent slettet.';
+
+  @override
+  String get evolutionHistoryProjectionGoal => 'Historikk • Prognose • Mål';
+
+  @override
+  String get evolutionAiProjections8Weeks =>
+      'AI-prognoser aktivert over 8 uker';
+
+  @override
+  String get evolutionGoalHistory => 'Målhistorikk';
+
+  @override
+  String get evolutionSetNewGoal => 'Sett et nytt mål';
+
+  @override
+  String get evolutionNewGoalSaved => 'Nytt mål satt! På vei mot suksess!';
+
+  @override
+  String get evolutionCongratulations => '🎉 Gratulerer! Mål nådd!';
+
+  @override
+  String get scanProductDetails => 'Produktdetaljer';
+
+  @override
+  String get scanBarcodeTitle => 'Skann strekkode';
+
+  @override
+  String get scanMultiShopping => 'Flerskanning / Handling';
+
+  @override
+  String get scanScannedCodes => 'Skannede koder';
+
+  @override
+  String get scanNoProduct => 'Ingen skannet produkt';
+
+  @override
+  String get scanNotFound => 'Produkt ikke funnet for denne strekkoden.';
+
+  @override
+  String get scanDeleteQuestion => 'Slett denne skanningen?';
+
+  @override
+  String get scanAddToJournal => 'Legg til i dagboken';
+
+  @override
+  String get scanNutritionPer100g => 'Næringsinnhold (per 100g)';
+
+  @override
+  String get scanBetterAlternatives => 'Bedre alternativer i samme kategori';
+
+  @override
+  String get scanNoBetterAlternative =>
+      'Ingen bedre alternativer funnet i denne kategorien.';
+
+  @override
+  String get scanEcoScoreOfficial => 'Produktets Eco-score (Offisiell)';
+
+  @override
+  String get scanEcoScoreAi => 'Produktets Eco-score (Estimert av AI)';
+
+  @override
+  String get scanAdditivesOfficial => 'Tilsetningsstoffer (Offisielle data)';
+
+  @override
+  String get scanVeganProduct => 'Vegansk produkt';
+
+  @override
+  String get scanVegetarianProduct => 'Vegetarisk produkt';
+
+  @override
+  String get scanVegetarianUnknown => 'Vegetarisk status ukjent';
+
+  @override
+  String get scanLimitFree =>
+      'Grense på 5 AI-skanninger nådd (Gratis). Oppgrader til Premium!';
+
+  @override
+  String get subUpgradeVip => 'Oppgrader til NutriZen VIP';
+
+  @override
+  String get subMonthly => 'Månedlig abonnement';
+
+  @override
+  String get subAnnual => 'Årlig abonnement';
+
+  @override
+  String get subSave20 => 'SPAR 20%';
+
+  @override
+  String get subCancelAnytime => 'Ingen bindingstid, avbryt når som helst';
+
+  @override
+  String get subManage => 'Administrer abonnement';
+
+  @override
+  String get subCancel => 'Avslutt abonnement';
+
+  @override
+  String get subFeaturesTitle => 'Abonnementsfunksjoner';
+
+  @override
+  String get subWelcomeVip =>
+      '🎉 Velkommen til NutriZen VIP! Funksjonene dine er låst opp.';
+
+  @override
+  String get subVipCongrats =>
+      'Gratulerer! Du har tilgang til alle ubegrensede funksjoner.';
+
+  @override
+  String get subRestoreSuccess =>
+      'Kjøp gjenopprettet! VIP-status synkroniseres 🎉';
+
+  @override
+  String get subRestoreNone =>
+      'Ingen aktive abonnementer funnet å gjenopprette.';
+
+  @override
+  String get subOfferUnavailable =>
+      'Tilbudet er utilgjengelig for øyeblikket. Vennligst prøv igjen.';
+
+  @override
+  String get subOffersUnavailableRetry => 'Tilbud utilgjengelige — Prøv igjen';
+
+  @override
+  String get subPremiumFeature => 'Premium-funksjon';
+
+  @override
+  String get subPremiumOnly =>
+      'Denne funksjonen er forbeholdt Premium-medlemmer.';
+
+  @override
+  String get subYourCreditsToday => 'Dine kreditter & grenser (I dag)';
+
+  @override
+  String get subFeatureUnlimitedPhoto => 'Ubegrensede AI-bildeanalyser';
+
+  @override
+  String get subFeatureUnlimitedAi => 'Ubegrensede AI-modell API-kall';
+
+  @override
+  String get subFeatureWeeklyMenus => 'Generering av komplette ukemenyer';
+
+  @override
+  String get subFeatureExtendedHistory => 'Utvidet datahistorikk';
+
+  @override
+  String get subFeatureProactiveAi => 'Personlige og proaktive AI-råd';
+
+  @override
+  String get subFeatureAdvancedFasting =>
+      'Avanserte fasteprotokoller (20:4, OMAD, 36t)';
+
+  @override
+  String get subFeatureUnlimitedScans =>
+      'Ubegrensede og raskere AI-produktskanninger';
+
+  @override
+  String get profileTitle => 'Profil';
+
+  @override
+  String get profileMyProfileAndGoals => 'Min profil og mål';
+
+  @override
+  String get profileMainGoal => 'Hovedmål';
+
+  @override
+  String get profileDailyNutritionGoals => 'Daglige ernæringsmål';
+
+  @override
+  String get profileGoalsUpdated => 'Mål oppdatert!';
+
+  @override
+  String get profileWeightKg => 'Vekt (kg)';
+
+  @override
+  String get profileCurrentWeightKg => 'Nåværende vekt (kg)';
+
+  @override
+  String get profileTargetWeightKg => 'Målvekt (kg)';
+
+  @override
+  String get profileCaloriesKcal => 'Kalorier (kcal)';
+
+  @override
+  String get profileProteinsG => 'Proteiner (g)';
+
+  @override
+  String get profileWaterLiters => 'Vann (Liter)';
+
+  @override
+  String get profileAppTheme => 'App-tema';
+
+  @override
+  String get profileTheme => 'Tema';
+
+  @override
+  String get profileTrainAtGym => 'Jeg trener på treningssenter';
+
+  @override
+  String get profileMyHomeEquipment => 'Mitt hjemmeutstyr';
+
+  @override
+  String get profileLegalAndGdpr => 'Juridisk informasjon & GDPR';
+
+  @override
+  String get profileTermsCguEula => 'Vilkår og betingelser (CGU & EULA)';
+
+  @override
+  String get profilePrivacyGdpr => 'Personvern (GDPR)';
+
+  @override
+  String get profileMedicalWarning => 'Medisinsk & helsemessig advarsel';
+
+  @override
+  String get profileDeleteAccountTitle => 'Slette kontoen permanent?';
+
+  @override
+  String get profileDeleteAccountBtn => 'Slett min konto og mine data';
+
+  @override
+  String get profileDeleteAccountConfirmBtn => 'Ja, slett alt';
+
+  @override
+  String get profileDeleteAccountWarning =>
+      'Advarsel: Denne handlingen kan ikke angres.\n\nAlle tilknyttede data (profil, kostholdsdagbok, fremgangsbilder, vekthistorikk, faste, aktiviteter, merker, utfordringer) vil bli permanent slettet fra våre servere i samsvar med GDPR.\n\nVil du virkelig fortsette?';
+
+  @override
+  String get profileDeleteAccountReauth =>
+      'Av sikkerhetshensyn må du bekrefte passordet ditt før permanent sletting av alle dine data.';
+
+  @override
+  String get profileHiddenTabs => 'Skjulte faner';
+
+  @override
+  String get profileDragToReorder => 'Dra for å endre rekkefølge';
+
+  @override
+  String get profileDeduceGoalAi => 'Utled mål med AI';
 }

@@ -547,4 +547,1458 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get logout => 'Odhlásit se';
+
+  @override
+  String get commonAdd => 'Přidat';
+
+  @override
+  String get commonClose => 'Zavřít';
+
+  @override
+  String get commonContinue => 'Pokračovat';
+
+  @override
+  String get commonSend => 'Odeslat';
+
+  @override
+  String get commonValidate => 'Potvrdit';
+
+  @override
+  String get commonValidateAndContinue => 'Potvrdit a pokračovat';
+
+  @override
+  String get commonLater => 'Později';
+
+  @override
+  String get commonStart => 'Spustit';
+
+  @override
+  String get commonRetry => 'Zkusit znovu';
+
+  @override
+  String get commonAll => 'Vše';
+
+  @override
+  String get commonNone => 'Žádná';
+
+  @override
+  String get commonYes => 'Ano';
+
+  @override
+  String get commonNo => 'Ne';
+
+  @override
+  String get commonMe => 'Já';
+
+  @override
+  String get commonSystem => 'Systém';
+
+  @override
+  String get commonLight => 'Světlý';
+
+  @override
+  String get commonDark => 'Tmavý';
+
+  @override
+  String get commonGeneral => 'Obecné';
+
+  @override
+  String get commonHealth => 'Zdraví';
+
+  @override
+  String get commonWellness => 'Pohoda';
+
+  @override
+  String get commonNutrition => 'Výživa';
+
+  @override
+  String get commonSport => 'Sport';
+
+  @override
+  String get commonActivity => 'Aktivita';
+
+  @override
+  String get commonScanner => 'Skener';
+
+  @override
+  String get commonUnlimited => 'Neomezeně';
+
+  @override
+  String commonErrorWithDetails(String error) {
+    return 'Chyba: $error';
+  }
+
+  @override
+  String get commonFieldRequired => 'Toto pole nemůže být prázdné.';
+
+  @override
+  String get commonServerConnectionError => 'Chyba připojení k serveru.';
+
+  @override
+  String get commonAuthError => 'Chyba ověření.';
+
+  @override
+  String get commonUserNotConnected => 'Uživatel není přihlášen';
+
+  @override
+  String commonSaveError(String error) {
+    return 'Chyba při ukládání: $error';
+  }
+
+  @override
+  String commonDeleteError(String error) {
+    return 'Chyba při mazání: $error';
+  }
+
+  @override
+  String get commonReset => 'RESETOVAT';
+
+  @override
+  String get commonSearchExercisesHint => 'Hledat (název, sval, vybavení)...';
+
+  @override
+  String commonMechanicLabel(String mechanic) {
+    return 'Mechanika: $mechanic';
+  }
+
+  @override
+  String get mealBreakfast => 'Snídaně';
+
+  @override
+  String get mealLunch => 'Oběd';
+
+  @override
+  String get mealSnack => 'Svačina';
+
+  @override
+  String get mealDinner => 'Večeře';
+
+  @override
+  String get mealStarter => 'Předkrm';
+
+  @override
+  String get authSignInSubtitle =>
+      'Přihlaste se a pokračujte ve svém sledování';
+
+  @override
+  String get authInvalidEmail => 'Zadejte prosím platnou e-mailovou adresu.';
+
+  @override
+  String get authPasswordMinLength => 'Heslo musí obsahovat alespoň 6 znaků.';
+
+  @override
+  String get authForgotPassword => 'Zapomenuté heslo?';
+
+  @override
+  String get authForgotPasswordTitle => 'Zapomenuté heslo';
+
+  @override
+  String get authYourEmail => 'Vaše e-mailová adresa';
+
+  @override
+  String get authResetEmailSent => 'E-mail pro obnovení hesla byl odeslán!';
+
+  @override
+  String get authResetEmailError =>
+      'Nepodařilo se odeslat e-mail. Zkontrolujte zadanou adresu.';
+
+  @override
+  String get authUserNotFound =>
+      'Pro tento e-mail nebyl nalezen žádný účet. Zkontrolujte svou adresu.';
+
+  @override
+  String get authWrongPassword =>
+      'Nesprávné heslo. Zkontrolujte přihlašovací údaje.';
+
+  @override
+  String get authInvalidEmailCode => 'Neplatná e-mailová adresa.';
+
+  @override
+  String get authUserDisabled =>
+      'Tento účet byl deaktivován. Kontaktujte podporu.';
+
+  @override
+  String get authTooManyRequests =>
+      'Příliš mnoho pokusů. Zkuste to znovu za několik minut.';
+
+  @override
+  String get authGenericError =>
+      'Došlo k chybě. Zkontrolujte přihlašovací údaje.';
+
+  @override
+  String get authCreateAccountPrompt => 'Nemáte ještě účet? Vytvořit účet';
+
+  @override
+  String get onboardingCreatingProfile =>
+      'Vytváření vašeho osobního profilu...';
+
+  @override
+  String get onboardingPreparingPlan => 'Připravujeme váš program na míru.';
+
+  @override
+  String get onboardingAlmostDone => 'Už jste skoro hotovi!';
+
+  @override
+  String get onboardingFinalizeTitle => 'Dokončete registraci';
+
+  @override
+  String get onboardingCreateAccountSubtitle =>
+      'Vytvořte si účet pro uložení svých cílů';
+
+  @override
+  String get onboardingFirstName => 'Jméno';
+
+  @override
+  String get onboardingFirstNameRequired => 'Zadejte prosím jméno.';
+
+  @override
+  String get onboardingLastName => 'Příjmení';
+
+  @override
+  String get onboardingLastNameRequired => 'Zadejte prosím příjmení.';
+
+  @override
+  String get onboardingAcceptTermsError =>
+      'Pro pokračování musíte přijmout Obchodní podmínky, Zásady ochrany osobních údajů a EULA.';
+
+  @override
+  String get onboardingAccessApp => 'Vstoupit do aplikace';
+
+  @override
+  String onboardingProfileCreationError(String error) {
+    return 'Chyba při vytváření profilu: $error';
+  }
+
+  @override
+  String get onboardingUsNavyTitle => 'Výpočet metodou US Navy';
+
+  @override
+  String get onboardingUsNavyFillError =>
+      'Vyplňte prosím správně všechna pole (včetně výšky z předchozího kroku).';
+
+  @override
+  String get onboardingFillForRecommendation =>
+      'Vyplňte své údaje pro získání osobního doporučení.';
+
+  @override
+  String get onboardingBmiNormal => 'Normální váha';
+
+  @override
+  String get onboardingBmiObesity => 'Obezita';
+
+  @override
+  String onboardingBmiInfo(String bmi, String category) {
+    return 'Vaše BMI je $bmi ($category).';
+  }
+
+  @override
+  String onboardingBmiAlert(String bmi, String category) {
+    return 'ZDRAVOTNÍ UPOZORNĚNÍ: Vaše BMI je $bmi ($category).';
+  }
+
+  @override
+  String get onboardingBmiLoseAdvice =>
+      'Pro vaše zdraví důrazně doporučujeme snížení hmotnosti. Konečná volba cíle však zůstává na vás.';
+
+  @override
+  String get onboardingBmiGainAdvice =>
+      'Vaše váha je pod zdravotní normou. Důrazně doporučujeme zaměřit se na zdravý nárůst hmotnosti.';
+
+  @override
+  String get onboardingEquipDumbbells => 'Činky';
+
+  @override
+  String get onboardingEquipResistanceBand => 'Posilovací guma';
+
+  @override
+  String get onboardingDietVegetarian => 'Vegetariánská';
+
+  @override
+  String get onboardingDietVegan => 'Veganská';
+
+  @override
+  String get onboardingHealthDiabetes => 'Cukrovka';
+
+  @override
+  String get updateAvailableTitle => 'Dostupná aktualizace';
+
+  @override
+  String get updateRequiredTitle => 'Vyžadována aktualizace';
+
+  @override
+  String get maintenanceTitle => 'Probíhá údržba';
+
+  @override
+  String get updateNowBtn => 'Aktualizovat nyní';
+
+  @override
+  String get updateBtn => 'Aktualizovat';
+
+  @override
+  String get updateLatestVersion => 'Nejnovější verze';
+
+  @override
+  String updateMinVersionRequired(String version) {
+    return 'Minimální vyžadovaná verze: $version';
+  }
+
+  @override
+  String updateSoftMessage(String version) {
+    return 'Je dostupná nová verze ($version) NutriZen s novinkami a opravami!';
+  }
+
+  @override
+  String get updateHardDefaultMessage =>
+      'Je dostupná nová verze NutriZen! Pro pokračování musíte aplikaci aktualizovat.';
+
+  @override
+  String get maintenanceDefaultMessage =>
+      'NutriZen je dočasně v údržbě. Zkuste to prosím znovu za chvíli.';
+
+  @override
+  String get versionObsoleteMessage =>
+      'Tato verze NutriZen již není podporována. Pro pokračování nainstalujte nejnovější verzi.';
+
+  @override
+  String get ratingTitle => 'Líbí se vám NutriZen?';
+
+  @override
+  String get ratingBody =>
+      'Vaše hodnocení nám nesmírně pomáhá aplikaci zlepšovat! Jakou známku byste nám dali?';
+
+  @override
+  String get ratingFiveStarsHint =>
+      'Děkujeme! Klepněte níže a ohodnoťte nás 5★ v Obchodě Play.';
+
+  @override
+  String get ratingFeedbackHint =>
+      'Děkujeme za zpětnou vazbu! Vaše návrhy nám pomáhají se zlepšovat.';
+
+  @override
+  String get ratingNeverShow => 'Znovu nezobrazovat';
+
+  @override
+  String get ratingRateFiveStars => 'Ohodnotit 5★ (Obchod Play)';
+
+  @override
+  String get ratingThankYou => 'Děkujeme za vaše hodnocení!';
+
+  @override
+  String get badgesYourRewards => 'Vaše odměny';
+
+  @override
+  String badgesUnlockedProgress(int unlocked, int total) {
+    return 'Odemčeno $unlocked / $total';
+  }
+
+  @override
+  String get badgesCategoryStreak => 'Pravidelnost';
+
+  @override
+  String get badgesCategorySocial => 'Komunita';
+
+  @override
+  String get badgesMyBadges => 'Moje odznaky';
+
+  @override
+  String badgesNewUnlocked(String titles) {
+    return '🏆 Odemčeny nové odznaky: $titles!';
+  }
+
+  @override
+  String get badgeFirstMealTitle => 'První sousto';
+
+  @override
+  String get badgeFirstMealDesc =>
+      'Zaznamenejte své úplně první jídlo do deníku.';
+
+  @override
+  String get badgeMacroMasterTitle => 'Mistr maker';
+
+  @override
+  String get badgeMacroMasterDesc =>
+      'Splňte své cíle bílkovin, sacharidů a tuků během jednoho dne.';
+
+  @override
+  String get badgeWaterMasterTitle => 'Oceán vitality';
+
+  @override
+  String get badgeWaterMasterDesc => 'Splňte svůj cíl hydratace celkem 5 dní.';
+
+  @override
+  String get badgeCustomRecipeTitle => 'Šéfkuchař';
+
+  @override
+  String get badgeCustomRecipeDesc => 'Vytvořte a uložte vlastní recept.';
+
+  @override
+  String get badgeFirstFastTitle => 'Cirkadiánní start';
+
+  @override
+  String get badgeFirstFastDesc => 'Úspěšně dokončete svou první relaci půstu.';
+
+  @override
+  String get badgeWarriorFastTitle => 'Metabolický bojovník';
+
+  @override
+  String get badgeWarriorFastDesc =>
+      'Dokončete prodloužený půst delší než 20 hodin.';
+
+  @override
+  String get badgeFastingStreak5Title => 'Biologické hodiny';
+
+  @override
+  String get badgeFastingStreak5Desc =>
+      'Úspěšně dokončete 5 naplánovaných relací půstu ve svém programu.';
+
+  @override
+  String get badgeFirstWorkoutTitle => 'V pohybu';
+
+  @override
+  String get badgeFirstWorkoutDesc =>
+      'Zaznamenejte svůj první trénink nebo aktivitu.';
+
+  @override
+  String get badgeStepTitanTitle => 'Titán kroků';
+
+  @override
+  String get badgeStepTitanDesc => 'Dosáhněte 10 000 kroků za jediný den.';
+
+  @override
+  String get badgeCalorieBurner500Title => 'Metabolická pec';
+
+  @override
+  String get badgeCalorieBurner500Desc =>
+      'Spalte více než 500 kcal během jednoho tréninku.';
+
+  @override
+  String get badgeFirstScanTitle => 'Nutriční inspektor';
+
+  @override
+  String get badgeFirstScanDesc =>
+      'Naskenujte čárový kód potravinářského výrobku.';
+
+  @override
+  String get badgeEcoHero5Title => 'Eko-hrdina';
+
+  @override
+  String get badgeEcoHero5Desc =>
+      'Naskenujte 5 produktů s hodnocením Eco-Score A nebo B.';
+
+  @override
+  String get badgeStreak3Title => 'Na správné cestě';
+
+  @override
+  String get badgeStreak3Desc => 'Přihlaste se 3 dny po sobě.';
+
+  @override
+  String get badgeStreak7Title => 'Železný návyk';
+
+  @override
+  String get badgeStreak7Desc => 'Udržte sérii 7 po sobě jdoucích dní.';
+
+  @override
+  String get badgeStreak30Title => 'Legenda NutriZen';
+
+  @override
+  String get badgeStreak30Desc => 'Dosáhněte 30 dní nepřerušené série!';
+
+  @override
+  String get badgeGoalAchievedTitle => 'Cíl pokořen';
+
+  @override
+  String get badgeGoalAchievedDesc =>
+      'Dosáhněte cílové váhy nastavené ve vašem profilu.';
+
+  @override
+  String get badgeProgressPhotoTitle => 'Důkaz na fotce';
+
+  @override
+  String get badgeProgressPhotoDesc =>
+      'Přidejte fotografii do své galerie tělesného pokroku.';
+
+  @override
+  String get badgeSocialFirstFriendTitle => 'Týmový duch';
+
+  @override
+  String get badgeSocialFirstFriendDesc =>
+      'Přidejte si prvního přítele na NutriZen.';
+
+  @override
+  String get badgeSocialChallengeJoinTitle => 'Rozený závodník';
+
+  @override
+  String get badgeSocialChallengeJoinDesc =>
+      'Zúčastněte se týdenní skupinové výzvy.';
+
+  @override
+  String get badgeSocialPodiumTitle => 'Na stupních vítězů';
+
+  @override
+  String get badgeSocialPodiumDesc =>
+      'Skončete v top 3 v týdenním žebříčku přátel.';
+
+  @override
+  String get rankingFriends => 'Přátelé';
+
+  @override
+  String get rankingCountry => 'Země';
+
+  @override
+  String get rankingWorld => 'Svět';
+
+  @override
+  String get rankingPublic => 'Veřejný';
+
+  @override
+  String get rankingVisibility => 'Viditelnost:';
+
+  @override
+  String get rankingHiddenTitle => 'Žebříček skryt';
+
+  @override
+  String get rankingEnableFriendsHint =>
+      'Pro účast zapněte viditelnost pro přátele.';
+
+  @override
+  String get rankingEnablePublicHint =>
+      'Pro účast zapněte veřejnou viditelnost.';
+
+  @override
+  String get rankingMakeVisible => 'Zviditelnit';
+
+  @override
+  String get rankingNoFriendsYet =>
+      'Žádný z přátel zatím tento žebříček nezapnul.';
+
+  @override
+  String get rankingNoOneYet => 'Do tohoto žebříčku se zatím nikdo nepřipojil.';
+
+  @override
+  String rankingYourRank(int rank) {
+    return 'Vaše pořadí: #$rank';
+  }
+
+  @override
+  String rankingLevelShort(int level) {
+    return 'Úr. $level';
+  }
+
+  @override
+  String get publicProfileTitle => 'Profil hráče';
+
+  @override
+  String get publicProfileModeration => 'Moderování';
+
+  @override
+  String get publicProfilePrivateTitle => 'Soukromý profil';
+
+  @override
+  String get publicProfilePrivateDesc =>
+      'Tento uživatel zatím nezapnul žebříčky.';
+
+  @override
+  String get publicProfileEvolutionsTitle => '📈 Vývoj (vs minulý týden)';
+
+  @override
+  String get publicProfileGlobalScore => 'Celkové skóre';
+
+  @override
+  String get publicProfileStatsTitle => '📊 Statistiky';
+
+  @override
+  String publicProfileDaysCount(int count) {
+    return '$count dní';
+  }
+
+  @override
+  String get publicProfileStepsDay => 'Kroky (den)';
+
+  @override
+  String get publicProfileAiUsed => 'Použití AI';
+
+  @override
+  String get publicProfileGoalProgress => '🎯 Pokrok k cíli';
+
+  @override
+  String get publicProfileNoWeightVariation =>
+      'Zatím není zaznamenána žádná změna váhy.';
+
+  @override
+  String publicProfileWeightVariation(String delta) {
+    return 'Změna: $delta kg';
+  }
+
+  @override
+  String get publicProfileHydration => 'Hydratace';
+
+  @override
+  String publicProfileOfGoal(String percent) {
+    return '$percent % cíle';
+  }
+
+  @override
+  String get publicProfileFasts => 'Půsty';
+
+  @override
+  String publicProfileSessionsCount(int count) {
+    return '$count relací';
+  }
+
+  @override
+  String get publicProfileLastActivity => 'Poslední aktivita';
+
+  @override
+  String get moderationReportUserTitle => 'Nahlásit tohoto uživatele';
+
+  @override
+  String get moderationReportContentTitle => 'Nahlásit tento obsah';
+
+  @override
+  String get moderationReportDuelTitle => 'Nahlásit tento duel / sázku';
+
+  @override
+  String get moderationEulaNotice =>
+      'NutriZen uplatňuje politiku nulové tolerance vůči nevhodnému obsahu (EULA). Hlášení jsou vyřizována do 24 hodin.';
+
+  @override
+  String get moderationReasonLabel => 'Důvod nahlášení:';
+
+  @override
+  String get moderationReasonInappropriate => 'Nevhodný nebo urážlivý obsah';
+
+  @override
+  String get moderationReasonIndecent =>
+      'Neslušná fotografie pokroku nebo profilu';
+
+  @override
+  String get moderationReasonHarassment => 'Obtěžování nebo urážlivé chování';
+
+  @override
+  String get moderationReasonSpam => 'Spam nebo vydávání se za jinou osobu';
+
+  @override
+  String get moderationReasonVulgarWager =>
+      'Vulgární nebo nevhodná sázka / text výzvy';
+
+  @override
+  String get moderationReasonOther => 'Jiný důvod';
+
+  @override
+  String get moderationSendReport => 'Odeslat hlášení';
+
+  @override
+  String get moderationReportSent =>
+      'Hlášení odesláno. Bude zkontrolováno do 24 hodin dle našich zásad EULA.';
+
+  @override
+  String get moderationBlockUserTitle => 'Zablokovat tohoto uživatele?';
+
+  @override
+  String get moderationBlockUserDesc =>
+      'Tento uživatel vás již nebude moci vyzývat, zobrazovat vaše komunitní aktivity ani s vámi komunikovat. Kdykoli jej můžete odblokovat.';
+
+  @override
+  String moderationBlockNamedDesc(String name) {
+    return '$name vás již nebude moci vyzývat, zobrazovat vaše komunitní aktivity ani s vámi komunikovat.';
+  }
+
+  @override
+  String get moderationUserBlocked => 'Uživatel zablokován.';
+
+  @override
+  String moderationNamedBlocked(String name) {
+    return 'Uživatel $name byl zablokován.';
+  }
+
+  @override
+  String get moderationBlockUserAction => 'Zablokovat uživatele';
+
+  @override
+  String get socialTabDuels => 'Duely';
+
+  @override
+  String get socialTabRanking => 'Žebříček';
+
+  @override
+  String get socialTabSuccess => 'Úspěchy';
+
+  @override
+  String get socialAddFriend => 'Přidat přítele';
+
+  @override
+  String get socialAddFriendDesc =>
+      'Zadejte e-mailovou adresu nebo jedinečný identifikátor přítele pro spuštění duelů a porovnání pokroků.';
+
+  @override
+  String get socialFriendAdded => 'Přítel byl úspěšně přidán! 🎉';
+
+  @override
+  String get socialNoFriendsTitle => 'Zatím žádní přátelé';
+
+  @override
+  String get socialNoFriendsDesc =>
+      'Přidejte si přátele, porovnávejte aktivity a spouštějte týdenní výzvy!';
+
+  @override
+  String get socialNoRecentActivityTitle => 'Žádná nedávná aktivita';
+
+  @override
+  String get socialNoRecentActivityDesc =>
+      'Úspěchy a trofeje odemčené vašimi přáteli se zobrazí zde!';
+
+  @override
+  String get socialCompareFriends => '📊 Srovnání s přáteli';
+
+  @override
+  String get socialActiveDuels => '⚔️ Probíhající duely';
+
+  @override
+  String get socialFinishedDuels => '🏁 Dokončené duely';
+
+  @override
+  String get socialChallengeFriend => 'Vyzvat přítele';
+
+  @override
+  String get socialSendStrength => 'Poslat podporu 💪';
+
+  @override
+  String socialStrengthSent(String name) {
+    return 'Povzbuzení odesláno uživateli $name! 💪';
+  }
+
+  @override
+  String socialCongratsSent(String name) {
+    return 'Gratulace odeslána uživateli $name! 👏';
+  }
+
+  @override
+  String get socialLikeRemoved => 'To se mi líbí bylo odebráno.';
+
+  @override
+  String socialFriendUnlockedBadge(String friend, String badge) {
+    return '$friend odemkl(a) odznak $badge';
+  }
+
+  @override
+  String socialChallengesYou(String name) {
+    return '$name vás vyzývá!';
+  }
+
+  @override
+  String get socialAcceptDuel => 'Přijmout ⚔️';
+
+  @override
+  String get socialWaitingFriend => 'Čeká se na odpověď vašeho přítele...';
+
+  @override
+  String socialInvitationSent(String name) {
+    return 'Pozvánka odeslána uživateli $name';
+  }
+
+  @override
+  String get socialYouLead => 'Vedete 👑';
+
+  @override
+  String socialDefeatAgainst(String name) {
+    return 'Porážka proti $name';
+  }
+
+  @override
+  String get socialLaunchDuel => 'Spustit výzvu';
+
+  @override
+  String socialDuelLaunched(String name) {
+    return 'Výzva odeslána uživateli $name! 🔥';
+  }
+
+  @override
+  String get socialDuelLaunchError => 'Chyba při spouštění.';
+
+  @override
+  String get socialDuelTypeLabel => 'Typ disciplíny:';
+
+  @override
+  String get socialDuelDurationLabel => 'Délka duelu:';
+
+  @override
+  String socialDuelGoalLabel(String unit) {
+    return 'Cíl ($unit):';
+  }
+
+  @override
+  String get socialDuelTypeHydration => 'Hydratace (Voda 💧)';
+
+  @override
+  String get socialDuelTypeFasting => 'Půst (Hodiny ⏱️)';
+
+  @override
+  String get socialDuelTypeSport => 'Sport (Spálené kalorie 🔥)';
+
+  @override
+  String get menuDayTitle => 'Denní jídelníček';
+
+  @override
+  String get menuWeekTitle => 'Týden';
+
+  @override
+  String get menuGenerateAi => 'Vygenerovat AI jídelníček';
+
+  @override
+  String get menuMealsToInclude => 'Jídla k zahrnutí:';
+
+  @override
+  String get menuRecipeDifficulty => 'Obtížnost receptů';
+
+  @override
+  String get menuPreferencesHint => 'Preference (např. bez masa)';
+
+  @override
+  String get menuNoRestriction => 'Bez omezení';
+
+  @override
+  String get menuNoMealPlanned => 'Na tento den není naplánováno žádné jídlo.';
+
+  @override
+  String get menuAddToTracker => 'Přidat do deníku';
+
+  @override
+  String menuMealAdded(String name) {
+    return '$name přidáno!';
+  }
+
+  @override
+  String get menuIngredients => 'Ingredience';
+
+  @override
+  String get menuPreparation => 'Příprava';
+
+  @override
+  String get menuRequiredUtensils => 'Potřebné náčiní';
+
+  @override
+  String get menuRecipe => 'Recept';
+
+  @override
+  String get menuMeal => 'Jídlo';
+
+  @override
+  String get menuNoInstructions => 'Žádný postup není k dispozici.';
+
+  @override
+  String get menuShoppingListTitle => '🛒 Můj nákupní seznam';
+
+  @override
+  String get menuViewLastShoppingList =>
+      'Zobrazit poslední nákupní seznam (Auto)';
+
+  @override
+  String get menuNoUpcomingIngredients =>
+      'Žádné ingredience pro nadcházející naplánovaná jídla.';
+
+  @override
+  String get menuDailySuggestion => 'Tip dne (TheMealDB)';
+
+  @override
+  String get menuFetchingRecipes => 'Načítání receptů z TheMealDB...';
+
+  @override
+  String get menuTheMealDbSuccess =>
+      'Jídelníček TheMealDB byl úspěšně vygenerován!';
+
+  @override
+  String get menuFridgeAiBtn => 'Vygenerovat recept „Co dům dal“';
+
+  @override
+  String menuFridgeAiDesc(int calories) {
+    return 'Zaškrtněte nebo zadejte své zásoby: AI vytvoří vyvážený recept přizpůsobený vašemu cíli ($calories kcal/den).';
+  }
+
+  @override
+  String get menuFridgeSelectIngredient =>
+      'Vyberte nebo zadejte alespoň jednu ingredienci.';
+
+  @override
+  String menuFridgeCreated(String name) {
+    return 'Recept ze zbytků vytvořen: $name!';
+  }
+
+  @override
+  String get menuFridgeBalancedDefault => 'Vyvážený recept z lednice';
+
+  @override
+  String menuGenerationError(String error) {
+    return 'Chyba při generování jídelníčku: $error';
+  }
+
+  @override
+  String get menuAiLimitFree =>
+      'Dosažen limit 5 AI volání denně (Free). Přejděte na Premium!';
+
+  @override
+  String get menuAiInvalidResponse => 'Neplatná odpověď AI';
+
+  @override
+  String get mainNoVisibleTabs =>
+      'Žádné viditelné záložky. Spravujte své záložky v menu vpravo nahoře, abyste je zobrazili.';
+
+  @override
+  String mainFoodAdded(String name) {
+    return '„$name“ přidáno do deníku.';
+  }
+
+  @override
+  String get mainFoodDeleted => 'Potravina smazána.';
+
+  @override
+  String get mainFastingSaved => 'Relace půstu uložena!';
+
+  @override
+  String get mainFastingDeleted => 'Relace půstu smazána.';
+
+  @override
+  String get mainScanDeleted => 'Naskenovaný produkt smazán.';
+
+  @override
+  String get mainMealPlanDeleted => 'Naplánované jídlo smazáno.';
+
+  @override
+  String mainActivityAdded(String name) {
+    return 'Aktivita „$name“ přidána.';
+  }
+
+  @override
+  String get mainActivityDeleted => 'Aktivita smazána.';
+
+  @override
+  String mainWeightSaved(String weight) {
+    return 'Váha $weight kg uložena.';
+  }
+
+  @override
+  String get mainWeightDeleted => 'Váha smazána.';
+
+  @override
+  String mainWaterAdded(String liters) {
+    return 'Přidáno $liters l vody.';
+  }
+
+  @override
+  String get dashboardDaySummary => 'Shrnutí dne';
+
+  @override
+  String get dashboardHealthScore => 'Skóre zdraví';
+
+  @override
+  String get dashboardHowScoreCalculated => 'Jak se toto skóre počítá?';
+
+  @override
+  String get dashboardAddDataForScore =>
+      'Přidejte jídla, aktivity a další údaje pro získání denního skóre životního stylu.';
+
+  @override
+  String get dashboardTouchDayHint =>
+      'Klepnutím na den zobrazíte jeho nutriční údaje.';
+
+  @override
+  String get dashboardDailyChallenge => 'Denní výzva';
+
+  @override
+  String get dashboardChallengeDone => 'Výzva splněna!';
+
+  @override
+  String get dashboardChallengeDoneToast =>
+      '🎉 Denní výzva splněna! Skvělá práce!';
+
+  @override
+  String get dashboardClickToGenerateChallenge =>
+      'Klepněte sem pro vygenerování výzvy!';
+
+  @override
+  String get dashboardEcoScoreDay => 'Denní Eco-Score';
+
+  @override
+  String get dashboardGoalsAndImpact => 'Cíle a dopad';
+
+  @override
+  String get dashboardAddWater => 'Přidat vodu';
+
+  @override
+  String dashboardCurrentStreak(int count) {
+    return 'Aktuální série: $count d.';
+  }
+
+  @override
+  String get dashboardKeepStreakHint =>
+      'Udržujte sérii každodenním přihlášením a získejte odměny!';
+
+  @override
+  String get dashboardAskAiReview => 'Požádat AI o shrnutí';
+
+  @override
+  String get dashboardAddDataForAnalysis =>
+      'Přidejte údaje pro získání analýzy.';
+
+  @override
+  String get dashboardAllMeals => 'Všechna jídla';
+
+  @override
+  String get caloriesDailyTitle => 'Denní kalorie';
+
+  @override
+  String get caloriesConsumed => 'Přijaté kalorie';
+
+  @override
+  String get caloriesNoFood => 'Žádné zaznamenané potraviny';
+
+  @override
+  String get caloriesAddFood => 'Přidat potravinu';
+
+  @override
+  String get caloriesAddFoodManually => 'Přidat potravinu ručně';
+
+  @override
+  String get caloriesDescribeMealForAi => 'Popište své jídlo pro AI';
+
+  @override
+  String get caloriesDescribeMealPrompt => 'Popište prosím své jídlo.';
+
+  @override
+  String get caloriesCreateRecipe => 'Vytvořit recept';
+
+  @override
+  String get caloriesCreateCustomRecipe => 'Vytvořit vlastní recept';
+
+  @override
+  String get caloriesCustomRecipe => 'Vlastní recept';
+
+  @override
+  String get caloriesAddIngredient => 'Přidat ingredienci';
+
+  @override
+  String get caloriesIngredient => 'Ingredience';
+
+  @override
+  String get caloriesGramsConsumed => 'Zkonzumované gramy';
+
+  @override
+  String get caloriesDeleteFoodQuestion => 'Smazat tuto potravinu?';
+
+  @override
+  String get caloriesEstimatedByAi => 'Odhadnuto pomocí AI';
+
+  @override
+  String get caloriesEstimatedByVisionAi => 'Jídlo odhadnuto pomocí Vision AI!';
+
+  @override
+  String get caloriesPhotoLimitFree =>
+      'Dosáhli jste limitu 1 AI analýzy fotky denně (verze Free). Přejděte na Premium pro neomezené použití!';
+
+  @override
+  String get caloriesAiLimitFree =>
+      'Dosáhli jste limitu 5 AI volání denně (verze Free). Přejděte na Premium pro neomezené použití!';
+
+  @override
+  String get fastingNoActive => 'Žádný aktivní půst';
+
+  @override
+  String get fastingStartTitle => 'Spustit půst';
+
+  @override
+  String get fastingChoosePlan => 'Vybrat plán půstu';
+
+  @override
+  String get fastingConfigureAndStart => 'Nastavit a spustit půst';
+
+  @override
+  String get fastingStartPlanned => 'Spustit naplánovaný půst';
+
+  @override
+  String get fastingEndAndSave => 'Ukončit a uložit půst';
+
+  @override
+  String get fastingEndQuestion => 'Ukončit půst?';
+
+  @override
+  String get fastingEndConfirm =>
+      'Chcete ukončit a uložit svou aktuální relaci půstu?';
+
+  @override
+  String get fastingNotFeelingWell => 'Necítím se dobře (Ukončit)';
+
+  @override
+  String get fastingSessionCancelled => 'Relace zrušena';
+
+  @override
+  String get fastingGoalReachedTitle => '🎉 Cíl půstu splněn!';
+
+  @override
+  String get fastingElapsedTime => 'Uplynulý čas';
+
+  @override
+  String get fastingStartTime => 'Čas zahájení';
+
+  @override
+  String get fastingEstimatedEndTime => 'Předpokládaný čas ukončení';
+
+  @override
+  String get fastingHistoryTitle => 'Historie půstů';
+
+  @override
+  String get fastingSummaryTitle => 'Přehled půstů';
+
+  @override
+  String get fastingNoPlannedDay => 'Na tento den není naplánován žádný půst.';
+
+  @override
+  String get fastingNoRecent => 'Žádné nedávné půsty.';
+
+  @override
+  String get fastingAddToDay => 'Přidat půst k tomuto dni';
+
+  @override
+  String get fastingAlreadyActive => 'Půst již probíhá...';
+
+  @override
+  String get fastingPremiumPlanOnly =>
+      'Tento plán půstu je vyhrazen pro členy Premium.';
+
+  @override
+  String get fastingFutureWarning =>
+      'Tento půst je naplánován do budoucna.\nBudete jej moci spustit v den D.';
+
+  @override
+  String get fastingProlongedWarning =>
+      'Prodloužený půst (>24 h). Naslouchejte svému tělu.';
+
+  @override
+  String get fastingSessions => 'Relace';
+
+  @override
+  String get fastingGoalsReached => 'Splněné cíle';
+
+  @override
+  String get fastingGoalReached => 'Cíl splněn';
+
+  @override
+  String get fastingGoalNotReached => 'Nesplněno';
+
+  @override
+  String get activitiesAddTitle => 'Přidat aktivitu';
+
+  @override
+  String get activitiesAddManually => 'Přidat aktivitu ručně';
+
+  @override
+  String get activitiesDescribeWorkout => 'Popište svůj trénink';
+
+  @override
+  String get activitiesDescribeRequired => 'Popište prosím svou aktivitu.';
+
+  @override
+  String get activitiesFillRequired =>
+      'Vyplňte prosím pole Popis a Doba trvání';
+
+  @override
+  String get activitiesEstimateCaloriesAi => 'Odhadnout spálené kalorie (AI)';
+
+  @override
+  String get activitiesActivityType => 'Typ aktivity';
+
+  @override
+  String get activitiesNoActivityDate =>
+      'Pro toto datum není zaznamenána žádná aktivita. Přidejte nějakou!';
+
+  @override
+  String get activitiesDeleteQuestion => 'Smazat aktivitu?';
+
+  @override
+  String get activitiesWeeklyGoal => 'Týdenní cíl';
+
+  @override
+  String get activitiesGenerateAtGym => 'Vygenerovat (Jsem v posilovně!)';
+
+  @override
+  String get activitiesGenerateWeeklyPlan => 'Vygenerovat plán na týden';
+
+  @override
+  String get activitiesValidateSession => 'Potvrdit tuto relaci';
+
+  @override
+  String get activitiesSession => 'Relace';
+
+  @override
+  String get activitiesBeginner => '🟢 Začátečník';
+
+  @override
+  String get activitiesIntermediate => '🟡 Pokročilý';
+
+  @override
+  String get activitiesAdvanced => '🔴 Expert';
+
+  @override
+  String get evolutionWeightTitle => 'Vývoj váhy';
+
+  @override
+  String get evolutionSaveWeight => 'Uložit moji váhu';
+
+  @override
+  String get evolutionNoWeight => 'Zatím nejsou zaznamenána žádná měření váhy.';
+
+  @override
+  String get evolutionAddOneWeightChart =>
+      'Přidejte alespoň jedno vážení pro zobrazení grafu.';
+
+  @override
+  String get evolutionAddTwoWeightsProj =>
+      'Přidejte alespoň dvě vážení pro aktivaci projekcí.';
+
+  @override
+  String get evolutionDeleteWeightQuestion => 'Smazat vážení?';
+
+  @override
+  String get evolutionDeletePhotoQuestion => 'Smazat fotografii?';
+
+  @override
+  String get evolutionPhotoDeleteWarning =>
+      'Tato fotografie bude trvale smazána.';
+
+  @override
+  String get evolutionHistoryProjectionGoal => 'Historie • Projekce • Cíl';
+
+  @override
+  String get evolutionAiProjections8Weeks =>
+      'AI projekce aktivovány na 8 týdnů';
+
+  @override
+  String get evolutionGoalHistory => 'Historie cílů';
+
+  @override
+  String get evolutionSetNewGoal => 'Nastavit nový cíl';
+
+  @override
+  String get evolutionNewGoalSaved => 'Nový cíl nastaven! Vzhůru k úspěchu!';
+
+  @override
+  String get evolutionCongratulations => '🎉 Gratulujeme! Cíl splněn!';
+
+  @override
+  String get scanProductDetails => 'Detaily produktu';
+
+  @override
+  String get scanBarcodeTitle => 'Naskenovat čárový kód';
+
+  @override
+  String get scanMultiShopping => 'Hromadné skenování / Nákup';
+
+  @override
+  String get scanScannedCodes => 'Naskenované kódy';
+
+  @override
+  String get scanNoProduct => 'Žádný naskenovaný produkt';
+
+  @override
+  String get scanNotFound =>
+      'Pro tento čárový kód nebyl nalezen žádný produkt.';
+
+  @override
+  String get scanDeleteQuestion => 'Smazat tento sken?';
+
+  @override
+  String get scanAddToJournal => 'Přidat do deníku';
+
+  @override
+  String get scanNutritionPer100g => 'Výživové údaje (na 100 g)';
+
+  @override
+  String get scanBetterAlternatives => 'Lepší alternativy ve stejné kategorii';
+
+  @override
+  String get scanNoBetterAlternative =>
+      'V této kategorii nebyla nalezena žádná lepší alternativa.';
+
+  @override
+  String get scanEcoScoreOfficial => 'Eco-score produktu (Oficiální)';
+
+  @override
+  String get scanEcoScoreAi => 'Eco-score produktu (Odhadnuto AI)';
+
+  @override
+  String get scanAdditivesOfficial => 'Přídatné látky (Oficiální údaje)';
+
+  @override
+  String get scanVeganProduct => 'Veganský produkt (Vegan)';
+
+  @override
+  String get scanVegetarianProduct => 'Vegetariánský produkt';
+
+  @override
+  String get scanVegetarianUnknown => 'Vegetariánský status neznámý';
+
+  @override
+  String get scanLimitFree =>
+      'Dosažen limit 5 AI skenů (Free). Přejděte na Premium!';
+
+  @override
+  String get subUpgradeVip => 'Přejděte na NutriZen VIP';
+
+  @override
+  String get subMonthly => 'Měsíční předplatné';
+
+  @override
+  String get subAnnual => 'Roční předplatné';
+
+  @override
+  String get subSave20 => 'UŠETŘETE 20 %';
+
+  @override
+  String get subCancelAnytime => 'Bez závazků, kdykoli zrušitelné';
+
+  @override
+  String get subManage => 'Spravovat předplatné';
+
+  @override
+  String get subCancel => 'Zrušit předplatné';
+
+  @override
+  String get subFeaturesTitle => 'Funkce předplatného';
+
+  @override
+  String get subWelcomeVip =>
+      '🎉 Vítejte v NutriZen VIP! Vaše funkce jsou odemčeny.';
+
+  @override
+  String get subVipCongrats =>
+      'Gratulujeme! Využíváte všechny funkce bez omezení.';
+
+  @override
+  String get subRestoreSuccess =>
+      'Nákupy úspěšně obnoveny! VIP status se synchronizuje 🎉';
+
+  @override
+  String get subRestoreNone =>
+      'Nebylo nalezeno žádné aktivní předplatné k obnovení.';
+
+  @override
+  String get subOfferUnavailable =>
+      'Nabídka je momentálně nedostupná. Zkuste to prosím znovu.';
+
+  @override
+  String get subOffersUnavailableRetry => 'Nabídky nedostupné — Zkusit znovu';
+
+  @override
+  String get subPremiumFeature => 'Prémiová funkce';
+
+  @override
+  String get subPremiumOnly => 'Tato funkce je vyhrazena pro členy Premium.';
+
+  @override
+  String get subYourCreditsToday => 'Vaše kredity a limity (Dnes)';
+
+  @override
+  String get subFeatureUnlimitedPhoto => 'Neomezené AI analýzy fotografií';
+
+  @override
+  String get subFeatureUnlimitedAi => 'Neomezená volání AI modelu';
+
+  @override
+  String get subFeatureWeeklyMenus =>
+      'Generování kompletních týdenních jídelníčků';
+
+  @override
+  String get subFeatureExtendedHistory => 'Rozšířená historie dat';
+
+  @override
+  String get subFeatureProactiveAi => 'Personalizované a proaktivní rady AI';
+
+  @override
+  String get subFeatureAdvancedFasting =>
+      'Pokročilé protokoly půstu (20:4, OMAD, 36h)';
+
+  @override
+  String get subFeatureUnlimitedScans =>
+      'Neomezené a rychlejší AI skeny produktů';
+
+  @override
+  String get profileTitle => 'Profil';
+
+  @override
+  String get profileMyProfileAndGoals => 'Můj profil a cíle';
+
+  @override
+  String get profileMainGoal => 'Hlavní cíl';
+
+  @override
+  String get profileDailyNutritionGoals => 'Denní nutriční cíle';
+
+  @override
+  String get profileGoalsUpdated => 'Cíle aktualizovány!';
+
+  @override
+  String get profileWeightKg => 'Váha (kg)';
+
+  @override
+  String get profileCurrentWeightKg => 'Aktuální váha (kg)';
+
+  @override
+  String get profileTargetWeightKg => 'Cílová váha (kg)';
+
+  @override
+  String get profileCaloriesKcal => 'Kalorie (kcal)';
+
+  @override
+  String get profileProteinsG => 'Bílkoviny (g)';
+
+  @override
+  String get profileWaterLiters => 'Voda (litry)';
+
+  @override
+  String get profileAppTheme => 'Motiv aplikace';
+
+  @override
+  String get profileTheme => 'Motiv';
+
+  @override
+  String get profileTrainAtGym => 'Trénuji v posilovně';
+
+  @override
+  String get profileMyHomeEquipment => 'Moje domácí vybavení';
+
+  @override
+  String get profileLegalAndGdpr => 'Právní informace a GDPR';
+
+  @override
+  String get profileTermsCguEula => 'Obchodní podmínky (CGU & EULA)';
+
+  @override
+  String get profilePrivacyGdpr => 'Soukromí (GDPR)';
+
+  @override
+  String get profileMedicalWarning => 'Lékařské a zdravotní upozornění';
+
+  @override
+  String get profileDeleteAccountTitle => 'Trvale smazat účet?';
+
+  @override
+  String get profileDeleteAccountBtn => 'Smazat můj účet a data';
+
+  @override
+  String get profileDeleteAccountConfirmBtn => 'Ano, vše smazat';
+
+  @override
+  String get profileDeleteAccountWarning =>
+      'Upozornění: Tato akce je nevratná.\n\nVšechna vaše související data (profil, nutriční deník, fotografie pokroku, historie váhy, půsty, aktivity, odznaky, výzvy) budou trvale smazána z našich serverů v souladu s GDPR.\n\nOpravdu chcete pokračovat?';
+
+  @override
+  String get profileDeleteAccountReauth =>
+      'Z bezpečnostních důvodů před trvalým smazáním všech vašich dat potvrďte prosím své heslo.';
+
+  @override
+  String get profileHiddenTabs => 'Skryté záložky';
+
+  @override
+  String get profileDragToReorder => 'Přetažením změňte pořadí';
+
+  @override
+  String get profileDeduceGoalAi => 'Odhadnout cíl pomocí AI';
 }

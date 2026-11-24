@@ -552,4 +552,1466 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get logout => 'Deconectare';
+
+  @override
+  String get commonAdd => 'Adaugă';
+
+  @override
+  String get commonClose => 'Închide';
+
+  @override
+  String get commonContinue => 'Continuă';
+
+  @override
+  String get commonSend => 'Trimite';
+
+  @override
+  String get commonValidate => 'Validează';
+
+  @override
+  String get commonValidateAndContinue => 'Validează și continuă';
+
+  @override
+  String get commonLater => 'Mai târziu';
+
+  @override
+  String get commonStart => 'Începe';
+
+  @override
+  String get commonRetry => 'Reîncearcă';
+
+  @override
+  String get commonAll => 'Toate';
+
+  @override
+  String get commonNone => 'Niciuna';
+
+  @override
+  String get commonYes => 'Da';
+
+  @override
+  String get commonNo => 'Nu';
+
+  @override
+  String get commonMe => 'Eu';
+
+  @override
+  String get commonSystem => 'Sistem';
+
+  @override
+  String get commonLight => 'Luminos';
+
+  @override
+  String get commonDark => 'Întunecat';
+
+  @override
+  String get commonGeneral => 'General';
+
+  @override
+  String get commonHealth => 'Sănătate';
+
+  @override
+  String get commonWellness => 'Stare de bine';
+
+  @override
+  String get commonNutrition => 'Nutriție';
+
+  @override
+  String get commonSport => 'Sport';
+
+  @override
+  String get commonActivity => 'Activitate';
+
+  @override
+  String get commonScanner => 'Scaner';
+
+  @override
+  String get commonUnlimited => 'Nelimitat';
+
+  @override
+  String commonErrorWithDetails(String error) {
+    return 'Eroare: $error';
+  }
+
+  @override
+  String get commonFieldRequired => 'Acest câmp nu poate fi gol.';
+
+  @override
+  String get commonServerConnectionError => 'Eroare de conectare la server.';
+
+  @override
+  String get commonAuthError => 'Eroare de autentificare.';
+
+  @override
+  String get commonUserNotConnected => 'Utilizator neconectat';
+
+  @override
+  String commonSaveError(String error) {
+    return 'Eroare la salvare: $error';
+  }
+
+  @override
+  String commonDeleteError(String error) {
+    return 'Eroare la ștergere: $error';
+  }
+
+  @override
+  String get commonReset => 'RESETARE';
+
+  @override
+  String get commonSearchExercisesHint => 'Caută (nume, mușchi, echipament)...';
+
+  @override
+  String commonMechanicLabel(String mechanic) {
+    return 'Mecanică: $mechanic';
+  }
+
+  @override
+  String get mealBreakfast => 'Mic dejun';
+
+  @override
+  String get mealLunch => 'Prânz';
+
+  @override
+  String get mealSnack => 'Gustare';
+
+  @override
+  String get mealDinner => 'Cină';
+
+  @override
+  String get mealStarter => 'Aperitiv';
+
+  @override
+  String get authSignInSubtitle => 'Conectează-te pentru a-ți regăsi progresul';
+
+  @override
+  String get authInvalidEmail =>
+      'Te rugăm să introduci o adresă de e-mail validă.';
+
+  @override
+  String get authPasswordMinLength =>
+      'Parola trebuie să conțină cel puțin 6 caractere.';
+
+  @override
+  String get authForgotPassword => 'Ai uitat parola?';
+
+  @override
+  String get authForgotPasswordTitle => 'Parolă uitată';
+
+  @override
+  String get authYourEmail => 'Adresa ta de e-mail';
+
+  @override
+  String get authResetEmailSent => 'E-mailul de resetare a fost trimis!';
+
+  @override
+  String get authResetEmailError =>
+      'Nu s-a putut trimite e-mailul. Verifică adresa introdusă.';
+
+  @override
+  String get authUserNotFound =>
+      'Nu s-a găsit niciun cont pentru acest e-mail. Verifică adresa.';
+
+  @override
+  String get authWrongPassword =>
+      'Parolă incorectă. Verifică datele de autentificare.';
+
+  @override
+  String get authInvalidEmailCode => 'Adresă de e-mail invalidă.';
+
+  @override
+  String get authUserDisabled =>
+      'Acest cont a fost dezactivat. Contactează suportul.';
+
+  @override
+  String get authTooManyRequests =>
+      'Prea multe încercări. Reîncearcă peste câteva minute.';
+
+  @override
+  String get authGenericError =>
+      'A apărut o eroare. Verifică datele de autentificare.';
+
+  @override
+  String get authCreateAccountPrompt => 'Nu ai încă un cont? Creează un cont';
+
+  @override
+  String get onboardingCreatingProfile =>
+      'Se creează profilul tău personalizat...';
+
+  @override
+  String get onboardingPreparingPlan => 'Pregătim programul tău personalizat.';
+
+  @override
+  String get onboardingAlmostDone => 'Aproape ai terminat!';
+
+  @override
+  String get onboardingFinalizeTitle => 'Finalizează înregistrarea';
+
+  @override
+  String get onboardingCreateAccountSubtitle =>
+      'Creează-ți contul pentru a-ți salva obiectivele';
+
+  @override
+  String get onboardingFirstName => 'Prenume';
+
+  @override
+  String get onboardingFirstNameRequired => 'Te rugăm să introduci un prenume.';
+
+  @override
+  String get onboardingLastName => 'Nume';
+
+  @override
+  String get onboardingLastNameRequired => 'Te rugăm să introduci un nume.';
+
+  @override
+  String get onboardingAcceptTermsError =>
+      'Trebuie să accepți Termenii și Condițiile, Politica de Confidențialitate și EULA pentru a continua.';
+
+  @override
+  String get onboardingAccessApp => 'Accesează aplicația';
+
+  @override
+  String onboardingProfileCreationError(String error) {
+    return 'Eroare la crearea profilului: $error';
+  }
+
+  @override
+  String get onboardingUsNavyTitle => 'Calcul prin metoda US Navy';
+
+  @override
+  String get onboardingUsNavyFillError =>
+      'Completează corect câmpurile (inclusiv înălțimea din pasul anterior).';
+
+  @override
+  String get onboardingFillForRecommendation =>
+      'Completează informațiile tale pentru a primi o recomandare personalizată.';
+
+  @override
+  String get onboardingBmiNormal => 'Greutate normală';
+
+  @override
+  String get onboardingBmiObesity => 'Obezitate';
+
+  @override
+  String onboardingBmiInfo(String bmi, String category) {
+    return 'IMC-ul tău este $bmi ($category).';
+  }
+
+  @override
+  String onboardingBmiAlert(String bmi, String category) {
+    return 'ALERTĂ DE SĂNĂTATE: IMC-ul tău este $bmi ($category).';
+  }
+
+  @override
+  String get onboardingBmiLoseAdvice =>
+      'Pentru sănătatea ta, îți recomandăm cu tărie scăderea în greutate. Totuși, alegerea finală a obiectivului îți aparține.';
+
+  @override
+  String get onboardingBmiGainAdvice =>
+      'Greutatea ta este sub norma de sănătate. Îți recomandăm cu tărie să vizezi o creștere sănătoasă în masă.';
+
+  @override
+  String get onboardingEquipDumbbells => 'Gantere';
+
+  @override
+  String get onboardingEquipResistanceBand => 'Bandă de rezistență';
+
+  @override
+  String get onboardingDietVegetarian => 'Vegetarian';
+
+  @override
+  String get onboardingDietVegan => 'Vegan';
+
+  @override
+  String get onboardingHealthDiabetes => 'Diabet';
+
+  @override
+  String get updateAvailableTitle => 'Actualizare disponibilă';
+
+  @override
+  String get updateRequiredTitle => 'Actualizare necesară';
+
+  @override
+  String get maintenanceTitle => 'Mentenanță în curs';
+
+  @override
+  String get updateNowBtn => 'Actualizează acum';
+
+  @override
+  String get updateBtn => 'Actualizează';
+
+  @override
+  String get updateLatestVersion => 'Ultima versiune';
+
+  @override
+  String updateMinVersionRequired(String version) {
+    return 'Versiune minimă necesară: $version';
+  }
+
+  @override
+  String updateSoftMessage(String version) {
+    return 'O nouă versiune ($version) NutriZen este disponibilă cu noutăți și remedieri!';
+  }
+
+  @override
+  String get updateHardDefaultMessage =>
+      'Este disponibilă o nouă versiune NutriZen! Trebuie să actualizezi aplicația pentru a continua.';
+
+  @override
+  String get maintenanceDefaultMessage =>
+      'NutriZen este temporar în mentenanță. Te rugăm să reîncerci peste câteva momente.';
+
+  @override
+  String get versionObsoleteMessage =>
+      'Această versiune de NutriZen nu mai este acceptată. Instalează ultima versiune pentru a continua.';
+
+  @override
+  String get ratingTitle => 'Îți place NutriZen?';
+
+  @override
+  String get ratingBody =>
+      'Părerea ta ne ajută enorm să îmbunătățim aplicația! Ce notă ne-ai oferi?';
+
+  @override
+  String get ratingFiveStarsHint =>
+      'Mulțumim! Apasă mai jos pentru a ne acorda 5★ pe Play Store.';
+
+  @override
+  String get ratingFeedbackHint =>
+      'Mulțumim pentru feedback! Sugestiile tale ne ajută să progresăm.';
+
+  @override
+  String get ratingNeverShow => 'Nu mai afișa';
+
+  @override
+  String get ratingRateFiveStars => 'Acordă 5★ (Play Store)';
+
+  @override
+  String get ratingThankYou => 'Mulțumim pentru părerea ta!';
+
+  @override
+  String get badgesYourRewards => 'Recompensele tale';
+
+  @override
+  String badgesUnlockedProgress(int unlocked, int total) {
+    return '$unlocked / $total deblocate';
+  }
+
+  @override
+  String get badgesCategoryStreak => 'Regularitate';
+
+  @override
+  String get badgesCategorySocial => 'Social';
+
+  @override
+  String get badgesMyBadges => 'Insignele mele';
+
+  @override
+  String badgesNewUnlocked(String titles) {
+    return '🏆 Insigne noi deblocate: $titles!';
+  }
+
+  @override
+  String get badgeFirstMealTitle => 'Primul Pas Gurmand';
+
+  @override
+  String get badgeFirstMealDesc => 'Înregistrează prima ta masă în jurnal.';
+
+  @override
+  String get badgeMacroMasterTitle => 'Maestrul Macro-urilor';
+
+  @override
+  String get badgeMacroMasterDesc =>
+      'Atinge-ți obiectivele de proteine, carbohidrați și lipide într-o zi.';
+
+  @override
+  String get badgeWaterMasterTitle => 'Ocean de Vitalitate';
+
+  @override
+  String get badgeWaterMasterDesc =>
+      'Atinge-ți obiectivul de hidratare timp de 5 zile în total.';
+
+  @override
+  String get badgeCustomRecipeTitle => 'Bucătar Șef';
+
+  @override
+  String get badgeCustomRecipeDesc =>
+      'Creează și salvează o rețetă personalizată.';
+
+  @override
+  String get badgeFirstFastTitle => 'Inițiere Circadiană';
+
+  @override
+  String get badgeFirstFastDesc =>
+      'Finalizează cu succes prima ta sesiune de post.';
+
+  @override
+  String get badgeWarriorFastTitle => 'Războinic Metabolic';
+
+  @override
+  String get badgeWarriorFastDesc =>
+      'Finalizează un post prelungit de peste 20 de ore.';
+
+  @override
+  String get badgeFastingStreak5Title => 'Ceas Biologic';
+
+  @override
+  String get badgeFastingStreak5Desc =>
+      'Finalizează 5 sesiuni de post planificate din programul tău.';
+
+  @override
+  String get badgeFirstWorkoutTitle => 'În Mișcare';
+
+  @override
+  String get badgeFirstWorkoutDesc =>
+      'Înregistrează prima ta sesiune de sport sau activitate.';
+
+  @override
+  String get badgeStepTitanTitle => 'Titanul Pașilor';
+
+  @override
+  String get badgeStepTitanDesc => 'Atinge 10.000 de pași într-o singură zi.';
+
+  @override
+  String get badgeCalorieBurner500Title => 'Furnal Metabolic';
+
+  @override
+  String get badgeCalorieBurner500Desc =>
+      'Arde peste 500 kcal într-o singură sesiune de sport.';
+
+  @override
+  String get badgeFirstScanTitle => 'Inspector Nutrițional';
+
+  @override
+  String get badgeFirstScanDesc =>
+      'Scanează codul de bare al unui produs alimentar.';
+
+  @override
+  String get badgeEcoHero5Title => 'Eco-Erou';
+
+  @override
+  String get badgeEcoHero5Desc => 'Scanează 5 produse cu Eco-Score A sau B.';
+
+  @override
+  String get badgeStreak3Title => 'Pe Drumul cel Bun';
+
+  @override
+  String get badgeStreak3Desc => 'Conectează-te 3 zile consecutive.';
+
+  @override
+  String get badgeStreak7Title => 'Obicei de Oțel';
+
+  @override
+  String get badgeStreak7Desc => 'Menține o serie de 7 zile consecutive.';
+
+  @override
+  String get badgeStreak30Title => 'Legendă NutriZen';
+
+  @override
+  String get badgeStreak30Desc => 'Atinge o serie neîntreruptă de 30 de zile!';
+
+  @override
+  String get badgeGoalAchievedTitle => 'Obiectiv Pulverizat';
+
+  @override
+  String get badgeGoalAchievedDesc =>
+      'Atinge greutatea țintă definită în profilul tău.';
+
+  @override
+  String get badgeProgressPhotoTitle => 'Dovadă în Imagine';
+
+  @override
+  String get badgeProgressPhotoDesc =>
+      'Adaugă o fotografie în galeria ta de progres corporal.';
+
+  @override
+  String get badgeSocialFirstFriendTitle => 'Spirit de Echipă';
+
+  @override
+  String get badgeSocialFirstFriendDesc =>
+      'Adaugă primul tău prieten pe NutriZen.';
+
+  @override
+  String get badgeSocialChallengeJoinTitle => 'Competitor Înnăscut';
+
+  @override
+  String get badgeSocialChallengeJoinDesc =>
+      'Participă la o provocare săptămânală de grup.';
+
+  @override
+  String get badgeSocialPodiumTitle => 'Pe Podium';
+
+  @override
+  String get badgeSocialPodiumDesc =>
+      'Termină în top 3 în clasamentul săptămânal al prietenilor.';
+
+  @override
+  String get rankingFriends => 'Prieteni';
+
+  @override
+  String get rankingCountry => 'Țară';
+
+  @override
+  String get rankingWorld => 'Lume';
+
+  @override
+  String get rankingPublic => 'Public';
+
+  @override
+  String get rankingVisibility => 'Vizibilitate:';
+
+  @override
+  String get rankingHiddenTitle => 'Clasament ascuns';
+
+  @override
+  String get rankingEnableFriendsHint =>
+      'Activează vizibilitatea Prieteni pentru a participa.';
+
+  @override
+  String get rankingEnablePublicHint =>
+      'Activează vizibilitatea Publică pentru a participa.';
+
+  @override
+  String get rankingMakeVisible => 'Fă vizibil';
+
+  @override
+  String get rankingNoFriendsYet =>
+      'Niciun prieten nu a activat încă acest clasament.';
+
+  @override
+  String get rankingNoOneYet =>
+      'Nimeni nu s-a alăturat încă acestui clasament.';
+
+  @override
+  String rankingYourRank(int rank) {
+    return 'Locul tău: #$rank';
+  }
+
+  @override
+  String rankingLevelShort(int level) {
+    return 'Niv. $level';
+  }
+
+  @override
+  String get publicProfileTitle => 'Profilul jucătorului';
+
+  @override
+  String get publicProfileModeration => 'Moderare';
+
+  @override
+  String get publicProfilePrivateTitle => 'Profil privat';
+
+  @override
+  String get publicProfilePrivateDesc =>
+      'Acest utilizator nu a activat încă clasamentele.';
+
+  @override
+  String get publicProfileEvolutionsTitle =>
+      '📈 Evoluții (vs săptămâna trecută)';
+
+  @override
+  String get publicProfileGlobalScore => 'Scor global';
+
+  @override
+  String get publicProfileStatsTitle => '📊 Statistici';
+
+  @override
+  String publicProfileDaysCount(int count) {
+    return '$count zile';
+  }
+
+  @override
+  String get publicProfileStepsDay => 'Pași (zi)';
+
+  @override
+  String get publicProfileAiUsed => 'Utilizări IA';
+
+  @override
+  String get publicProfileGoalProgress => '🎯 Progresul obiectivului';
+
+  @override
+  String get publicProfileNoWeightVariation =>
+      'Nicio variație înregistrată încă.';
+
+  @override
+  String publicProfileWeightVariation(String delta) {
+    return 'Variație: $delta kg';
+  }
+
+  @override
+  String get publicProfileHydration => 'Hidratare';
+
+  @override
+  String publicProfileOfGoal(String percent) {
+    return '$percent% din obiectiv';
+  }
+
+  @override
+  String get publicProfileFasts => 'Posturi';
+
+  @override
+  String publicProfileSessionsCount(int count) {
+    return '$count sesiuni';
+  }
+
+  @override
+  String get publicProfileLastActivity => 'Ultima activitate';
+
+  @override
+  String get moderationReportUserTitle => 'Raportează acest utilizator';
+
+  @override
+  String get moderationReportContentTitle => 'Raportează acest conținut';
+
+  @override
+  String get moderationReportDuelTitle => 'Raportează acest duel / pariu';
+
+  @override
+  String get moderationEulaNotice =>
+      'NutriZen aplică o politică de toleranță zero față de conținutul abuziv (EULA). Raportările sunt procesate în 24 de ore.';
+
+  @override
+  String get moderationReasonLabel => 'Motivul raportării:';
+
+  @override
+  String get moderationReasonInappropriate =>
+      'Conținut inadecvat sau ofensator';
+
+  @override
+  String get moderationReasonIndecent =>
+      'Fotografie de progres sau de profil indecentă';
+
+  @override
+  String get moderationReasonHarassment => 'Hărțuire sau comportament abuziv';
+
+  @override
+  String get moderationReasonSpam => 'Spam sau furt de identitate';
+
+  @override
+  String get moderationReasonVulgarWager =>
+      'Pariu sau text de provocare vulgar/inadecvat';
+
+  @override
+  String get moderationReasonOther => 'Alt motiv';
+
+  @override
+  String get moderationSendReport => 'Trimite raportarea';
+
+  @override
+  String get moderationReportSent =>
+      'Raportare trimisă. Moderată în 24 de ore conform politicii noastre EULA.';
+
+  @override
+  String get moderationBlockUserTitle => 'Blochezi acest utilizator?';
+
+  @override
+  String get moderationBlockUserDesc =>
+      'Acest utilizator nu te va mai putea provoca, nu îți va mai putea vedea activitățile sociale și nu va mai putea interacționa cu tine. Îl poți debloca oricând.';
+
+  @override
+  String moderationBlockNamedDesc(String name) {
+    return '$name nu te va mai putea provoca, nu îți va mai putea vedea activitățile sociale și nu va mai putea interacționa cu tine.';
+  }
+
+  @override
+  String get moderationUserBlocked => 'Utilizator blocat.';
+
+  @override
+  String moderationNamedBlocked(String name) {
+    return '$name a fost blocat(ă).';
+  }
+
+  @override
+  String get moderationBlockUserAction => 'Blochează utilizatorul';
+
+  @override
+  String get socialTabDuels => 'Dueluri';
+
+  @override
+  String get socialTabRanking => 'Clasament';
+
+  @override
+  String get socialTabSuccess => 'Realizări';
+
+  @override
+  String get socialAddFriend => 'Adaugă un prieten';
+
+  @override
+  String get socialAddFriendDesc =>
+      'Introdu adresa de e-mail sau identificatorul unic al prietenului tău pentru a lansa dueluri și a compara progresele.';
+
+  @override
+  String get socialFriendAdded => 'Prieten adăugat cu succes! 🎉';
+
+  @override
+  String get socialNoFriendsTitle => 'Niciun prieten momentan';
+
+  @override
+  String get socialNoFriendsDesc =>
+      'Adaugă-ți prietenii pentru a compara activitățile și a lansa provocări săptămânale!';
+
+  @override
+  String get socialNoRecentActivityTitle => 'Nicio activitate recentă';
+
+  @override
+  String get socialNoRecentActivityDesc =>
+      'Realizările și trofeele deblocate de prietenii tăi vor apărea aici!';
+
+  @override
+  String get socialCompareFriends => '📊 Comparație cu prietenii mei';
+
+  @override
+  String get socialActiveDuels => '⚔️ Dueluri active';
+
+  @override
+  String get socialFinishedDuels => '🏁 Dueluri finalizate';
+
+  @override
+  String get socialChallengeFriend => 'Provoacă acest prieten';
+
+  @override
+  String get socialSendStrength => 'Trimite încurajare 💪';
+
+  @override
+  String socialStrengthSent(String name) {
+    return 'Încurajare trimisă către $name! 💪';
+  }
+
+  @override
+  String socialCongratsSent(String name) {
+    return 'Felicitări trimise către $name! 👏';
+  }
+
+  @override
+  String get socialLikeRemoved => 'Apreciere retrasă.';
+
+  @override
+  String socialFriendUnlockedBadge(String friend, String badge) {
+    return '$friend a deblocat insigna $badge';
+  }
+
+  @override
+  String socialChallengesYou(String name) {
+    return '$name te provoacă!';
+  }
+
+  @override
+  String get socialAcceptDuel => 'Acceptă ⚔️';
+
+  @override
+  String get socialWaitingFriend => 'Se așteaptă răspunsul prietenului tău...';
+
+  @override
+  String socialInvitationSent(String name) {
+    return 'Invitație trimisă către $name';
+  }
+
+  @override
+  String get socialYouLead => 'Conduci 👑';
+
+  @override
+  String socialDefeatAgainst(String name) {
+    return 'Înfrângere împotriva lui $name';
+  }
+
+  @override
+  String get socialLaunchDuel => 'Lansează provocarea';
+
+  @override
+  String socialDuelLaunched(String name) {
+    return 'Provocare lansată către $name! 🔥';
+  }
+
+  @override
+  String get socialDuelLaunchError => 'Eroare la lansare.';
+
+  @override
+  String get socialDuelTypeLabel => 'Tipul probei:';
+
+  @override
+  String get socialDuelDurationLabel => 'Durata duelului:';
+
+  @override
+  String socialDuelGoalLabel(String unit) {
+    return 'Obiectiv ($unit):';
+  }
+
+  @override
+  String get socialDuelTypeHydration => 'Hidratare (Apă 💧)';
+
+  @override
+  String get socialDuelTypeFasting => 'Post (Ore ⏱️)';
+
+  @override
+  String get socialDuelTypeSport => 'Sport (Calorii arse 🔥)';
+
+  @override
+  String get menuDayTitle => 'Meniul zilei';
+
+  @override
+  String get menuWeekTitle => 'Săptămână';
+
+  @override
+  String get menuGenerateAi => 'Generează un meniu IA';
+
+  @override
+  String get menuMealsToInclude => 'Mese de inclus:';
+
+  @override
+  String get menuRecipeDifficulty => 'Dificultatea rețetelor';
+
+  @override
+  String get menuPreferencesHint => 'Preferințe (ex: fără carne)';
+
+  @override
+  String get menuNoRestriction => 'Fără restricții';
+
+  @override
+  String get menuNoMealPlanned => 'Nicio masă planificată pentru această zi.';
+
+  @override
+  String get menuAddToTracker => 'Adaugă în jurnal';
+
+  @override
+  String menuMealAdded(String name) {
+    return '$name adăugat!';
+  }
+
+  @override
+  String get menuIngredients => 'Ingrediente';
+
+  @override
+  String get menuPreparation => 'Preparare';
+
+  @override
+  String get menuRequiredUtensils => 'Ustensile necesare';
+
+  @override
+  String get menuRecipe => 'Rețetă';
+
+  @override
+  String get menuMeal => 'Masă';
+
+  @override
+  String get menuNoInstructions => 'Nicio instrucțiune disponibilă.';
+
+  @override
+  String get menuShoppingListTitle => '🛒 Lista mea de cumpărături';
+
+  @override
+  String get menuViewLastShoppingList =>
+      'Vezi ultima listă de cumpărături (Auto)';
+
+  @override
+  String get menuNoUpcomingIngredients =>
+      'Niciun ingredient pentru mesele planificate viitoare.';
+
+  @override
+  String get menuDailySuggestion => 'Sugestia zilei (TheMealDB)';
+
+  @override
+  String get menuFetchingRecipes => 'Se preiau rețetele TheMealDB...';
+
+  @override
+  String get menuTheMealDbSuccess =>
+      'Meniul TheMealDB a fost generat cu succes!';
+
+  @override
+  String get menuFridgeAiBtn => 'Generează rețeta „Ce am în frigider”';
+
+  @override
+  String menuFridgeAiDesc(int calories) {
+    return 'Bifează sau introdu ingredientele rămase: IA îți creează o rețetă echilibrată adaptată obiectivului tău ($calories kcal/zi).';
+  }
+
+  @override
+  String get menuFridgeSelectIngredient =>
+      'Selectează sau introdu cel puțin un ingredient.';
+
+  @override
+  String menuFridgeCreated(String name) {
+    return 'Rețetă din frigider creată: $name!';
+  }
+
+  @override
+  String get menuFridgeBalancedDefault => 'Rețetă echilibrată din frigider';
+
+  @override
+  String menuGenerationError(String error) {
+    return 'Eroare la generarea meniului: $error';
+  }
+
+  @override
+  String get menuAiLimitFree =>
+      'Limita de 5 apeluri IA pe zi a fost atinsă (Free). Treci la Premium!';
+
+  @override
+  String get menuAiInvalidResponse => 'Răspuns IA invalid';
+
+  @override
+  String get mainNoVisibleTabs =>
+      'Nicio filă vizibilă. Gestionează filele din meniul din dreapta sus pentru a le afișa.';
+
+  @override
+  String mainFoodAdded(String name) {
+    return '„$name” adăugat în jurnal.';
+  }
+
+  @override
+  String get mainFoodDeleted => 'Aliment șters.';
+
+  @override
+  String get mainFastingSaved => 'Sesiune de post salvată!';
+
+  @override
+  String get mainFastingDeleted => 'Sesiune de post ștearsă.';
+
+  @override
+  String get mainScanDeleted => 'Produs scanat șters.';
+
+  @override
+  String get mainMealPlanDeleted => 'Masă planificată ștearsă.';
+
+  @override
+  String mainActivityAdded(String name) {
+    return 'Activitatea „$name” a fost adăugată.';
+  }
+
+  @override
+  String get mainActivityDeleted => 'Activitate ștearsă.';
+
+  @override
+  String mainWeightSaved(String weight) {
+    return 'Greutatea de $weight kg a fost salvată.';
+  }
+
+  @override
+  String get mainWeightDeleted => 'Greutate ștearsă.';
+
+  @override
+  String mainWaterAdded(String liters) {
+    return '$liters L de apă adăugați.';
+  }
+
+  @override
+  String get dashboardDaySummary => 'Rezumatul zilei';
+
+  @override
+  String get dashboardHealthScore => 'Scor de sănătate';
+
+  @override
+  String get dashboardHowScoreCalculated => 'Cum este calculat acest scor?';
+
+  @override
+  String get dashboardAddDataForScore =>
+      'Adaugă mese, activități și alte date pentru a obține scorul tău zilnic de stil de viață.';
+
+  @override
+  String get dashboardTouchDayHint =>
+      'Atinge o zi pentru a-i afișa datele nutriționale.';
+
+  @override
+  String get dashboardDailyChallenge => 'Provocarea zilnică';
+
+  @override
+  String get dashboardChallengeDone => 'Provocare îndeplinită!';
+
+  @override
+  String get dashboardChallengeDoneToast =>
+      '🎉 Provocarea zilei îndeplinită! Bravo!';
+
+  @override
+  String get dashboardClickToGenerateChallenge =>
+      'Apasă aici pentru a genera provocarea ta!';
+
+  @override
+  String get dashboardEcoScoreDay => 'Eco-Score zilnic';
+
+  @override
+  String get dashboardGoalsAndImpact => 'Obiective & Impact';
+
+  @override
+  String get dashboardAddWater => 'Adaugă apă';
+
+  @override
+  String dashboardCurrentStreak(int count) {
+    return 'Serie actuală: $count zile';
+  }
+
+  @override
+  String get dashboardKeepStreakHint =>
+      'Menține-ți seria conectându-te zilnic pentru a câștiga recompense!';
+
+  @override
+  String get dashboardAskAiReview => 'Cere o evaluare IA';
+
+  @override
+  String get dashboardAddDataForAnalysis =>
+      'Adaugă date pentru a obține o analiză.';
+
+  @override
+  String get dashboardAllMeals => 'Toate mesele';
+
+  @override
+  String get caloriesDailyTitle => 'Calorii zilnice';
+
+  @override
+  String get caloriesConsumed => 'Calorii consumate';
+
+  @override
+  String get caloriesNoFood => 'Niciun aliment înregistrat';
+
+  @override
+  String get caloriesAddFood => 'Adaugă un aliment';
+
+  @override
+  String get caloriesAddFoodManually => 'Adaugă un aliment manual';
+
+  @override
+  String get caloriesDescribeMealForAi => 'Descrie masa ta pentru IA';
+
+  @override
+  String get caloriesDescribeMealPrompt => 'Te rugăm să descrii masa ta.';
+
+  @override
+  String get caloriesCreateRecipe => 'Creează o rețetă';
+
+  @override
+  String get caloriesCreateCustomRecipe => 'Creează o rețetă personalizată';
+
+  @override
+  String get caloriesCustomRecipe => 'Rețetă personalizată';
+
+  @override
+  String get caloriesAddIngredient => 'Adaugă un ingredient';
+
+  @override
+  String get caloriesIngredient => 'Ingredient';
+
+  @override
+  String get caloriesGramsConsumed => 'Grame consumate';
+
+  @override
+  String get caloriesDeleteFoodQuestion => 'Ștergi acest aliment?';
+
+  @override
+  String get caloriesEstimatedByAi => 'Estimat de IA';
+
+  @override
+  String get caloriesEstimatedByVisionAi => 'Masă estimată prin Vision IA!';
+
+  @override
+  String get caloriesPhotoLimitFree =>
+      'Ai atins limita de 1 analiză foto IA pe zi (versiunea Free). Treci la Premium pentru utilizare nelimitată!';
+
+  @override
+  String get caloriesAiLimitFree =>
+      'Ai atins limita de 5 apeluri IA pe zi (versiunea Free). Treci la Premium pentru utilizare nelimitată!';
+
+  @override
+  String get fastingNoActive => 'Niciun post activ';
+
+  @override
+  String get fastingStartTitle => 'Începe un post';
+
+  @override
+  String get fastingChoosePlan => 'Alege un plan de post';
+
+  @override
+  String get fastingConfigureAndStart => 'Configurează și începe postul';
+
+  @override
+  String get fastingStartPlanned => 'Începe postul planificat';
+
+  @override
+  String get fastingEndAndSave => 'Încheie și salvează postul';
+
+  @override
+  String get fastingEndQuestion => 'Închei postul?';
+
+  @override
+  String get fastingEndConfirm =>
+      'Vrei să închei și să salvezi sesiunea actuală de post?';
+
+  @override
+  String get fastingNotFeelingWell => 'Nu mă simt bine (Oprește)';
+
+  @override
+  String get fastingSessionCancelled => 'Sesiune anulată';
+
+  @override
+  String get fastingGoalReachedTitle => '🎉 Obiectiv de post atins!';
+
+  @override
+  String get fastingElapsedTime => 'Timp scurs';
+
+  @override
+  String get fastingStartTime => 'Ora de început';
+
+  @override
+  String get fastingEstimatedEndTime => 'Ora de finalizare (estimată)';
+
+  @override
+  String get fastingHistoryTitle => 'Istoricul posturilor';
+
+  @override
+  String get fastingSummaryTitle => 'Rezumatul posturilor';
+
+  @override
+  String get fastingNoPlannedDay => 'Niciun post planificat pentru această zi.';
+
+  @override
+  String get fastingNoRecent => 'Niciun post recent.';
+
+  @override
+  String get fastingAddToDay => 'Adaugă un post în această zi';
+
+  @override
+  String get fastingAlreadyActive => 'Un post este deja în curs...';
+
+  @override
+  String get fastingPremiumPlanOnly =>
+      'Acest plan de post este rezervat membrilor Premium.';
+
+  @override
+  String get fastingFutureWarning =>
+      'Acest post este programat în viitor.\nÎl vei putea începe în ziua respectivă.';
+
+  @override
+  String get fastingProlongedWarning =>
+      'Post prelungit (>24h). Ascultă-ți corpul.';
+
+  @override
+  String get fastingSessions => 'Sesiuni';
+
+  @override
+  String get fastingGoalsReached => 'Obiective atinse';
+
+  @override
+  String get fastingGoalReached => 'Obiectiv atins';
+
+  @override
+  String get fastingGoalNotReached => 'Neatingere';
+
+  @override
+  String get activitiesAddTitle => 'Adaugă o activitate';
+
+  @override
+  String get activitiesAddManually => 'Adaugă o activitate manual';
+
+  @override
+  String get activitiesDescribeWorkout => 'Descrie antrenamentul tău';
+
+  @override
+  String get activitiesDescribeRequired =>
+      'Te rugăm să descrii activitatea ta.';
+
+  @override
+  String get activitiesFillRequired =>
+      'Completează câmpurile Descriere și Durată';
+
+  @override
+  String get activitiesEstimateCaloriesAi => 'Estimează caloriile arse (IA)';
+
+  @override
+  String get activitiesActivityType => 'Tip de activitate';
+
+  @override
+  String get activitiesNoActivityDate =>
+      'Nicio activitate înregistrată pentru această dată. Adaugă una!';
+
+  @override
+  String get activitiesDeleteQuestion => 'Ștergi activitatea?';
+
+  @override
+  String get activitiesWeeklyGoal => 'Obiectiv săptămânal';
+
+  @override
+  String get activitiesGenerateAtGym => 'Generează (Sunt la sală!)';
+
+  @override
+  String get activitiesGenerateWeeklyPlan =>
+      'Generează un plan pentru săptămână';
+
+  @override
+  String get activitiesValidateSession => 'Validează această sesiune';
+
+  @override
+  String get activitiesSession => 'Sesiune';
+
+  @override
+  String get activitiesBeginner => '🟢 Începător';
+
+  @override
+  String get activitiesIntermediate => '🟡 Intermediar';
+
+  @override
+  String get activitiesAdvanced => '🔴 Avansat';
+
+  @override
+  String get evolutionWeightTitle => 'Evoluția greutății';
+
+  @override
+  String get evolutionSaveWeight => 'Salvează greutatea mea';
+
+  @override
+  String get evolutionNoWeight => 'Nicio măsurătoare a greutății înregistrată.';
+
+  @override
+  String get evolutionAddOneWeightChart =>
+      'Adaugă cel puțin o cântărire pentru a vedea graficul.';
+
+  @override
+  String get evolutionAddTwoWeightsProj =>
+      'Adaugă cel puțin două cântăriri pentru a activa proiecțiile.';
+
+  @override
+  String get evolutionDeleteWeightQuestion => 'Ștergi cântărirea?';
+
+  @override
+  String get evolutionDeletePhotoQuestion => 'Ștergi fotografia?';
+
+  @override
+  String get evolutionPhotoDeleteWarning =>
+      'Această fotografie va fi ștearsă definitiv.';
+
+  @override
+  String get evolutionHistoryProjectionGoal => 'Istoric • Proiecție • Obiectiv';
+
+  @override
+  String get evolutionAiProjections8Weeks =>
+      'Proiecții IA activate pe 8 săptămâni';
+
+  @override
+  String get evolutionGoalHistory => 'Istoricul obiectivelor';
+
+  @override
+  String get evolutionSetNewGoal => 'Setează un nou obiectiv';
+
+  @override
+  String get evolutionNewGoalSaved => 'Nou obiectiv setat! Spre succes!';
+
+  @override
+  String get evolutionCongratulations => '🎉 Felicitări! Obiectiv atins!';
+
+  @override
+  String get scanProductDetails => 'Detalii produs';
+
+  @override
+  String get scanBarcodeTitle => 'Scanează codul de bare';
+
+  @override
+  String get scanMultiShopping => 'Scanare multiplă / Cumpărături';
+
+  @override
+  String get scanScannedCodes => 'Coduri scanate';
+
+  @override
+  String get scanNoProduct => 'Niciun produs scanat';
+
+  @override
+  String get scanNotFound => 'Produs negăsit pentru acest cod de bare.';
+
+  @override
+  String get scanDeleteQuestion => 'Ștergi această scanare?';
+
+  @override
+  String get scanAddToJournal => 'Adaugă în jurnal';
+
+  @override
+  String get scanNutritionPer100g => 'Valori nutriționale (per 100g)';
+
+  @override
+  String get scanBetterAlternatives =>
+      'Alternative mai bune în aceeași categorie';
+
+  @override
+  String get scanNoBetterAlternative =>
+      'Nu s-a găsit nicio alternativă mai bună în această categorie.';
+
+  @override
+  String get scanEcoScoreOfficial => 'Eco-score Produs (Oficial)';
+
+  @override
+  String get scanEcoScoreAi => 'Eco-score Produs (Estimat de IA)';
+
+  @override
+  String get scanAdditivesOfficial => 'Aditivi (Date Oficiale)';
+
+  @override
+  String get scanVeganProduct => 'Produs Vegan';
+
+  @override
+  String get scanVegetarianProduct => 'Produs Vegetarian';
+
+  @override
+  String get scanVegetarianUnknown => 'Statut vegetarian necunoscut';
+
+  @override
+  String get scanLimitFree =>
+      'Limita de 5 scanări IA atinsă (Free). Treci la Premium!';
+
+  @override
+  String get subUpgradeVip => 'Treci la NutriZen VIP';
+
+  @override
+  String get subMonthly => 'Abonament lunar';
+
+  @override
+  String get subAnnual => 'Abonament anual';
+
+  @override
+  String get subSave20 => 'ECONOMISEȘTI 20%';
+
+  @override
+  String get subCancelAnytime => 'Fără obligații, anulabil oricând';
+
+  @override
+  String get subManage => 'Gestionează abonamentul';
+
+  @override
+  String get subCancel => 'Anulează abonamentul';
+
+  @override
+  String get subFeaturesTitle => 'Funcționalitățile abonamentului';
+
+  @override
+  String get subWelcomeVip =>
+      '🎉 Bun venit în NutriZen VIP! Funcționalitățile tale sunt deblocate.';
+
+  @override
+  String get subVipCongrats =>
+      'Felicitări! Beneficiezi de toate funcționalitățile nelimitate.';
+
+  @override
+  String get subRestoreSuccess =>
+      'Achiziții restaurate cu succes! Statutul VIP se sincronizează 🎉';
+
+  @override
+  String get subRestoreNone =>
+      'Nu s-a găsit niciun abonament activ de restaurat.';
+
+  @override
+  String get subOfferUnavailable =>
+      'Ofertă indisponibilă momentan. Te rugăm să reîncerci.';
+
+  @override
+  String get subOffersUnavailableRetry => 'Oferte indisponibile — Reîncearcă';
+
+  @override
+  String get subPremiumFeature => 'Funcționalitate Premium';
+
+  @override
+  String get subPremiumOnly =>
+      'Această funcționalitate este rezervată membrilor Premium.';
+
+  @override
+  String get subYourCreditsToday => 'Creditele și limitele tale (Azi)';
+
+  @override
+  String get subFeatureUnlimitedPhoto => 'Analize foto IA nelimitate';
+
+  @override
+  String get subFeatureUnlimitedAi => 'Apeluri API Model IA nelimitate';
+
+  @override
+  String get subFeatureWeeklyMenus =>
+      'Generare de meniuri complete pe săptămână';
+
+  @override
+  String get subFeatureExtendedHistory => 'Istoric extins al datelor';
+
+  @override
+  String get subFeatureProactiveAi => 'Sfaturi IA personalizate și proactive';
+
+  @override
+  String get subFeatureAdvancedFasting =>
+      'Protocoale avansate de post (20:4, OMAD, 36h)';
+
+  @override
+  String get subFeatureUnlimitedScans =>
+      'Scanări IA de produse nelimitate și mai rapide';
+
+  @override
+  String get profileTitle => 'Profil';
+
+  @override
+  String get profileMyProfileAndGoals => 'Profilul și obiectivele mele';
+
+  @override
+  String get profileMainGoal => 'Obiectiv principal';
+
+  @override
+  String get profileDailyNutritionGoals => 'Obiective nutriționale zilnice';
+
+  @override
+  String get profileGoalsUpdated => 'Obiective actualizate!';
+
+  @override
+  String get profileWeightKg => 'Greutate (kg)';
+
+  @override
+  String get profileCurrentWeightKg => 'Greutate actuală (kg)';
+
+  @override
+  String get profileTargetWeightKg => 'Greutate țintă (kg)';
+
+  @override
+  String get profileCaloriesKcal => 'Calorii (kcal)';
+
+  @override
+  String get profileProteinsG => 'Proteine (g)';
+
+  @override
+  String get profileWaterLiters => 'Apă (Litri)';
+
+  @override
+  String get profileAppTheme => 'Tema aplicației';
+
+  @override
+  String get profileTheme => 'Temă';
+
+  @override
+  String get profileTrainAtGym => 'Mă antrenez la sală';
+
+  @override
+  String get profileMyHomeEquipment => 'Echipamentul meu de acasă';
+
+  @override
+  String get profileLegalAndGdpr => 'Informații legale & GDPR';
+
+  @override
+  String get profileTermsCguEula => 'Termeni și condiții (CGU & EULA)';
+
+  @override
+  String get profilePrivacyGdpr => 'Confidențialitate (GDPR)';
+
+  @override
+  String get profileMedicalWarning => 'Avertisment medical și de sănătate';
+
+  @override
+  String get profileDeleteAccountTitle => 'Ștergi definitiv contul?';
+
+  @override
+  String get profileDeleteAccountBtn => 'Șterge contul și datele mele';
+
+  @override
+  String get profileDeleteAccountConfirmBtn => 'Da, șterge tot';
+
+  @override
+  String get profileDeleteAccountWarning =>
+      'Atenție: Această acțiune este ireversibilă.\n\nToate datele tale asociate (profil, jurnal nutrițional, fotografii de progres, istoric de greutate, post, activități, insigne, provocări) vor fi șterse definitiv de pe serverele noastre în conformitate cu GDPR.\n\nEști sigur(ă) că vrei să continui?';
+
+  @override
+  String get profileDeleteAccountReauth =>
+      'Pentru securitate, înainte de ștergerea definitivă a tuturor datelor, te rugăm să confirmi parola.';
+
+  @override
+  String get profileHiddenTabs => 'File ascunse';
+
+  @override
+  String get profileDragToReorder => 'Trage pentru a reordona';
+
+  @override
+  String get profileDeduceGoalAi => 'Deduce obiectivul cu IA';
 }

@@ -107,20 +107,20 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
 
     final sortedDates = ingredientsByDate.keys.toList()..sort();
 
+    final l10n = AppLocalizations.of(context)!;
+
     showDialog(
       context: context,
       builder:
           (ctx) => StatefulBuilder(
             builder:
                 (context, setStateDialog) => AlertDialog(
-                  title: const Text('🛒 Ma Liste de Courses'),
+                  title: Text(l10n.menuShoppingListTitle),
                   content: SizedBox(
                     width: double.maxFinite,
                     child:
                         ingredientsByDate.isEmpty
-                            ? const Text(
-                              "Aucun ingrédient pour les repas planifiés à venir.",
-                            )
+                            ? Text(l10n.menuNoUpcomingIngredients)
                             : ListView.builder(
                               shrinkWrap: true,
                               itemCount: sortedDates.length,
@@ -196,11 +196,11 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                           _checkedIngredients.clear();
                         });
                       },
-                      child: const Text('RÉINITIALISER'),
+                      child: Text(l10n.commonReset),
                     ),
                     TextButton(
                       onPressed: () => Navigator.pop(ctx),
-                      child: const Text('FERMER'),
+                      child: Text(l10n.commonClose.toUpperCase()),
                     ),
                   ],
                 ),
@@ -294,6 +294,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
   }
 
   Future<void> _addApiMealToCalendar(dynamic mealApiData) async {
+    final l10n = AppLocalizations.of(context)!;
     DateTime selectedDate = _selectedDay ?? DateTime.now();
     MealType selectedType = MealType.dinner;
 
@@ -340,7 +341,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                             .map(
                               (t) => DropdownMenuItem(
                                 value: t,
-                                child: Text(t.toCapitalizedString()),
+                                child: Text(t.localizedName(l10n)),
                               ),
                             )
                             .toList(),
@@ -351,7 +352,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(ctx),
-                  child: const Text('Annuler'),
+                  child: Text(l10n.cancel),
                 ),
                 ElevatedButton(
                   onPressed: () {
@@ -369,6 +370,8 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                         );
                       }
                     }
+                    final mealName =
+                        (mealApiData['strMeal'] ?? l10n.menuMeal).toString();
                     widget.addMealPlanEntry(
                       MealPlanEntry(
                         date: DateTime(
@@ -377,7 +380,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                           selectedDate.day,
                         ),
                         mealType: selectedType,
-                        mealName: mealApiData['strMeal'] ?? 'Repas',
+                        mealName: mealName,
                         description: desc,
                         imageUrl: mealApiData['strMealThumb'],
                         recipeInstructions: mealApiData['strInstructions'],
@@ -392,14 +395,12 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                     Navigator.pop(ctx);
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text(
-                          "${mealApiData['strMeal'] ?? 'Repas'} ajouté (macros estimées par défaut) !",
-                        ),
+                        content: Text(l10n.menuMealAdded(mealName)),
                         backgroundColor: Colors.green,
                       ),
                     );
                   },
-                  child: const Text('Ajouter'),
+                  child: Text(l10n.commonAdd),
                 ),
               ],
             );
@@ -411,9 +412,10 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
 
   Future<void> _generateFreeMealDBMenu() async {
     if (_isProcessing) return;
+    final l10n = AppLocalizations.of(context)!;
     setState(() {
       _isProcessing = true;
-      _processingTitle = "Récupération des recettes TheMealDB...";
+      _processingTitle = l10n.menuFetchingRecipes;
     });
 
     try {
@@ -549,8 +551,8 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Menu TheMealDB généré avec succès !"),
+          SnackBar(
+            content: Text(l10n.menuTheMealDbSuccess),
             backgroundColor: Colors.green,
           ),
         );
@@ -562,7 +564,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text("Erreur lors de la génération du menu : $e"),
+            content: Text(l10n.menuGenerationError(e.toString())),
             backgroundColor: Colors.red,
           ),
         );
@@ -590,6 +592,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
 
   Future<void> _generateMenuWithIA({bool isWeekly = false}) async {
     if (_isProcessing) return;
+    final l10n = AppLocalizations.of(context)!;
 
     if (!widget.isPremiumUser) {
       await _generateFreeMealDBMenu();
@@ -784,7 +787,10 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erreur IA: $e'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text(l10n.menuGenerationError(e.toString())),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     } finally {
@@ -794,6 +800,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
 
   // --- MODE VIDE-FRIGO (IA QWEN) ---
   void _showFridgeRecipeModal() {
+    final l10n = AppLocalizations.of(context)!;
     final List<String> commonLeftovers = [
       '2 œufs',
       'Riz cuit',
@@ -851,7 +858,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Cochez ou saisissez vos restes : l\'IA vous crée une recette équilibrée adaptée à votre objectif (${widget.currentGoals.targetCalories} kcal/j).',
+                      l10n.menuFridgeAiDesc(widget.currentGoals.targetCalories),
                       style: TextStyle(
                         color: Colors.grey.shade600,
                         fontSize: 13,
@@ -906,7 +913,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                               .map(
                                 (t) => DropdownMenuItem(
                                   value: t,
-                                  child: Text(t.toCapitalizedString()),
+                                  child: Text(t.localizedName(l10n)),
                                 ),
                               )
                               .toList(),
@@ -929,10 +936,8 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                         ];
                         if (allIngredients.isEmpty) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Sélectionnez ou saisissez au moins un ingrédient.',
-                              ),
+                            SnackBar(
+                              content: Text(l10n.menuFridgeSelectIngredient),
                               backgroundColor: Colors.orange,
                             ),
                           );
@@ -945,7 +950,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                         );
                       },
                       icon: const Icon(Icons.auto_awesome),
-                      label: const Text('Générer ma recette Vide-Frigo'),
+                      label: Text(l10n.menuFridgeAiBtn),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.deepOrange.shade600,
                         foregroundColor: Colors.white,
@@ -967,16 +972,15 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
     MealType mealType,
   ) async {
     if (_isProcessing) return;
+    final l10n = AppLocalizations.of(context)!;
 
     if (!widget.isPremiumUser) {
       final dailyCalls = await widget.usageTrackerService.getAiApiCallCount();
       if (dailyCalls >= widget.usageTrackerService.aiLimit) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                "Limite de 5 appels IA par jour atteinte (Free). Passez Premium !",
-              ),
+            SnackBar(
+              content: Text(l10n.menuAiLimitFree),
               backgroundColor: Colors.red,
             ),
           );
@@ -1048,7 +1052,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
           mealName: result['mealName'].toString(),
           description:
               result['description']?.toString() ??
-              'Recette Vide-Frigo équilibrée',
+              l10n.menuFridgeBalancedDefault,
           recipeInstructions: result['recipe_instructions']?.toString(),
           prepTime: safeParseInt(result['prepTime']),
           utensils:
@@ -1066,7 +1070,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text("Recette Vide-Frigo créée : ${entry.mealName} !"),
+              content: Text(l10n.menuFridgeCreated(entry.mealName)),
               backgroundColor: Colors.green,
               action: SnackBarAction(
                 label: 'Voir',
@@ -1077,13 +1081,13 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
           );
         }
       } else {
-        throw Exception("Réponse IA invalide");
+        throw Exception(l10n.menuAiInvalidResponse);
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text("Erreur Vide-Frigo IA : $e"),
+            content: Text(l10n.commonErrorWithDetails(e.toString())),
             backgroundColor: Colors.red,
           ),
         );
@@ -1166,7 +1170,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                     // --- USTENSILES ---
                     if (meal.utensils != null && meal.utensils!.isNotEmpty) ...[
                       Text(
-                        loc?.utensils ?? "Ustensiles Nécessaires",
+                        loc?.menuRequiredUtensils ?? "Ustensiles Nécessaires",
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
                           color: Theme.of(context).primaryColor,
@@ -1194,7 +1198,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                     if (meal.ingredients != null &&
                         meal.ingredients!.isNotEmpty) ...[
                       Text(
-                        "Ingrédients",
+                        loc?.menuIngredients ?? "Ingrédients",
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
                           color: Theme.of(context).primaryColor,
@@ -1218,21 +1222,23 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
 
                     // --- PRÉPARATION ---
                     Text(
-                      "Préparation",
+                      loc?.menuPreparation ?? "Préparation",
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      meal.recipeInstructions ?? "Aucune instruction générée.",
+                      meal.recipeInstructions ??
+                          (loc?.menuNoInstructions ??
+                              "Aucune instruction disponible."),
                       style: const TextStyle(fontSize: 16, height: 1.5),
                     ),
                     const SizedBox(height: 30),
                     ElevatedButton.icon(
                       onPressed: () => Navigator.pop(ctx),
                       icon: const Icon(Icons.check),
-                      label: const Text("Fermer"),
+                      label: Text(loc?.commonClose ?? "Fermer"),
                     ),
                   ],
                 ),
@@ -1260,6 +1266,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final mealsForSelectedDay =
         _selectedDay != null
             ? widget.mealPlans
@@ -1289,7 +1296,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
             child: ElevatedButton.icon(
               onPressed: _showShoppingListDialog,
               icon: const Icon(Icons.shopping_basket),
-              label: const Text("Voir ma dernière liste de courses (Auto)"),
+              label: Text(l10n.menuViewLastShoppingList),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.teal.shade100,
                 foregroundColor: Colors.teal.shade900,
@@ -1298,7 +1305,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
           ),
 
           Text(
-            "Suggestion du Jour (TheMealDB)",
+            l10n.menuDailySuggestion,
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 8),
@@ -1392,14 +1399,14 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    "Générer un menu IA",
+                    l10n.menuGenerateAi,
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
                     initialValue: _recipeDifficulty,
-                    decoration: const InputDecoration(
-                      labelText: "Difficulté des recettes",
+                    decoration: InputDecoration(
+                      labelText: l10n.menuRecipeDifficulty,
                     ),
                     items:
                         ["Simple", "Normal", "Difficile"]
@@ -1412,35 +1419,41 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                   const SizedBox(height: 8),
                   TextField(
                     controller: _promptController,
-                    decoration: const InputDecoration(
-                      labelText: 'Préférences (ex: pas de viande)',
+                    decoration: InputDecoration(
+                      labelText: l10n.menuPreferencesHint,
                     ),
                   ),
                   // Suppression de la Checkbox "Créer une liste de courses"
                   const SizedBox(height: 12),
-                  const Text(
-                    'Repas à inclure :',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                  Text(
+                    l10n.menuMealsToInclude,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   Wrap(
                     spacing: 8,
                     children:
-                        ['Petit-déjeuner', 'Déjeuner', 'Collation', 'Dîner']
-                            .map(
-                              (type) => FilterChip(
-                                label: Text(type),
-                                selected: _selectedMealTypes.contains(type),
+                        [
+                              MealType.breakfast,
+                              MealType.lunch,
+                              MealType.snack,
+                              MealType.dinner,
+                            ]
+                            .map((mealType) {
+                              final key = mealType.toCapitalizedString();
+                              return FilterChip(
+                                label: Text(mealType.localizedName(l10n)),
+                                selected: _selectedMealTypes.contains(key),
                                 onSelected: (selected) {
                                   setState(() {
                                     if (selected) {
-                                      _selectedMealTypes.add(type);
+                                      _selectedMealTypes.add(key);
                                     } else {
-                                      _selectedMealTypes.remove(type);
+                                      _selectedMealTypes.remove(key);
                                     }
                                   });
                                 },
-                              ),
-                            )
+                              );
+                            })
                             .toList(),
                   ),
                   const SizedBox(height: 12),
@@ -1464,7 +1477,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                                   : const Icon(Icons.restaurant),
                           label: Text(
                             widget.isPremiumUser
-                                ? "Menu du Jour"
+                                ? l10n.menuDayTitle
                                 : "Menu TheMealDB",
                           ),
                         ),
@@ -1487,7 +1500,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                                       ),
                                     )
                                     : const Icon(Icons.date_range),
-                            label: const Text("Semaine"),
+                            label: Text(l10n.menuWeekTitle),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.teal.shade600,
                             ),
@@ -1539,20 +1552,29 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
           const SizedBox(height: 16),
 
           if (mealsForSelectedDay.isEmpty)
-            const Center(
+            Center(
               child: Text(
-                "Aucun repas planifié pour ce jour.",
-                style: TextStyle(color: Colors.grey),
+                l10n.menuNoMealPlanned,
+                style: const TextStyle(color: Colors.grey),
               ),
             )
           else ...[
             _buildMealSection(
-              "Petit-déjeuner",
+              MealType.breakfast.localizedName(l10n),
               groupedMeals[MealType.breakfast]!,
             ),
-            _buildMealSection("Déjeuner", groupedMeals[MealType.lunch]!),
-            _buildMealSection("Collation", groupedMeals[MealType.snack]!),
-            _buildMealSection("Dîner", groupedMeals[MealType.dinner]!),
+            _buildMealSection(
+              MealType.lunch.localizedName(l10n),
+              groupedMeals[MealType.lunch]!,
+            ),
+            _buildMealSection(
+              MealType.snack.localizedName(l10n),
+              groupedMeals[MealType.snack]!,
+            ),
+            _buildMealSection(
+              MealType.dinner.localizedName(l10n),
+              groupedMeals[MealType.dinner]!,
+            ),
           ],
         ],
       ),
@@ -1618,6 +1640,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
   }
 
   Widget _buildMealPlanEntryCard(MealPlanEntry meal) {
+    final l10n = AppLocalizations.of(context)!;
     return Card(
       elevation: 2,
       child: ExpansionTile(
@@ -1704,12 +1727,12 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                             Icons.add_circle,
                             color: Colors.green,
                           ),
-                          tooltip: "Ajouter au suivi",
+                          tooltip: l10n.menuAddToTracker,
                           onPressed: () {
                             widget.addFoodEntryToTracker(meal.toFoodEntry());
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text("${meal.mealName} ajouté !"),
+                                content: Text(l10n.menuMealAdded(meal.mealName)),
                               ),
                             );
                           },
@@ -1763,6 +1786,7 @@ class RecipeDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final ingredients = _getIngredients();
 
     return Scaffold(
@@ -1773,7 +1797,7 @@ class RecipeDetailPage extends StatelessWidget {
             pinned: true,
             flexibleSpace: FlexibleSpaceBar(
               title: Text(
-                mealData['strMeal'] ?? 'Recette',
+                mealData['strMeal'] ?? l10n.menuRecipe,
                 style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
@@ -1818,7 +1842,7 @@ class RecipeDetailPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 20),
                     Text(
-                      'Ingrédients',
+                      l10n.menuIngredients,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -1847,15 +1871,14 @@ class RecipeDetailPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 24),
                     Text(
-                      'Instructions',
+                      l10n.instructions,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      mealData['strInstructions'] ??
-                          'Aucune instruction disponible.',
+                      mealData['strInstructions'] ?? l10n.menuNoInstructions,
                       style: const TextStyle(fontSize: 16, height: 1.6),
                       textAlign: TextAlign.justify,
                     ),

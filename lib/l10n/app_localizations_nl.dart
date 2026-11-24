@@ -549,4 +549,1467 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get logout => 'Uitloggen';
+
+  @override
+  String get commonAdd => 'Toevoegen';
+
+  @override
+  String get commonClose => 'Sluiten';
+
+  @override
+  String get commonContinue => 'Doorgaan';
+
+  @override
+  String get commonSend => 'Verzenden';
+
+  @override
+  String get commonValidate => 'Bevestigen';
+
+  @override
+  String get commonValidateAndContinue => 'Bevestigen en doorgaan';
+
+  @override
+  String get commonLater => 'Later';
+
+  @override
+  String get commonStart => 'Starten';
+
+  @override
+  String get commonRetry => 'Opnieuw proberen';
+
+  @override
+  String get commonAll => 'Alle';
+
+  @override
+  String get commonNone => 'Geen';
+
+  @override
+  String get commonYes => 'Ja';
+
+  @override
+  String get commonNo => 'Nee';
+
+  @override
+  String get commonMe => 'Ik';
+
+  @override
+  String get commonSystem => 'Systeem';
+
+  @override
+  String get commonLight => 'Licht';
+
+  @override
+  String get commonDark => 'Donker';
+
+  @override
+  String get commonGeneral => 'Algemeen';
+
+  @override
+  String get commonHealth => 'Gezondheid';
+
+  @override
+  String get commonWellness => 'Welzijn';
+
+  @override
+  String get commonNutrition => 'Voeding';
+
+  @override
+  String get commonSport => 'Sport';
+
+  @override
+  String get commonActivity => 'Activiteit';
+
+  @override
+  String get commonScanner => 'Scanner';
+
+  @override
+  String get commonUnlimited => 'Onbeperkt';
+
+  @override
+  String commonErrorWithDetails(String error) {
+    return 'Fout: $error';
+  }
+
+  @override
+  String get commonFieldRequired => 'Dit veld mag niet leeg zijn.';
+
+  @override
+  String get commonServerConnectionError =>
+      'Fout bij het verbinden met de server.';
+
+  @override
+  String get commonAuthError => 'Authenticatiefout.';
+
+  @override
+  String get commonUserNotConnected => 'Gebruiker niet ingelogd';
+
+  @override
+  String commonSaveError(String error) {
+    return 'Fout bij het opslaan: $error';
+  }
+
+  @override
+  String commonDeleteError(String error) {
+    return 'Fout bij het verwijderen: $error';
+  }
+
+  @override
+  String get commonReset => 'RESETTEN';
+
+  @override
+  String get commonSearchExercisesHint => 'Zoeken (naam, spier, materiaal)...';
+
+  @override
+  String commonMechanicLabel(String mechanic) {
+    return 'Mechaniek: $mechanic';
+  }
+
+  @override
+  String get mealBreakfast => 'Ontbijt';
+
+  @override
+  String get mealLunch => 'Lunch';
+
+  @override
+  String get mealSnack => 'Tussendoortje';
+
+  @override
+  String get mealDinner => 'Diner';
+
+  @override
+  String get mealStarter => 'Voorgerecht';
+
+  @override
+  String get authSignInSubtitle => 'Log in om je voortgang terug te vinden';
+
+  @override
+  String get authInvalidEmail => 'Voer een geldig e-mailadres in.';
+
+  @override
+  String get authPasswordMinLength =>
+      'Het wachtwoord moet minstens 6 tekens bevatten.';
+
+  @override
+  String get authForgotPassword => 'Wachtwoord vergeten?';
+
+  @override
+  String get authForgotPasswordTitle => 'Wachtwoord vergeten';
+
+  @override
+  String get authYourEmail => 'Je e-mailadres';
+
+  @override
+  String get authResetEmailSent => 'Herstelmail verzonden!';
+
+  @override
+  String get authResetEmailError =>
+      'Kan de e-mail niet verzenden. Controleer het ingevoerde adres.';
+
+  @override
+  String get authUserNotFound =>
+      'Geen account gevonden voor dit e-mailadres. Controleer je adres.';
+
+  @override
+  String get authWrongPassword =>
+      'Onjuist wachtwoord. Controleer je inloggegevens.';
+
+  @override
+  String get authInvalidEmailCode => 'Ongeldig e-mailadres.';
+
+  @override
+  String get authUserDisabled =>
+      'Dit account is uitgeschakeld. Neem contact op met de ondersteuning.';
+
+  @override
+  String get authTooManyRequests =>
+      'Te veel pogingen. Probeer het over enkele minuten opnieuw.';
+
+  @override
+  String get authGenericError =>
+      'Er is een fout opgetreden. Controleer je inloggegevens.';
+
+  @override
+  String get authCreateAccountPrompt => 'Nog geen account? Account aanmaken';
+
+  @override
+  String get onboardingCreatingProfile =>
+      'Je gepersonaliseerde profiel wordt aangemaakt...';
+
+  @override
+  String get onboardingPreparingPlan =>
+      'We bereiden je programma op maat voor.';
+
+  @override
+  String get onboardingAlmostDone => 'Je bent bijna klaar!';
+
+  @override
+  String get onboardingFinalizeTitle => 'Rond je registratie af';
+
+  @override
+  String get onboardingCreateAccountSubtitle =>
+      'Maak een account aan om je doelen op te slaan';
+
+  @override
+  String get onboardingFirstName => 'Voornaam';
+
+  @override
+  String get onboardingFirstNameRequired => 'Voer een voornaam in.';
+
+  @override
+  String get onboardingLastName => 'Achternaam';
+
+  @override
+  String get onboardingLastNameRequired => 'Voer een achternaam in.';
+
+  @override
+  String get onboardingAcceptTermsError =>
+      'Je moet akkoord gaan met de Gebruiksvoorwaarden, het Privacybeleid en de EULA om door te gaan.';
+
+  @override
+  String get onboardingAccessApp => 'Naar de app';
+
+  @override
+  String onboardingProfileCreationError(String error) {
+    return 'Fout bij het aanmaken van het profiel: $error';
+  }
+
+  @override
+  String get onboardingUsNavyTitle => 'Berekening met de US Navy-methode';
+
+  @override
+  String get onboardingUsNavyFillError =>
+      'Vul correct in (met je lengte uit de vorige stap).';
+
+  @override
+  String get onboardingFillForRecommendation =>
+      'Vul je gegevens in om een persoonlijke aanbeveling te ontvangen.';
+
+  @override
+  String get onboardingBmiNormal => 'Normaal gewicht';
+
+  @override
+  String get onboardingBmiObesity => 'Obesitas';
+
+  @override
+  String onboardingBmiInfo(String bmi, String category) {
+    return 'Je BMI is $bmi ($category).';
+  }
+
+  @override
+  String onboardingBmiAlert(String bmi, String category) {
+    return 'GEZONDHEIDSWAARSCHUWING: Je BMI is $bmi ($category).';
+  }
+
+  @override
+  String get onboardingBmiLoseAdvice =>
+      'Voor je gezondheid wordt gewichtsverlies sterk aanbevolen. De uiteindelijke keuze van je doel blijft echter aan jou.';
+
+  @override
+  String get onboardingBmiGainAdvice =>
+      'Je gewicht ligt onder de gezonde norm. We raden sterk aan om te streven naar een gezonde gewichtstoename.';
+
+  @override
+  String get onboardingEquipDumbbells => 'Halters';
+
+  @override
+  String get onboardingEquipResistanceBand => 'Weerstandsband';
+
+  @override
+  String get onboardingDietVegetarian => 'Vegetarisch';
+
+  @override
+  String get onboardingDietVegan => 'Veganistisch';
+
+  @override
+  String get onboardingHealthDiabetes => 'Diabetes';
+
+  @override
+  String get updateAvailableTitle => 'Update beschikbaar';
+
+  @override
+  String get updateRequiredTitle => 'Update vereist';
+
+  @override
+  String get maintenanceTitle => 'Onderhoud bezig';
+
+  @override
+  String get updateNowBtn => 'Nu updaten';
+
+  @override
+  String get updateBtn => 'Updaten';
+
+  @override
+  String get updateLatestVersion => 'Nieuwste versie';
+
+  @override
+  String updateMinVersionRequired(String version) {
+    return 'Minimaal vereiste versie: $version';
+  }
+
+  @override
+  String updateSoftMessage(String version) {
+    return 'Een nieuwe versie ($version) van NutriZen is beschikbaar met nieuwigheden en verbeteringen!';
+  }
+
+  @override
+  String get updateHardDefaultMessage =>
+      'Er is een nieuwe versie van NutriZen beschikbaar! Je moet de app updaten om door te gaan.';
+
+  @override
+  String get maintenanceDefaultMessage =>
+      'NutriZen is tijdelijk in onderhoud. Probeer het over enkele ogenblikken opnieuw.';
+
+  @override
+  String get versionObsoleteMessage =>
+      'Deze versie van NutriZen wordt niet meer ondersteund. Installeer de nieuwste versie om door te gaan.';
+
+  @override
+  String get ratingTitle => 'Vind je NutriZen leuk?';
+
+  @override
+  String get ratingBody =>
+      'Je mening helpt ons enorm om de app te verbeteren! Welke beoordeling zou je ons geven?';
+
+  @override
+  String get ratingFiveStarsHint =>
+      'Bedankt! Tik hieronder om 5★ te geven in de Play Store.';
+
+  @override
+  String get ratingFeedbackHint =>
+      'Bedankt voor je feedback! Je suggesties helpen ons vooruit.';
+
+  @override
+  String get ratingNeverShow => 'Niet meer tonen';
+
+  @override
+  String get ratingRateFiveStars => 'Beoordeel met 5★ (Play Store)';
+
+  @override
+  String get ratingThankYou => 'Bedankt voor je beoordeling!';
+
+  @override
+  String get badgesYourRewards => 'Jouw Beloningen';
+
+  @override
+  String badgesUnlockedProgress(int unlocked, int total) {
+    return '$unlocked / $total ontgrendeld';
+  }
+
+  @override
+  String get badgesCategoryStreak => 'Regelmaat';
+
+  @override
+  String get badgesCategorySocial => 'Sociaal';
+
+  @override
+  String get badgesMyBadges => 'Mijn Badges';
+
+  @override
+  String badgesNewUnlocked(String titles) {
+    return '🏆 Nieuwe badges ontgrendeld: $titles!';
+  }
+
+  @override
+  String get badgeFirstMealTitle => 'Eerste Smakelijke Stap';
+
+  @override
+  String get badgeFirstMealDesc =>
+      'Log je allereerste maaltijd in het dagboek.';
+
+  @override
+  String get badgeMacroMasterTitle => 'Macromeester';
+
+  @override
+  String get badgeMacroMasterDesc =>
+      'Behaal je doelen voor eiwitten, koolhydraten en vetten op één dag.';
+
+  @override
+  String get badgeWaterMasterTitle => 'Oceaan van Vitaliteit';
+
+  @override
+  String get badgeWaterMasterDesc =>
+      'Behaal je hydratatiedoel in totaal 5 dagen.';
+
+  @override
+  String get badgeCustomRecipeTitle => 'Chef Cordon Bleu';
+
+  @override
+  String get badgeCustomRecipeDesc => 'Maak en bewaar een eigen recept.';
+
+  @override
+  String get badgeFirstFastTitle => 'Circadiaanse Initiatie';
+
+  @override
+  String get badgeFirstFastDesc => 'Voltooi je eerste vastensessie met succes.';
+
+  @override
+  String get badgeWarriorFastTitle => 'Metabole Strijder';
+
+  @override
+  String get badgeWarriorFastDesc =>
+      'Voltooi een langdurige vastensessie van meer dan 20 uur.';
+
+  @override
+  String get badgeFastingStreak5Title => 'Biologische Klok';
+
+  @override
+  String get badgeFastingStreak5Desc =>
+      'Voltooi 5 geplande vastensessies uit je programma.';
+
+  @override
+  String get badgeFirstWorkoutTitle => 'In Beweging';
+
+  @override
+  String get badgeFirstWorkoutDesc =>
+      'Log je eerste sportsessie of activiteit.';
+
+  @override
+  String get badgeStepTitanTitle => 'Stappentitaan';
+
+  @override
+  String get badgeStepTitanDesc => 'Behaal 10.000 stappen op één dag.';
+
+  @override
+  String get badgeCalorieBurner500Title => 'Metabole Oven';
+
+  @override
+  String get badgeCalorieBurner500Desc =>
+      'Verbrand meer dan 500 kcal in één sportsessie.';
+
+  @override
+  String get badgeFirstScanTitle => 'Voedingsinspecteur';
+
+  @override
+  String get badgeFirstScanDesc =>
+      'Scan een streepjescode van een voedingsproduct.';
+
+  @override
+  String get badgeEcoHero5Title => 'Eco-Held';
+
+  @override
+  String get badgeEcoHero5Desc => 'Scan 5 producten met Eco-Score A of B.';
+
+  @override
+  String get badgeStreak3Title => 'Op de Rails';
+
+  @override
+  String get badgeStreak3Desc => 'Log 3 dagen op rij in.';
+
+  @override
+  String get badgeStreak7Title => 'IJzersterke Gewoonte';
+
+  @override
+  String get badgeStreak7Desc =>
+      'Houd een reeks van 7 opeenvolgende dagen vol.';
+
+  @override
+  String get badgeStreak30Title => 'NutriZen Legende';
+
+  @override
+  String get badgeStreak30Desc =>
+      'Behaal een ononderbroken reeks van 30 dagen!';
+
+  @override
+  String get badgeGoalAchievedTitle => 'Doel Verpulverd';
+
+  @override
+  String get badgeGoalAchievedDesc =>
+      'Bereik het streefgewicht dat in je profiel is ingesteld.';
+
+  @override
+  String get badgeProgressPhotoTitle => 'Bewijs op Beeld';
+
+  @override
+  String get badgeProgressPhotoDesc =>
+      'Voeg een foto toe aan je voortgangsgalerij.';
+
+  @override
+  String get badgeSocialFirstFriendTitle => 'Teamgeest';
+
+  @override
+  String get badgeSocialFirstFriendDesc =>
+      'Voeg je eerste vriend toe op NutriZen.';
+
+  @override
+  String get badgeSocialChallengeJoinTitle => 'Geboren Concurrent';
+
+  @override
+  String get badgeSocialChallengeJoinDesc =>
+      'Neem deel aan een wekelijkse groepsuitdaging.';
+
+  @override
+  String get badgeSocialPodiumTitle => 'Op het Podium';
+
+  @override
+  String get badgeSocialPodiumDesc =>
+      'Eindig in de top 3 van het wekelijkse vriendenklassement.';
+
+  @override
+  String get rankingFriends => 'Vrienden';
+
+  @override
+  String get rankingCountry => 'Land';
+
+  @override
+  String get rankingWorld => 'Wereld';
+
+  @override
+  String get rankingPublic => 'Openbaar';
+
+  @override
+  String get rankingVisibility => 'Zichtbaarheid:';
+
+  @override
+  String get rankingHiddenTitle => 'Verborgen Klassement';
+
+  @override
+  String get rankingEnableFriendsHint =>
+      'Schakel Vrienden-zichtbaarheid in om deel te nemen.';
+
+  @override
+  String get rankingEnablePublicHint =>
+      'Schakel Openbare zichtbaarheid in om deel te nemen.';
+
+  @override
+  String get rankingMakeVisible => 'Zichtbaar maken';
+
+  @override
+  String get rankingNoFriendsYet =>
+      'Nog geen enkele vriend heeft dit klassement ingeschakeld.';
+
+  @override
+  String get rankingNoOneYet =>
+      'Niemand heeft zich nog bij dit klassement aangesloten.';
+
+  @override
+  String rankingYourRank(int rank) {
+    return 'Jouw rang: #$rank';
+  }
+
+  @override
+  String rankingLevelShort(int level) {
+    return 'Niv. $level';
+  }
+
+  @override
+  String get publicProfileTitle => 'Spelersprofiel';
+
+  @override
+  String get publicProfileModeration => 'Moderatie';
+
+  @override
+  String get publicProfilePrivateTitle => 'Privéprofiel';
+
+  @override
+  String get publicProfilePrivateDesc =>
+      'Deze gebruiker heeft de klassementen nog niet ingeschakeld.';
+
+  @override
+  String get publicProfileEvolutionsTitle =>
+      '📈 Ontwikkeling (vs. vorige week)';
+
+  @override
+  String get publicProfileGlobalScore => 'Algemene score';
+
+  @override
+  String get publicProfileStatsTitle => '📊 Statistieken';
+
+  @override
+  String publicProfileDaysCount(int count) {
+    return '$count dagen';
+  }
+
+  @override
+  String get publicProfileStepsDay => 'Stappen (dag)';
+
+  @override
+  String get publicProfileAiUsed => 'AI gebruikt';
+
+  @override
+  String get publicProfileGoalProgress => '🎯 Voortgang van het doel';
+
+  @override
+  String get publicProfileNoWeightVariation =>
+      'Nog geen gewichtsverschil geregistreerd.';
+
+  @override
+  String publicProfileWeightVariation(String delta) {
+    return 'Verschil: $delta kg';
+  }
+
+  @override
+  String get publicProfileHydration => 'Hydratatie';
+
+  @override
+  String publicProfileOfGoal(String percent) {
+    return '$percent% van het doel';
+  }
+
+  @override
+  String get publicProfileFasts => 'Vastensessies';
+
+  @override
+  String publicProfileSessionsCount(int count) {
+    return '$count sessies';
+  }
+
+  @override
+  String get publicProfileLastActivity => 'Laatste activiteit';
+
+  @override
+  String get moderationReportUserTitle => 'Deze gebruiker melden';
+
+  @override
+  String get moderationReportContentTitle => 'Deze inhoud melden';
+
+  @override
+  String get moderationReportDuelTitle => 'Dit duel / deze inzet melden';
+
+  @override
+  String get moderationEulaNotice =>
+      'NutriZen hanteert een nultolerantiebeleid tegen beledigende inhoud (EULA). Meldingen worden binnen 24 uur behandeld.';
+
+  @override
+  String get moderationReasonLabel => 'Reden van melding:';
+
+  @override
+  String get moderationReasonInappropriate =>
+      'Ongepaste of aanstootgevende inhoud';
+
+  @override
+  String get moderationReasonIndecent =>
+      'Onfatsoenlijke voortgangs- of profielfoto';
+
+  @override
+  String get moderationReasonHarassment => 'Intimidatie of beledigend gedrag';
+
+  @override
+  String get moderationReasonSpam => 'Spam of identiteitsfraude';
+
+  @override
+  String get moderationReasonVulgarWager =>
+      'Vulgaire/ongepaste inzet of uitdagingstekst';
+
+  @override
+  String get moderationReasonOther => 'Andere reden';
+
+  @override
+  String get moderationSendReport => 'Melding verzenden';
+
+  @override
+  String get moderationReportSent =>
+      'Melding verzonden. Binnen 24 uur gemodereerd volgens ons EULA-beleid.';
+
+  @override
+  String get moderationBlockUserTitle => 'Deze gebruiker blokkeren?';
+
+  @override
+  String get moderationBlockUserDesc =>
+      'Deze gebruiker kan je niet meer uitdagen, je sociale activiteiten zien of met je communiceren. Je kunt deze op elk moment deblokkeren.';
+
+  @override
+  String moderationBlockNamedDesc(String name) {
+    return '$name kan je niet meer uitdagen, je sociale activiteiten zien of met je communiceren.';
+  }
+
+  @override
+  String get moderationUserBlocked => 'Gebruiker geblokkeerd.';
+
+  @override
+  String moderationNamedBlocked(String name) {
+    return '$name is geblokkeerd.';
+  }
+
+  @override
+  String get moderationBlockUserAction => 'Gebruiker blokkeren';
+
+  @override
+  String get socialTabDuels => 'Duels';
+
+  @override
+  String get socialTabRanking => 'Klassement';
+
+  @override
+  String get socialTabSuccess => 'Prestaties';
+
+  @override
+  String get socialAddFriend => 'Vriend toevoegen';
+
+  @override
+  String get socialAddFriendDesc =>
+      'Voer het e-mailadres of de unieke ID van je vriend in om duels te starten en jullie voortgang te vergelijken.';
+
+  @override
+  String get socialFriendAdded => 'Vriend succesvol toegevoegd! 🎉';
+
+  @override
+  String get socialNoFriendsTitle => 'Nog geen vrienden';
+
+  @override
+  String get socialNoFriendsDesc =>
+      'Voeg je vrienden toe om activiteiten te vergelijken en wekelijkse uitdagingen te starten!';
+
+  @override
+  String get socialNoRecentActivityTitle => 'Geen recente activiteit';
+
+  @override
+  String get socialNoRecentActivityDesc =>
+      'Prestaties en trofeeën die je vrienden ontgrendelen verschijnen hier!';
+
+  @override
+  String get socialCompareFriends => '📊 Vergelijking met mijn Vrienden';
+
+  @override
+  String get socialActiveDuels => '⚔️ Lopende Duels';
+
+  @override
+  String get socialFinishedDuels => '🏁 Afgelopen Duels';
+
+  @override
+  String get socialChallengeFriend => 'Daag deze vriend uit';
+
+  @override
+  String get socialSendStrength => 'Stuur aanmoediging 💪';
+
+  @override
+  String socialStrengthSent(String name) {
+    return 'Aanmoediging gestuurd naar $name! 💪';
+  }
+
+  @override
+  String socialCongratsSent(String name) {
+    return 'Felicitaties gestuurd naar $name! 👏';
+  }
+
+  @override
+  String get socialLikeRemoved => 'Like verwijderd.';
+
+  @override
+  String socialFriendUnlockedBadge(String friend, String badge) {
+    return '$friend heeft de badge $badge ontgrendeld';
+  }
+
+  @override
+  String socialChallengesYou(String name) {
+    return '$name daagt je uit!';
+  }
+
+  @override
+  String get socialAcceptDuel => 'Accepteren ⚔️';
+
+  @override
+  String get socialWaitingFriend => 'Wachten op het antwoord van je vriend...';
+
+  @override
+  String socialInvitationSent(String name) {
+    return 'Uitnodiging verzonden naar $name';
+  }
+
+  @override
+  String get socialYouLead => 'Jij staat voorop 👑';
+
+  @override
+  String socialDefeatAgainst(String name) {
+    return 'Nederlaag tegen $name';
+  }
+
+  @override
+  String get socialLaunchDuel => 'Uitdaging starten';
+
+  @override
+  String socialDuelLaunched(String name) {
+    return 'Uitdaging gestuurd naar $name! 🔥';
+  }
+
+  @override
+  String get socialDuelLaunchError => 'Fout bij het starten.';
+
+  @override
+  String get socialDuelTypeLabel => 'Type proef:';
+
+  @override
+  String get socialDuelDurationLabel => 'Duur van het duel:';
+
+  @override
+  String socialDuelGoalLabel(String unit) {
+    return 'Doel ($unit):';
+  }
+
+  @override
+  String get socialDuelTypeHydration => 'Hydratatie (Water 💧)';
+
+  @override
+  String get socialDuelTypeFasting => 'Vasten (Uren ⏱️)';
+
+  @override
+  String get socialDuelTypeSport => 'Sport (Verbrande Calorieën 🔥)';
+
+  @override
+  String get menuDayTitle => 'Dagmenu';
+
+  @override
+  String get menuWeekTitle => 'Week';
+
+  @override
+  String get menuGenerateAi => 'AI-menu genereren';
+
+  @override
+  String get menuMealsToInclude => 'Op te nemen maaltijden:';
+
+  @override
+  String get menuRecipeDifficulty => 'Moeilijkheidsgraad van recepten';
+
+  @override
+  String get menuPreferencesHint => 'Voorkeuren (bijv. geen vlees)';
+
+  @override
+  String get menuNoRestriction => 'Geen beperkingen';
+
+  @override
+  String get menuNoMealPlanned => 'Geen maaltijd gepland voor deze dag.';
+
+  @override
+  String get menuAddToTracker => 'Toevoegen aan dagboek';
+
+  @override
+  String menuMealAdded(String name) {
+    return '$name toegevoegd!';
+  }
+
+  @override
+  String get menuIngredients => 'Ingrediënten';
+
+  @override
+  String get menuPreparation => 'Bereiding';
+
+  @override
+  String get menuRequiredUtensils => 'Benodigd Keukengerei';
+
+  @override
+  String get menuRecipe => 'Recept';
+
+  @override
+  String get menuMeal => 'Maaltijd';
+
+  @override
+  String get menuNoInstructions => 'Geen instructies beschikbaar.';
+
+  @override
+  String get menuShoppingListTitle => '🛒 Mijn Boodschappenlijst';
+
+  @override
+  String get menuViewLastShoppingList =>
+      'Mijn laatste boodschappenlijst bekijken (Auto)';
+
+  @override
+  String get menuNoUpcomingIngredients =>
+      'Geen ingrediënten voor aankomende geplande maaltijden.';
+
+  @override
+  String get menuDailySuggestion => 'Suggestie van de Dag (TheMealDB)';
+
+  @override
+  String get menuFetchingRecipes => 'TheMealDB-recepten ophalen...';
+
+  @override
+  String get menuTheMealDbSuccess => 'TheMealDB-menu succesvol gegenereerd!';
+
+  @override
+  String get menuFridgeAiBtn => 'Genereer mijn Koelkast-Leeg-recept';
+
+  @override
+  String menuFridgeAiDesc(int calories) {
+    return 'Vink je restjes aan of typ ze in: de AI maakt een evenwichtig recept afgestemd op jouw doel ($calories kcal/dag).';
+  }
+
+  @override
+  String get menuFridgeSelectIngredient =>
+      'Selecteer of voer minstens één ingrediënt in.';
+
+  @override
+  String menuFridgeCreated(String name) {
+    return 'Koelkast-Leeg-recept aangemaakt: $name!';
+  }
+
+  @override
+  String get menuFridgeBalancedDefault => 'Evenwichtig Koelkast-Leeg-recept';
+
+  @override
+  String menuGenerationError(String error) {
+    return 'Fout bij het genereren van het menu: $error';
+  }
+
+  @override
+  String get menuAiLimitFree =>
+      'Limiet van 5 AI-aanroepen per dag bereikt (Free). Upgrade naar Premium!';
+
+  @override
+  String get menuAiInvalidResponse => 'Ongeldig AI-antwoord';
+
+  @override
+  String get mainNoVisibleTabs =>
+      'Geen zichtbare tabbladen. Beheer je tabbladen via het menu rechtsboven om ze weer te geven.';
+
+  @override
+  String mainFoodAdded(String name) {
+    return '\"$name\" toegevoegd aan het dagboek.';
+  }
+
+  @override
+  String get mainFoodDeleted => 'Voedingsmiddel verwijderd.';
+
+  @override
+  String get mainFastingSaved => 'Vastensessie opgeslagen!';
+
+  @override
+  String get mainFastingDeleted => 'Vastensessie verwijderd.';
+
+  @override
+  String get mainScanDeleted => 'Gescand product verwijderd.';
+
+  @override
+  String get mainMealPlanDeleted => 'Geplande maaltijd verwijderd.';
+
+  @override
+  String mainActivityAdded(String name) {
+    return 'Activiteit \"$name\" toegevoegd.';
+  }
+
+  @override
+  String get mainActivityDeleted => 'Activiteit verwijderd.';
+
+  @override
+  String mainWeightSaved(String weight) {
+    return 'Gewicht van $weight kg opgeslagen.';
+  }
+
+  @override
+  String get mainWeightDeleted => 'Gewicht verwijderd.';
+
+  @override
+  String mainWaterAdded(String liters) {
+    return '$liters L water toegevoegd.';
+  }
+
+  @override
+  String get dashboardDaySummary => 'Dagoverzicht';
+
+  @override
+  String get dashboardHealthScore => 'Gezondheidsscore';
+
+  @override
+  String get dashboardHowScoreCalculated => 'Hoe wordt deze score berekend?';
+
+  @override
+  String get dashboardAddDataForScore =>
+      'Voeg maaltijden, activiteiten en andere gegevens toe om je dagelijkse gezondheidsscore te krijgen.';
+
+  @override
+  String get dashboardTouchDayHint =>
+      'Tik op een dag om de voedingsgegevens weer te geven.';
+
+  @override
+  String get dashboardDailyChallenge => 'Dagelijkse Uitdaging';
+
+  @override
+  String get dashboardChallengeDone => 'Uitdaging Voltooid!';
+
+  @override
+  String get dashboardChallengeDoneToast =>
+      '🎉 Dagelijkse uitdaging voltooid! Goed gedaan!';
+
+  @override
+  String get dashboardClickToGenerateChallenge =>
+      'Tik hier om je uitdaging te genereren!';
+
+  @override
+  String get dashboardEcoScoreDay => 'Eco-Score Dag';
+
+  @override
+  String get dashboardGoalsAndImpact => 'Doelen & Impact';
+
+  @override
+  String get dashboardAddWater => 'Water toevoegen';
+
+  @override
+  String dashboardCurrentStreak(int count) {
+    return 'Huidige Reeks: $count d';
+  }
+
+  @override
+  String get dashboardKeepStreakHint =>
+      'Houd je reeks in stand door elke dag in te loggen en beloningen te verdienen!';
+
+  @override
+  String get dashboardAskAiReview => 'Vraag een AI-overzicht';
+
+  @override
+  String get dashboardAddDataForAnalysis =>
+      'Voeg gegevens toe voor een analyse.';
+
+  @override
+  String get dashboardAllMeals => 'Alle maaltijden';
+
+  @override
+  String get caloriesDailyTitle => 'Dagelijkse Calorieën';
+
+  @override
+  String get caloriesConsumed => 'Ingenomen calorieën';
+
+  @override
+  String get caloriesNoFood => 'Geen voedingsmiddelen geregistreerd';
+
+  @override
+  String get caloriesAddFood => 'Voedingsmiddel toevoegen';
+
+  @override
+  String get caloriesAddFoodManually =>
+      'Handmatig een voedingsmiddel toevoegen';
+
+  @override
+  String get caloriesDescribeMealForAi => 'Beschrijf je maaltijd voor de AI';
+
+  @override
+  String get caloriesDescribeMealPrompt => 'Beschrijf je maaltijd.';
+
+  @override
+  String get caloriesCreateRecipe => 'Recept Aanmaken';
+
+  @override
+  String get caloriesCreateCustomRecipe => 'Eigen recept aanmaken';
+
+  @override
+  String get caloriesCustomRecipe => 'Eigen Recept';
+
+  @override
+  String get caloriesAddIngredient => 'Ingrediënt toevoegen';
+
+  @override
+  String get caloriesIngredient => 'Ingrediënt';
+
+  @override
+  String get caloriesGramsConsumed => 'Gegeten grammen';
+
+  @override
+  String get caloriesDeleteFoodQuestion => 'Dit voedingsmiddel verwijderen?';
+
+  @override
+  String get caloriesEstimatedByAi => 'Geschat door AI';
+
+  @override
+  String get caloriesEstimatedByVisionAi => 'Maaltijd geschat door Vision AI!';
+
+  @override
+  String get caloriesPhotoLimitFree =>
+      'Je hebt de limiet van 1 AI-fotoanalyse per dag bereikt (Free-versie). Upgrade naar Premium voor onbeperkt gebruik!';
+
+  @override
+  String get caloriesAiLimitFree =>
+      'Je hebt de limiet van 5 AI-aanroepen per dag bereikt (Free-versie). Upgrade naar Premium voor onbeperkt gebruik!';
+
+  @override
+  String get fastingNoActive => 'Geen lopende vastensessie';
+
+  @override
+  String get fastingStartTitle => 'Vasten Starten';
+
+  @override
+  String get fastingChoosePlan => 'Kies een Vastenplan';
+
+  @override
+  String get fastingConfigureAndStart => 'Vasten Instellen en Starten';
+
+  @override
+  String get fastingStartPlanned => 'Gepland Vasten Starten';
+
+  @override
+  String get fastingEndAndSave => 'Vasten beëindigen en opslaan';
+
+  @override
+  String get fastingEndQuestion => 'Vasten beëindigen?';
+
+  @override
+  String get fastingEndConfirm =>
+      'Wil je je huidige vastensessie beëindigen en opslaan?';
+
+  @override
+  String get fastingNotFeelingWell => 'Ik voel me niet goed (Stoppen)';
+
+  @override
+  String get fastingSessionCancelled => 'Sessie geannuleerd';
+
+  @override
+  String get fastingGoalReachedTitle => '🎉 Vastendoel Bereikt!';
+
+  @override
+  String get fastingElapsedTime => 'Verstreken tijd';
+
+  @override
+  String get fastingStartTime => 'Starttijd';
+
+  @override
+  String get fastingEstimatedEndTime => 'Eindtijd (geschat)';
+
+  @override
+  String get fastingHistoryTitle => 'Vastengeschiedenis';
+
+  @override
+  String get fastingSummaryTitle => 'Vastenoverzicht';
+
+  @override
+  String get fastingNoPlannedDay => 'Geen vastensessie gepland voor deze dag.';
+
+  @override
+  String get fastingNoRecent => 'Geen recente vastensessies.';
+
+  @override
+  String get fastingAddToDay => 'Vastensessie aan deze dag toevoegen';
+
+  @override
+  String get fastingAlreadyActive => 'Er is al een vastensessie bezig...';
+
+  @override
+  String get fastingPremiumPlanOnly =>
+      'Dit vastenplan is gereserveerd voor Premium-leden.';
+
+  @override
+  String get fastingFutureWarning =>
+      'Deze vastensessie staat gepland in de toekomst.\nJe kunt deze op de dag zelf starten.';
+
+  @override
+  String get fastingProlongedWarning =>
+      'Langdurig vasten (>24u). Luister naar je lichaam.';
+
+  @override
+  String get fastingSessions => 'Sessies';
+
+  @override
+  String get fastingGoalsReached => 'Behaalde doelen';
+
+  @override
+  String get fastingGoalReached => 'Doel bereikt';
+
+  @override
+  String get fastingGoalNotReached => 'Niet bereikt';
+
+  @override
+  String get activitiesAddTitle => 'Activiteit toevoegen';
+
+  @override
+  String get activitiesAddManually => 'Handmatig een activiteit toevoegen';
+
+  @override
+  String get activitiesDescribeWorkout => 'Beschrijf je sportsessie';
+
+  @override
+  String get activitiesDescribeRequired => 'Beschrijf je activiteit.';
+
+  @override
+  String get activitiesFillRequired => 'Vul de velden Beschrijving en Duur in';
+
+  @override
+  String get activitiesEstimateCaloriesAi =>
+      'Verbrande calorieën schatten (AI)';
+
+  @override
+  String get activitiesActivityType => 'Type activiteit';
+
+  @override
+  String get activitiesNoActivityDate =>
+      'Geen activiteit geregistreerd voor deze datum. Voeg er een toe!';
+
+  @override
+  String get activitiesDeleteQuestion => 'Activiteit verwijderen?';
+
+  @override
+  String get activitiesWeeklyGoal => 'Weekdoel';
+
+  @override
+  String get activitiesGenerateAtGym => 'Genereren (Ik ben in de sportschool!)';
+
+  @override
+  String get activitiesGenerateWeeklyPlan => 'Een weekplan genereren';
+
+  @override
+  String get activitiesValidateSession => 'Deze sessie bevestigen';
+
+  @override
+  String get activitiesSession => 'Sessie';
+
+  @override
+  String get activitiesBeginner => '🟢 Beginner';
+
+  @override
+  String get activitiesIntermediate => '🟡 Gemiddeld';
+
+  @override
+  String get activitiesAdvanced => '🔴 Gevorderd';
+
+  @override
+  String get evolutionWeightTitle => 'Gewichtsverloop';
+
+  @override
+  String get evolutionSaveWeight => 'Mijn gewicht opslaan';
+
+  @override
+  String get evolutionNoWeight => 'Geen gewichtsmetingen geregistreerd.';
+
+  @override
+  String get evolutionAddOneWeightChart =>
+      'Voeg minstens één weging toe om de grafiek te zien.';
+
+  @override
+  String get evolutionAddTwoWeightsProj =>
+      'Voeg minstens twee wegingen toe om prognoses te activeren.';
+
+  @override
+  String get evolutionDeleteWeightQuestion => 'Weging verwijderen?';
+
+  @override
+  String get evolutionDeletePhotoQuestion => 'Foto verwijderen?';
+
+  @override
+  String get evolutionPhotoDeleteWarning =>
+      'Deze foto wordt definitief verwijderd.';
+
+  @override
+  String get evolutionHistoryProjectionGoal => 'Geschiedenis • Prognose • Doel';
+
+  @override
+  String get evolutionAiProjections8Weeks =>
+      'AI-prognoses geactiveerd over 8 weken';
+
+  @override
+  String get evolutionGoalHistory => 'Doelengeschiedenis';
+
+  @override
+  String get evolutionSetNewGoal => 'Een nieuw doel instellen';
+
+  @override
+  String get evolutionNewGoalSaved =>
+      'Nieuw doel ingesteld! Op weg naar succes!';
+
+  @override
+  String get evolutionCongratulations => '🎉 Gefeliciteerd! Doel bereikt!';
+
+  @override
+  String get scanProductDetails => 'Productdetails';
+
+  @override
+  String get scanBarcodeTitle => 'Streepjescode scannen';
+
+  @override
+  String get scanMultiShopping => 'Meervoudig scannen / Boodschappen';
+
+  @override
+  String get scanScannedCodes => 'Gescande codes';
+
+  @override
+  String get scanNoProduct => 'Geen gescand product';
+
+  @override
+  String get scanNotFound => 'Product niet gevonden voor deze streepjescode.';
+
+  @override
+  String get scanDeleteQuestion => 'Deze scan verwijderen?';
+
+  @override
+  String get scanAddToJournal => 'Toevoegen aan dagboek';
+
+  @override
+  String get scanNutritionPer100g => 'Voedingswaarden (per 100g)';
+
+  @override
+  String get scanBetterAlternatives =>
+      'Betere alternatieven in dezelfde categorie';
+
+  @override
+  String get scanNoBetterAlternative =>
+      'Geen beter alternatief gevonden in deze categorie.';
+
+  @override
+  String get scanEcoScoreOfficial => 'Eco-score Product (Officieel)';
+
+  @override
+  String get scanEcoScoreAi => 'Eco-score Product (Geschat door AI)';
+
+  @override
+  String get scanAdditivesOfficial => 'Additieven (Officiële Gegevens)';
+
+  @override
+  String get scanVeganProduct => 'Veganistisch Product';
+
+  @override
+  String get scanVegetarianProduct => 'Vegetarisch Product';
+
+  @override
+  String get scanVegetarianUnknown => 'Vegetarische status onbekend';
+
+  @override
+  String get scanLimitFree =>
+      'Limiet van 5 AI-scans bereikt (Free). Upgrade naar Premium!';
+
+  @override
+  String get subUpgradeVip => 'Upgrade naar NutriZen VIP';
+
+  @override
+  String get subMonthly => 'Maandabonnement';
+
+  @override
+  String get subAnnual => 'Jaarabonnement';
+
+  @override
+  String get subSave20 => 'BESPAAR 20%';
+
+  @override
+  String get subCancelAnytime => 'Vrijblijvend, op elk moment opzegbaar';
+
+  @override
+  String get subManage => 'Abonnement beheren';
+
+  @override
+  String get subCancel => 'Abonnement opzeggen';
+
+  @override
+  String get subFeaturesTitle => 'Functies van het abonnement';
+
+  @override
+  String get subWelcomeVip =>
+      '🎉 Welkom bij NutriZen VIP! Je functies zijn ontgrendeld.';
+
+  @override
+  String get subVipCongrats =>
+      'Gefeliciteerd! Je hebt toegang tot alle onbeperkte functies.';
+
+  @override
+  String get subRestoreSuccess =>
+      'Aankopen succesvol hersteld! VIP-status wordt gesynchroniseerd 🎉';
+
+  @override
+  String get subRestoreNone =>
+      'Geen actief abonnement gevonden om te herstellen.';
+
+  @override
+  String get subOfferUnavailable =>
+      'Aanbieding momenteel niet beschikbaar. Probeer het opnieuw.';
+
+  @override
+  String get subOffersUnavailableRetry =>
+      'Aanbiedingen niet beschikbaar — Opnieuw proberen';
+
+  @override
+  String get subPremiumFeature => 'Premium-functie';
+
+  @override
+  String get subPremiumOnly =>
+      'Deze functie is gereserveerd voor Premium-leden.';
+
+  @override
+  String get subYourCreditsToday => 'Jouw Credits & Limieten (Vandaag)';
+
+  @override
+  String get subFeatureUnlimitedPhoto => 'Onbeperkte AI-fotoanalyses';
+
+  @override
+  String get subFeatureUnlimitedAi => 'Onbeperkte API-aanroepen AI-model';
+
+  @override
+  String get subFeatureWeeklyMenus => 'Volledige weekmenu\'s genereren';
+
+  @override
+  String get subFeatureExtendedHistory => 'Uitgebreide gegevensgeschiedenis';
+
+  @override
+  String get subFeatureProactiveAi => 'Persoonlijk en proactief AI-advies';
+
+  @override
+  String get subFeatureAdvancedFasting =>
+      'Geavanceerde vastenprotocollen (20:4, OMAD, 36u)';
+
+  @override
+  String get subFeatureUnlimitedScans =>
+      'Onbeperkte en snellere AI-productscans';
+
+  @override
+  String get profileTitle => 'Profiel';
+
+  @override
+  String get profileMyProfileAndGoals => 'Mijn Profiel en Doelen';
+
+  @override
+  String get profileMainGoal => 'Hoofddoel';
+
+  @override
+  String get profileDailyNutritionGoals => 'Dagelijkse Voedingsdoelen';
+
+  @override
+  String get profileGoalsUpdated => 'Doelen bijgewerkt!';
+
+  @override
+  String get profileWeightKg => 'Gewicht (kg)';
+
+  @override
+  String get profileCurrentWeightKg => 'Huidig Gewicht (kg)';
+
+  @override
+  String get profileTargetWeightKg => 'Streefgewicht (kg)';
+
+  @override
+  String get profileCaloriesKcal => 'Calorieën (kcal)';
+
+  @override
+  String get profileProteinsG => 'Eiwitten (g)';
+
+  @override
+  String get profileWaterLiters => 'Water (Liters)';
+
+  @override
+  String get profileAppTheme => 'App-thema';
+
+  @override
+  String get profileTheme => 'Thema';
+
+  @override
+  String get profileTrainAtGym => 'Ik train in de sportschool';
+
+  @override
+  String get profileMyHomeEquipment => 'Mijn materiaal thuis';
+
+  @override
+  String get profileLegalAndGdpr => 'Juridische Informatie & AVG';
+
+  @override
+  String get profileTermsCguEula => 'Algemene Voorwaarden (CGU & EULA)';
+
+  @override
+  String get profilePrivacyGdpr => 'Privacy (AVG)';
+
+  @override
+  String get profileMedicalWarning => 'Medische & Gezondheidswaarschuwing';
+
+  @override
+  String get profileDeleteAccountTitle => 'Account definitief verwijderen?';
+
+  @override
+  String get profileDeleteAccountBtn => 'Mijn account en gegevens verwijderen';
+
+  @override
+  String get profileDeleteAccountConfirmBtn => 'Ja, alles verwijderen';
+
+  @override
+  String get profileDeleteAccountWarning =>
+      'Let op: Deze actie is onomkeerbaar.\n\nAl je bijbehorende gegevens (profiel, voedingsdagboek, voortgangsfoto\'s, gewichtsgeschiedenis, vasten, activiteiten, badges, uitdagingen) worden definitief van onze servers gewist in overeenstemming met de AVG.\n\nWeet je zeker dat je wilt doorgaan?';
+
+  @override
+  String get profileDeleteAccountReauth =>
+      'Bevestig uit veiligheidsoverwegingen je wachtwoord voordat al je gegevens definitief worden verwijderd.';
+
+  @override
+  String get profileHiddenTabs => 'Verborgen tabbladen';
+
+  @override
+  String get profileDragToReorder => 'Slepen om te herschikken';
+
+  @override
+  String get profileDeduceGoalAi => 'Doel afleiden met AI';
 }

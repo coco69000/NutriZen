@@ -553,4 +553,1465 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get logout => 'Kirjaudu ulos';
+
+  @override
+  String get commonAdd => 'Lisää';
+
+  @override
+  String get commonClose => 'Sulje';
+
+  @override
+  String get commonContinue => 'Jatka';
+
+  @override
+  String get commonSend => 'Lähetä';
+
+  @override
+  String get commonValidate => 'Vahvista';
+
+  @override
+  String get commonValidateAndContinue => 'Vahvista ja jatka';
+
+  @override
+  String get commonLater => 'Myöhemmin';
+
+  @override
+  String get commonStart => 'Aloita';
+
+  @override
+  String get commonRetry => 'Yritä uudelleen';
+
+  @override
+  String get commonAll => 'Kaikki';
+
+  @override
+  String get commonNone => 'Ei mitään';
+
+  @override
+  String get commonYes => 'Kyllä';
+
+  @override
+  String get commonNo => 'Ei';
+
+  @override
+  String get commonMe => 'Minä';
+
+  @override
+  String get commonSystem => 'Järjestelmä';
+
+  @override
+  String get commonLight => 'Vaalea';
+
+  @override
+  String get commonDark => 'Tumma';
+
+  @override
+  String get commonGeneral => 'Yleinen';
+
+  @override
+  String get commonHealth => 'Terveys';
+
+  @override
+  String get commonWellness => 'Hyvinvointi';
+
+  @override
+  String get commonNutrition => 'Ravinto';
+
+  @override
+  String get commonSport => 'Urheilu';
+
+  @override
+  String get commonActivity => 'Aktiivisuus';
+
+  @override
+  String get commonScanner => 'Skanneri';
+
+  @override
+  String get commonUnlimited => 'Rajaton';
+
+  @override
+  String commonErrorWithDetails(String error) {
+    return 'Virhe: $error';
+  }
+
+  @override
+  String get commonFieldRequired => 'Tämä kenttä ei voi olla tyhjä.';
+
+  @override
+  String get commonServerConnectionError => 'Yhteysvirhe palvelimeen.';
+
+  @override
+  String get commonAuthError => 'Todennusvirhe.';
+
+  @override
+  String get commonUserNotConnected => 'Käyttäjä ei ole kirjautunut sisään';
+
+  @override
+  String commonSaveError(String error) {
+    return 'Virhe tallennettaessa: $error';
+  }
+
+  @override
+  String commonDeleteError(String error) {
+    return 'Virhe poistettaessa: $error';
+  }
+
+  @override
+  String get commonReset => 'NOLLAA';
+
+  @override
+  String get commonSearchExercisesHint => 'Hae (nimi, lihas, väline)...';
+
+  @override
+  String commonMechanicLabel(String mechanic) {
+    return 'Mekaniikka: $mechanic';
+  }
+
+  @override
+  String get mealBreakfast => 'Aamiainen';
+
+  @override
+  String get mealLunch => 'Lounas';
+
+  @override
+  String get mealSnack => 'Välipala';
+
+  @override
+  String get mealDinner => 'Illallinen';
+
+  @override
+  String get mealStarter => 'Alkuruoka';
+
+  @override
+  String get authSignInSubtitle => 'Kirjaudu sisään jatkaaksesi seurantaa';
+
+  @override
+  String get authInvalidEmail => 'Anna kelvollinen sähköpostiosoite.';
+
+  @override
+  String get authPasswordMinLength =>
+      'Salasanassa on oltava vähintään 6 merkkiä.';
+
+  @override
+  String get authForgotPassword => 'Unohditko salasanasi?';
+
+  @override
+  String get authForgotPasswordTitle => 'Unohtunut salasana';
+
+  @override
+  String get authYourEmail => 'Sähköpostiosoitteesi';
+
+  @override
+  String get authResetEmailSent => 'Palautussähköposti lähetetty!';
+
+  @override
+  String get authResetEmailError =>
+      'Sähköpostin lähetys epäonnistui. Tarkista antamasi osoite.';
+
+  @override
+  String get authUserNotFound =>
+      'Tällä sähköpostiosoitteella ei löytynyt tiliä. Tarkista osoite.';
+
+  @override
+  String get authWrongPassword =>
+      'Väärä salasana. Tarkista kirjautumistietosi.';
+
+  @override
+  String get authInvalidEmailCode => 'Virheellinen sähköpostiosoite.';
+
+  @override
+  String get authUserDisabled =>
+      'Tämä tili on poistettu käytöstä. Ota yhteyttä tukeen.';
+
+  @override
+  String get authTooManyRequests =>
+      'Liian monta yritystä. Yritä uudelleen muutaman minuutin kuluttua.';
+
+  @override
+  String get authGenericError => 'Tapahtui virhe. Tarkista kirjautumistietosi.';
+
+  @override
+  String get authCreateAccountPrompt =>
+      'Eikö sinulla ole vielä tiliä? Luo tili';
+
+  @override
+  String get onboardingCreatingProfile =>
+      'Luodaan henkilökohtaista profiiliasi...';
+
+  @override
+  String get onboardingPreparingPlan =>
+      'Valmistelemme sinulle räätälöityä ohjelmaa.';
+
+  @override
+  String get onboardingAlmostDone => 'Olet melkein valmis!';
+
+  @override
+  String get onboardingFinalizeTitle => 'Viimeistele rekisteröityminen';
+
+  @override
+  String get onboardingCreateAccountSubtitle =>
+      'Luo tili tallentaaksesi tavoitteesi';
+
+  @override
+  String get onboardingFirstName => 'Etunimi';
+
+  @override
+  String get onboardingFirstNameRequired => 'Anna etunimi.';
+
+  @override
+  String get onboardingLastName => 'Sukunimi';
+
+  @override
+  String get onboardingLastNameRequired => 'Anna sukunimi.';
+
+  @override
+  String get onboardingAcceptTermsError =>
+      'Sinun on hyväksyttävä käyttöehdot, tietosuojakäytäntö ja EULA jatkaaksesi.';
+
+  @override
+  String get onboardingAccessApp => 'Siirry sovellukseen';
+
+  @override
+  String onboardingProfileCreationError(String error) {
+    return 'Virhe profiilia luotaessa: $error';
+  }
+
+  @override
+  String get onboardingUsNavyTitle => 'Laskenta US Navy -menetelmällä';
+
+  @override
+  String get onboardingUsNavyFillError =>
+      'Täytä tiedot oikein (mukaan lukien pituutesi edellisessä vaiheessa).';
+
+  @override
+  String get onboardingFillForRecommendation =>
+      'Täytä tietosi saadaksesi henkilökohtaisen suosituksen.';
+
+  @override
+  String get onboardingBmiNormal => 'Normaalipaino';
+
+  @override
+  String get onboardingBmiObesity => 'Lihavuus';
+
+  @override
+  String onboardingBmiInfo(String bmi, String category) {
+    return 'Painoindeksisi (BMI) on $bmi ($category).';
+  }
+
+  @override
+  String onboardingBmiAlert(String bmi, String category) {
+    return 'TERVEYSVAROITUS: Painoindeksisi (BMI) on $bmi ($category).';
+  }
+
+  @override
+  String get onboardingBmiLoseAdvice =>
+      'Terveytesi kannalta painonpudotus on erittäin suositeltavaa. Lopullinen valinta tavoitteesta on kuitenkin sinun.';
+
+  @override
+  String get onboardingBmiGainAdvice =>
+      'Painosi on alle terveellisen normin. Suosittelemme vahvasti terveellistä painonnousua.';
+
+  @override
+  String get onboardingEquipDumbbells => 'Käsipainot';
+
+  @override
+  String get onboardingEquipResistanceBand => 'Vastuskuminauha';
+
+  @override
+  String get onboardingDietVegetarian => 'Kasvissyöjä';
+
+  @override
+  String get onboardingDietVegan => 'Vegaani';
+
+  @override
+  String get onboardingHealthDiabetes => 'Diabetes';
+
+  @override
+  String get updateAvailableTitle => 'Päivitys saatavilla';
+
+  @override
+  String get updateRequiredTitle => 'Päivitys vaaditaan';
+
+  @override
+  String get maintenanceTitle => 'Huolto käynnissä';
+
+  @override
+  String get updateNowBtn => 'Päivitä nyt';
+
+  @override
+  String get updateBtn => 'Päivitä';
+
+  @override
+  String get updateLatestVersion => 'Uusin versio';
+
+  @override
+  String updateMinVersionRequired(String version) {
+    return 'Vaadittu vähimmäisversio: $version';
+  }
+
+  @override
+  String updateSoftMessage(String version) {
+    return 'Uusi versio ($version) NutriZenistä on saatavilla uusien ominaisuuksien ja korjausten kera!';
+  }
+
+  @override
+  String get updateHardDefaultMessage =>
+      'Uusi versio NutriZenistä on saatavilla! Sinun on päivitettävä sovellus jatkaaksesi.';
+
+  @override
+  String get maintenanceDefaultMessage =>
+      'NutriZen on tilapäisesti huollossa. Yritä uudelleen hetken kuluttua.';
+
+  @override
+  String get versionObsoleteMessage =>
+      'Tätä NutriZen-versiota ei enää tueta. Asenna uusin versio jatkaaksesi.';
+
+  @override
+  String get ratingTitle => 'Pidätkö NutriZenistä?';
+
+  @override
+  String get ratingBody =>
+      'Palautteesi auttaa meitä valtavasti parantamaan sovellusta! Minkä arvosanan antaisit meille?';
+
+  @override
+  String get ratingFiveStarsHint =>
+      'Kiitos! Napauta alta antaaksesi 5★ Play Kaupassa.';
+
+  @override
+  String get ratingFeedbackHint =>
+      'Kiitos palautteestasi! Ehdotuksesi auttavat meitä kehittymään.';
+
+  @override
+  String get ratingNeverShow => 'Älä näytä uudelleen';
+
+  @override
+  String get ratingRateFiveStars => 'Arvostele 5★ (Play Kauppa)';
+
+  @override
+  String get ratingThankYou => 'Kiitos arvostelustasi!';
+
+  @override
+  String get badgesYourRewards => 'Palkintosi';
+
+  @override
+  String badgesUnlockedProgress(int unlocked, int total) {
+    return '$unlocked / $total avattu';
+  }
+
+  @override
+  String get badgesCategoryStreak => 'Säännöllisyys';
+
+  @override
+  String get badgesCategorySocial => 'Yhteisö';
+
+  @override
+  String get badgesMyBadges => 'Omat merkit';
+
+  @override
+  String badgesNewUnlocked(String titles) {
+    return '🏆 Uusia merkkejä avattu: $titles!';
+  }
+
+  @override
+  String get badgeFirstMealTitle => 'Ensimmäinen herkkuaskel';
+
+  @override
+  String get badgeFirstMealDesc =>
+      'Kirjaa aivan ensimmäinen ateriasi päiväkirjaan.';
+
+  @override
+  String get badgeMacroMasterTitle => 'Makromestari';
+
+  @override
+  String get badgeMacroMasterDesc =>
+      'Saavuta proteiini-, hiilihydraatti- ja rasvatavoitteesi yhden päivän aikana.';
+
+  @override
+  String get badgeWaterMasterTitle => 'Elinvoiman valtameri';
+
+  @override
+  String get badgeWaterMasterDesc =>
+      'Saavuta nesteytystavoitteesi yhteensä 5 päivänä.';
+
+  @override
+  String get badgeCustomRecipeTitle => 'Mestarikeittiömestari';
+
+  @override
+  String get badgeCustomRecipeDesc => 'Luo ja tallenna oma resepti.';
+
+  @override
+  String get badgeFirstFastTitle => 'Sirkadiaaninen alku';
+
+  @override
+  String get badgeFirstFastDesc =>
+      'Suorita ensimmäinen paastojaksosi onnistuneesti.';
+
+  @override
+  String get badgeWarriorFastTitle => 'Aineenvaihduntasoturi';
+
+  @override
+  String get badgeWarriorFastDesc => 'Suorita yli 20 tunnin pituinen paasto.';
+
+  @override
+  String get badgeFastingStreak5Title => 'Biologinen kello';
+
+  @override
+  String get badgeFastingStreak5Desc =>
+      'Suorita 5 ohjelmaasi suunniteltua paastojaksoa.';
+
+  @override
+  String get badgeFirstWorkoutTitle => 'Liikkeellä';
+
+  @override
+  String get badgeFirstWorkoutDesc =>
+      'Kirjaa ensimmäinen urheiluharjoituksesi tai aktiviteettisi.';
+
+  @override
+  String get badgeStepTitanTitle => 'Askeltitaani';
+
+  @override
+  String get badgeStepTitanDesc =>
+      'Saavuta 10 000 askelta yhden päivän aikana.';
+
+  @override
+  String get badgeCalorieBurner500Title => 'Kaloriahjo';
+
+  @override
+  String get badgeCalorieBurner500Desc =>
+      'Polta yli 500 kcal yhdessä treenissä.';
+
+  @override
+  String get badgeFirstScanTitle => 'Ravintotarkastaja';
+
+  @override
+  String get badgeFirstScanDesc => 'Skannaa elintarvikkeen viivakoodi.';
+
+  @override
+  String get badgeEcoHero5Title => 'Ekosankari';
+
+  @override
+  String get badgeEcoHero5Desc =>
+      'Skannaa 5 tuotetta, joiden Eco-Score on A tai B.';
+
+  @override
+  String get badgeStreak3Title => 'Oikealla raiteella';
+
+  @override
+  String get badgeStreak3Desc => 'Kirjaudu sisään 3 peräkkäisenä päivänä.';
+
+  @override
+  String get badgeStreak7Title => 'Teräksinen tapa';
+
+  @override
+  String get badgeStreak7Desc => 'Ylläpidä 7 peräkkäisen päivän putkea.';
+
+  @override
+  String get badgeStreak30Title => 'NutriZen-legenda';
+
+  @override
+  String get badgeStreak30Desc => 'Saavuta 30 päivän katkeamaton putki!';
+
+  @override
+  String get badgeGoalAchievedTitle => 'Tavoite murskattu';
+
+  @override
+  String get badgeGoalAchievedDesc =>
+      'Saavuta profiilissasi määritetty tavoitepaino.';
+
+  @override
+  String get badgeProgressPhotoTitle => 'Kuvatodiste';
+
+  @override
+  String get badgeProgressPhotoDesc => 'Lisää kuva kehitysseurantagalleriaasi.';
+
+  @override
+  String get badgeSocialFirstFriendTitle => 'Tiimihenki';
+
+  @override
+  String get badgeSocialFirstFriendDesc =>
+      'Lisää ensimmäinen ystäväsi NutriZenissä.';
+
+  @override
+  String get badgeSocialChallengeJoinTitle => 'Synnynnäinen kilpailija';
+
+  @override
+  String get badgeSocialChallengeJoinDesc =>
+      'Osallistu viikoittaiseen ryhmähaasteeseen.';
+
+  @override
+  String get badgeSocialPodiumTitle => 'Palkintokorokkeella';
+
+  @override
+  String get badgeSocialPodiumDesc =>
+      'Sijoitu ystävien viikoittaisen tulostaulukon kärkikolmikkoon.';
+
+  @override
+  String get rankingFriends => 'Ystävät';
+
+  @override
+  String get rankingCountry => 'Maa';
+
+  @override
+  String get rankingWorld => 'Maailma';
+
+  @override
+  String get rankingPublic => 'Julkinen';
+
+  @override
+  String get rankingVisibility => 'Näkyvyys:';
+
+  @override
+  String get rankingHiddenTitle => 'Tulostaulukko piilotettu';
+
+  @override
+  String get rankingEnableFriendsHint =>
+      'Ota Ystävät-näkyvyys käyttöön osallistuaksesi.';
+
+  @override
+  String get rankingEnablePublicHint =>
+      'Ota Julkinen-näkyvyys käyttöön osallistuaksesi.';
+
+  @override
+  String get rankingMakeVisible => 'Tee näkyväksi';
+
+  @override
+  String get rankingNoFriendsYet =>
+      'Yksikään ystävä ei ole vielä ottanut tätä tulostaulukkoa käyttöön.';
+
+  @override
+  String get rankingNoOneYet =>
+      'Kukaan ei ole vielä liittynyt tähän tulostaulukkoon.';
+
+  @override
+  String rankingYourRank(int rank) {
+    return 'Sijoituksesi: #$rank';
+  }
+
+  @override
+  String rankingLevelShort(int level) {
+    return 'Taso $level';
+  }
+
+  @override
+  String get publicProfileTitle => 'Pelaajaprofiili';
+
+  @override
+  String get publicProfileModeration => 'Moderointi';
+
+  @override
+  String get publicProfilePrivateTitle => 'Yksityinen profiili';
+
+  @override
+  String get publicProfilePrivateDesc =>
+      'Tämä käyttäjä ei ole vielä ottanut tulostaulukoita käyttöön.';
+
+  @override
+  String get publicProfileEvolutionsTitle => '📈 Kehitys (vs. viime viikko)';
+
+  @override
+  String get publicProfileGlobalScore => 'Kokonaispisteet';
+
+  @override
+  String get publicProfileStatsTitle => '📊 Tilastot';
+
+  @override
+  String publicProfileDaysCount(int count) {
+    return '$count päivää';
+  }
+
+  @override
+  String get publicProfileStepsDay => 'Askeleet (päivä)';
+
+  @override
+  String get publicProfileAiUsed => 'Tekoälykäytöt';
+
+  @override
+  String get publicProfileGoalProgress => '🎯 Tavoitteen edistyminen';
+
+  @override
+  String get publicProfileNoWeightVariation =>
+      'Ei vielä kirjattua painonmuutosta.';
+
+  @override
+  String publicProfileWeightVariation(String delta) {
+    return 'Muutos: $delta kg';
+  }
+
+  @override
+  String get publicProfileHydration => 'Nesteytys';
+
+  @override
+  String publicProfileOfGoal(String percent) {
+    return '$percent% tavoitteesta';
+  }
+
+  @override
+  String get publicProfileFasts => 'Paastot';
+
+  @override
+  String publicProfileSessionsCount(int count) {
+    return '$count kertaa';
+  }
+
+  @override
+  String get publicProfileLastActivity => 'Viimeisin aktiviteetti';
+
+  @override
+  String get moderationReportUserTitle => 'Ilmianna tämä käyttäjä';
+
+  @override
+  String get moderationReportContentTitle => 'Ilmianna tämä sisältö';
+
+  @override
+  String get moderationReportDuelTitle =>
+      'Ilmianna tämä kaksintaistelu / haaste';
+
+  @override
+  String get moderationEulaNotice =>
+      'NutriZen noudattaa nollatoleranssia loukkaavaa sisältöä kohtaan (EULA). Ilmiannot käsitellään 24 tunnin kuluessa.';
+
+  @override
+  String get moderationReasonLabel => 'Ilmiannon syy:';
+
+  @override
+  String get moderationReasonInappropriate => 'Sopimaton tai loukkaava sisältö';
+
+  @override
+  String get moderationReasonIndecent =>
+      'Sopimaton kehityskuva tai profiilikuva';
+
+  @override
+  String get moderationReasonHarassment => 'Häirintä tai asiaton käytös';
+
+  @override
+  String get moderationReasonSpam => 'Roskaposti tai identiteettivarkaus';
+
+  @override
+  String get moderationReasonVulgarWager =>
+      'Sopimaton tai alatyylinen panos/haasteteksti';
+
+  @override
+  String get moderationReasonOther => 'Muu syy';
+
+  @override
+  String get moderationSendReport => 'Lähetä ilmianto';
+
+  @override
+  String get moderationReportSent =>
+      'Ilmianto lähetetty. Käsitellään 24 tunnin kuluessa EULA-käytäntömme mukaisesti.';
+
+  @override
+  String get moderationBlockUserTitle => 'Estä tämä käyttäjä?';
+
+  @override
+  String get moderationBlockUserDesc =>
+      'Tämä käyttäjä ei voi enää haastaa sinua, nähdä yhteisötoimintaasi tai olla vuorovaikutuksessa kanssasi. Voit poistaa eston milloin tahansa.';
+
+  @override
+  String moderationBlockNamedDesc(String name) {
+    return '$name ei voi enää haastaa sinua, nähdä yhteisötoimintaasi tai olla vuorovaikutuksessa kanssasi.';
+  }
+
+  @override
+  String get moderationUserBlocked => 'Käyttäjä estetty.';
+
+  @override
+  String moderationNamedBlocked(String name) {
+    return '$name on estetty.';
+  }
+
+  @override
+  String get moderationBlockUserAction => 'Estä käyttäjä';
+
+  @override
+  String get socialTabDuels => 'Kaksintaistelut';
+
+  @override
+  String get socialTabRanking => 'Tulostaulukko';
+
+  @override
+  String get socialTabSuccess => 'Saavutukset';
+
+  @override
+  String get socialAddFriend => 'Lisää ystävä';
+
+  @override
+  String get socialAddFriendDesc =>
+      'Syötä ystäväsi sähköpostiosoite tai yksilöllinen tunniste aloittaaksesi kaksintaisteluita ja vertaillaksesi edistymistänne.';
+
+  @override
+  String get socialFriendAdded => 'Ystävä lisätty onnistuneesti! 🎉';
+
+  @override
+  String get socialNoFriendsTitle => 'Ei vielä ystäviä';
+
+  @override
+  String get socialNoFriendsDesc =>
+      'Lisää ystäviäsi vertaillaksesi aktiviteettejanne ja aloittaaksesi viikoittaisia haasteita!';
+
+  @override
+  String get socialNoRecentActivityTitle => 'Ei viimeaikaista toimintaa';
+
+  @override
+  String get socialNoRecentActivityDesc =>
+      'Ystäviesi saavutukset ja avatut pokaalit näkyvät täällä!';
+
+  @override
+  String get socialCompareFriends => '📊 Vertailu ystävien kanssa';
+
+  @override
+  String get socialActiveDuels => '⚔️ Käynnissä olevat kaksintaistelut';
+
+  @override
+  String get socialFinishedDuels => '🏁 Päättyneet kaksintaistelut';
+
+  @override
+  String get socialChallengeFriend => 'Haasta tämä ystävä';
+
+  @override
+  String get socialSendStrength => 'Lähetä tsemppiä 💪';
+
+  @override
+  String socialStrengthSent(String name) {
+    return 'Tsemppiä lähetetty käyttäjälle $name! 💪';
+  }
+
+  @override
+  String socialCongratsSent(String name) {
+    return 'Onnittelut lähetetty käyttäjälle $name! 👏';
+  }
+
+  @override
+  String get socialLikeRemoved => 'Tykkäys poistettu.';
+
+  @override
+  String socialFriendUnlockedBadge(String friend, String badge) {
+    return '$friend avasi merkin $badge';
+  }
+
+  @override
+  String socialChallengesYou(String name) {
+    return '$name haastaa sinut!';
+  }
+
+  @override
+  String get socialAcceptDuel => 'Hyväksy ⚔️';
+
+  @override
+  String get socialWaitingFriend => 'Odotetaan ystäväsi vastausta...';
+
+  @override
+  String socialInvitationSent(String name) {
+    return 'Kutsu lähetetty käyttäjälle $name';
+  }
+
+  @override
+  String get socialYouLead => 'Johdat 👑';
+
+  @override
+  String socialDefeatAgainst(String name) {
+    return 'Tappio käyttäjää $name vastaan';
+  }
+
+  @override
+  String get socialLaunchDuel => 'Aloita haaste';
+
+  @override
+  String socialDuelLaunched(String name) {
+    return 'Haaste lähetetty käyttäjälle $name! 🔥';
+  }
+
+  @override
+  String get socialDuelLaunchError => 'Virhe haastetta aloitettaessa.';
+
+  @override
+  String get socialDuelTypeLabel => 'Lajin tyyppi:';
+
+  @override
+  String get socialDuelDurationLabel => 'Kaksintaistelun kesto:';
+
+  @override
+  String socialDuelGoalLabel(String unit) {
+    return 'Tavoite ($unit):';
+  }
+
+  @override
+  String get socialDuelTypeHydration => 'Nesteytys (Vesi 💧)';
+
+  @override
+  String get socialDuelTypeFasting => 'Paasto (Tunnit ⏱️)';
+
+  @override
+  String get socialDuelTypeSport => 'Urheilu (Poltetut kalorit 🔥)';
+
+  @override
+  String get menuDayTitle => 'Päivän ruokalista';
+
+  @override
+  String get menuWeekTitle => 'Viikko';
+
+  @override
+  String get menuGenerateAi => 'Luo tekoälyruokalista';
+
+  @override
+  String get menuMealsToInclude => 'Sisällytettävät ateriat:';
+
+  @override
+  String get menuRecipeDifficulty => 'Reseptien vaikeustaso';
+
+  @override
+  String get menuPreferencesHint => 'Mieltymykset (esim. ei lihaa)';
+
+  @override
+  String get menuNoRestriction => 'Ei rajoituksia';
+
+  @override
+  String get menuNoMealPlanned =>
+      'Tälle päivälle ei ole suunniteltu aterioita.';
+
+  @override
+  String get menuAddToTracker => 'Lisää seurantaan';
+
+  @override
+  String menuMealAdded(String name) {
+    return '$name lisätty!';
+  }
+
+  @override
+  String get menuIngredients => 'Ainesosat';
+
+  @override
+  String get menuPreparation => 'Valmistus';
+
+  @override
+  String get menuRequiredUtensils => 'Tarvittavat välineet';
+
+  @override
+  String get menuRecipe => 'Resepti';
+
+  @override
+  String get menuMeal => 'Ateria';
+
+  @override
+  String get menuNoInstructions => 'Ohjeita ei ole saatavilla.';
+
+  @override
+  String get menuShoppingListTitle => '🛒 Ostoslistani';
+
+  @override
+  String get menuViewLastShoppingList => 'Näytä viimeisin ostoslistani (Auto)';
+
+  @override
+  String get menuNoUpcomingIngredients =>
+      'Ei ainesosia tuleville suunnitelluille aterioille.';
+
+  @override
+  String get menuDailySuggestion => 'Päivän ehdotus (TheMealDB)';
+
+  @override
+  String get menuFetchingRecipes => 'Haetaan TheMealDB-reseptejä...';
+
+  @override
+  String get menuTheMealDbSuccess =>
+      'TheMealDB-ruokalista luotu onnistuneesti!';
+
+  @override
+  String get menuFridgeAiBtn => 'Luo hävikkiresepti jääkaapista';
+
+  @override
+  String menuFridgeAiDesc(int calories) {
+    return 'Valitse tai kirjoita jääkaappisi jämät: tekoäly luo tavoitteeseesi ($calories kcal/pv) sopivan tasapainoisen reseptin.';
+  }
+
+  @override
+  String get menuFridgeSelectIngredient =>
+      'Valitse tai kirjoita vähintään yksi ainesosa.';
+
+  @override
+  String menuFridgeCreated(String name) {
+    return 'Jääkaappiresepti luotu: $name!';
+  }
+
+  @override
+  String get menuFridgeBalancedDefault => 'Tasapainoinen jääkaappiresepti';
+
+  @override
+  String menuGenerationError(String error) {
+    return 'Virhe ruokalistaa luotaessa: $error';
+  }
+
+  @override
+  String get menuAiLimitFree =>
+      '5 tekoälykutsun päiväraja saavutettu (Ilmaisversio). Päivitä Premiumiin!';
+
+  @override
+  String get menuAiInvalidResponse => 'Virheellinen tekoälyvastaus';
+
+  @override
+  String get mainNoVisibleTabs =>
+      'Ei näkyviä välilehtiä. Hallitse välilehtiä oikean yläkulman valikosta ottaaksesi ne näkyviin.';
+
+  @override
+  String mainFoodAdded(String name) {
+    return '\"$name\" lisätty seurantaan.';
+  }
+
+  @override
+  String get mainFoodDeleted => 'Ruoka poistettu.';
+
+  @override
+  String get mainFastingSaved => 'Paastojakso tallennettu!';
+
+  @override
+  String get mainFastingDeleted => 'Paastojakso poistettu.';
+
+  @override
+  String get mainScanDeleted => 'Skannattu tuote poistettu.';
+
+  @override
+  String get mainMealPlanDeleted => 'Suunniteltu ateria poistettu.';
+
+  @override
+  String mainActivityAdded(String name) {
+    return 'Aktiviteetti \"$name\" lisätty.';
+  }
+
+  @override
+  String get mainActivityDeleted => 'Aktiviteetti poistettu.';
+
+  @override
+  String mainWeightSaved(String weight) {
+    return 'Paino $weight kg tallennettu.';
+  }
+
+  @override
+  String get mainWeightDeleted => 'Paino poistettu.';
+
+  @override
+  String mainWaterAdded(String liters) {
+    return '$liters L vettä lisätty.';
+  }
+
+  @override
+  String get dashboardDaySummary => 'Päivän yhteenveto';
+
+  @override
+  String get dashboardHealthScore => 'Terveyspisteet';
+
+  @override
+  String get dashboardHowScoreCalculated => 'Miten nämä pisteet lasketaan?';
+
+  @override
+  String get dashboardAddDataForScore =>
+      'Lisää aterioita, aktiviteetteja ja muita tietoja saadaksesi päivittäiset hyvinvointipisteesi.';
+
+  @override
+  String get dashboardTouchDayHint =>
+      'Napauta päivää nähdäksesi sen ravintotiedot.';
+
+  @override
+  String get dashboardDailyChallenge => 'Päivän haaste';
+
+  @override
+  String get dashboardChallengeDone => 'Haaste suoritettu!';
+
+  @override
+  String get dashboardChallengeDoneToast =>
+      '🎉 Päivän haaste suoritettu! Hienoa työtä!';
+
+  @override
+  String get dashboardClickToGenerateChallenge =>
+      'Napauta tästä luodaksesi päivän haasteesi!';
+
+  @override
+  String get dashboardEcoScoreDay => 'Päivän Eco-Score';
+
+  @override
+  String get dashboardGoalsAndImpact => 'Tavoitteet & Vaikutus';
+
+  @override
+  String get dashboardAddWater => 'Lisää vettä';
+
+  @override
+  String dashboardCurrentStreak(int count) {
+    return 'Nykyinen putki: $count pv';
+  }
+
+  @override
+  String get dashboardKeepStreakHint =>
+      'Pidä putkesi käynnissä kirjautumalla joka päivä ansaitaksesi palkintoja!';
+
+  @override
+  String get dashboardAskAiReview => 'Pyydä tekoälyltä katsaus';
+
+  @override
+  String get dashboardAddDataForAnalysis =>
+      'Lisää tietoja saadaksesi analyysin.';
+
+  @override
+  String get dashboardAllMeals => 'Kaikki ateriat';
+
+  @override
+  String get caloriesDailyTitle => 'Päivän kalorit';
+
+  @override
+  String get caloriesConsumed => 'Syödyt kalorit';
+
+  @override
+  String get caloriesNoFood => 'Ei kirjattuja ruokia';
+
+  @override
+  String get caloriesAddFood => 'Lisää ruoka';
+
+  @override
+  String get caloriesAddFoodManually => 'Lisää ruoka käsin';
+
+  @override
+  String get caloriesDescribeMealForAi => 'Kuvaile ateriasi tekoälylle';
+
+  @override
+  String get caloriesDescribeMealPrompt => 'Kuvaile ateriasi.';
+
+  @override
+  String get caloriesCreateRecipe => 'Luo resepti';
+
+  @override
+  String get caloriesCreateCustomRecipe => 'Luo oma resepti';
+
+  @override
+  String get caloriesCustomRecipe => 'Oma resepti';
+
+  @override
+  String get caloriesAddIngredient => 'Lisää ainesosa';
+
+  @override
+  String get caloriesIngredient => 'Ainesosa';
+
+  @override
+  String get caloriesGramsConsumed => 'Syödyt grammat';
+
+  @override
+  String get caloriesDeleteFoodQuestion => 'Poistetaanko tämä ruoka?';
+
+  @override
+  String get caloriesEstimatedByAi => 'Tekoälyn arvioima';
+
+  @override
+  String get caloriesEstimatedByVisionAi =>
+      'Ateria arvioitu Vision-tekoälyllä!';
+
+  @override
+  String get caloriesPhotoLimitFree =>
+      'Olet saavuttanut 1 tekoälykuva-analyysin päivärajan (Ilmaisversio). Päivitä Premiumiin rajatonta käyttöä varten!';
+
+  @override
+  String get caloriesAiLimitFree =>
+      'Olet saavuttanut 5 tekoälykutsun päivärajan (Ilmaisversio). Päivitä Premiumiin rajatonta käyttöä varten!';
+
+  @override
+  String get fastingNoActive => 'Ei käynnissä olevaa paastoa';
+
+  @override
+  String get fastingStartTitle => 'Aloita paasto';
+
+  @override
+  String get fastingChoosePlan => 'Valitse paasto-ohjelma';
+
+  @override
+  String get fastingConfigureAndStart => 'Määritä ja aloita paasto';
+
+  @override
+  String get fastingStartPlanned => 'Aloita suunniteltu paasto';
+
+  @override
+  String get fastingEndAndSave => 'Lopeta ja tallenna paasto';
+
+  @override
+  String get fastingEndQuestion => 'Lopetetaanko paasto?';
+
+  @override
+  String get fastingEndConfirm =>
+      'Haluatko lopettaa ja tallentaa nykyisen paastojaksosi?';
+
+  @override
+  String get fastingNotFeelingWell => 'En voi hyvin (Lopeta)';
+
+  @override
+  String get fastingSessionCancelled => 'Jakso peruutettu';
+
+  @override
+  String get fastingGoalReachedTitle => '🎉 Paastotavoite saavutettu!';
+
+  @override
+  String get fastingElapsedTime => 'Kulunut aika';
+
+  @override
+  String get fastingStartTime => 'Aloitusaika';
+
+  @override
+  String get fastingEstimatedEndTime => 'Arvioitu päättymisaika';
+
+  @override
+  String get fastingHistoryTitle => 'Paastohistoria';
+
+  @override
+  String get fastingSummaryTitle => 'Paastoyhteenveto';
+
+  @override
+  String get fastingNoPlannedDay =>
+      'Tälle päivälle ei ole suunniteltu paastoa.';
+
+  @override
+  String get fastingNoRecent => 'Ei viimeaikaisia paastoja.';
+
+  @override
+  String get fastingAddToDay => 'Lisää paasto tälle päivälle';
+
+  @override
+  String get fastingAlreadyActive => 'Paasto on jo käynnissä...';
+
+  @override
+  String get fastingPremiumPlanOnly =>
+      'Tämä paasto-ohjelma on vain Premium-jäsenille.';
+
+  @override
+  String get fastingFutureWarning =>
+      'Tämä paasto on suunniteltu tulevaisuuteen.\nVoit aloittaa sen oikeana päivänä.';
+
+  @override
+  String get fastingProlongedWarning =>
+      'Pitkä paasto (>24h). Kuuntele kehoasi.';
+
+  @override
+  String get fastingSessions => 'Jaksot';
+
+  @override
+  String get fastingGoalsReached => 'Saavutetut tavoitteet';
+
+  @override
+  String get fastingGoalReached => 'Tavoite saavutettu';
+
+  @override
+  String get fastingGoalNotReached => 'Ei saavutettu';
+
+  @override
+  String get activitiesAddTitle => 'Lisää aktiviteetti';
+
+  @override
+  String get activitiesAddManually => 'Lisää aktiviteetti käsin';
+
+  @override
+  String get activitiesDescribeWorkout => 'Kuvaile treenisi';
+
+  @override
+  String get activitiesDescribeRequired => 'Kuvaile aktiviteettisi.';
+
+  @override
+  String get activitiesFillRequired => 'Täytä Kuvaus- ja Kesto-kentät';
+
+  @override
+  String get activitiesEstimateCaloriesAi =>
+      'Arvioi poltetut kalorit (Tekoäly)';
+
+  @override
+  String get activitiesActivityType => 'Aktiviteetin tyyppi';
+
+  @override
+  String get activitiesNoActivityDate =>
+      'Tälle päivälle ei ole kirjattu aktiviteetteja. Lisää yksi!';
+
+  @override
+  String get activitiesDeleteQuestion => 'Poistetaanko aktiviteetti?';
+
+  @override
+  String get activitiesWeeklyGoal => 'Viikkotavoite';
+
+  @override
+  String get activitiesGenerateAtGym => 'Luo treeni (Olen salilla!)';
+
+  @override
+  String get activitiesGenerateWeeklyPlan => 'Luo viikko-ohjelma';
+
+  @override
+  String get activitiesValidateSession => 'Vahvista tämä treeni';
+
+  @override
+  String get activitiesSession => 'Treeni';
+
+  @override
+  String get activitiesBeginner => '🟢 Aloittelija';
+
+  @override
+  String get activitiesIntermediate => '🟡 Keskitaso';
+
+  @override
+  String get activitiesAdvanced => '🔴 Edistynyt';
+
+  @override
+  String get evolutionWeightTitle => 'Painon kehitys';
+
+  @override
+  String get evolutionSaveWeight => 'Tallenna painoni';
+
+  @override
+  String get evolutionNoWeight => 'Ei kirjattuja painomittauksia.';
+
+  @override
+  String get evolutionAddOneWeightChart =>
+      'Lisää vähintään yksi punnitus nähdäksesi kaavion.';
+
+  @override
+  String get evolutionAddTwoWeightsProj =>
+      'Lisää vähintään kaksi punnitusta aktivoidaksesi ennusteet.';
+
+  @override
+  String get evolutionDeleteWeightQuestion => 'Poistetaanko punnitus?';
+
+  @override
+  String get evolutionDeletePhotoQuestion => 'Poistetaanko kuva?';
+
+  @override
+  String get evolutionPhotoDeleteWarning => 'Tämä kuva poistetaan pysyvästi.';
+
+  @override
+  String get evolutionHistoryProjectionGoal => 'Historia • Ennuste • Tavoite';
+
+  @override
+  String get evolutionAiProjections8Weeks =>
+      'Tekoälyennusteet käytössä 8 viikolle';
+
+  @override
+  String get evolutionGoalHistory => 'Tavoitehistoria';
+
+  @override
+  String get evolutionSetNewGoal => 'Aseta uusi tavoite';
+
+  @override
+  String get evolutionNewGoalSaved =>
+      'Uusi tavoite asetettu! Kohti onnistumista!';
+
+  @override
+  String get evolutionCongratulations =>
+      '🎉 Onneksi olkoon! Tavoite saavutettu!';
+
+  @override
+  String get scanProductDetails => 'Tuotteen tiedot';
+
+  @override
+  String get scanBarcodeTitle => 'Skannaa viivakoodi';
+
+  @override
+  String get scanMultiShopping => 'Moniskannaus / Ostokset';
+
+  @override
+  String get scanScannedCodes => 'Skannatut koodit';
+
+  @override
+  String get scanNoProduct => 'Ei skannattuja tuotteita';
+
+  @override
+  String get scanNotFound => 'Tuotetta ei löytynyt tällä viivakoodilla.';
+
+  @override
+  String get scanDeleteQuestion => 'Poistetaanko tämä skannaus?';
+
+  @override
+  String get scanAddToJournal => 'Lisää päiväkirjaan';
+
+  @override
+  String get scanNutritionPer100g => 'Ravintosisältö (per 100g)';
+
+  @override
+  String get scanBetterAlternatives =>
+      'Paremmat vaihtoehdot samassa kategoriassa';
+
+  @override
+  String get scanNoBetterAlternative =>
+      'Tästä kategoriasta ei löytynyt parempaa vaihtoehtoa.';
+
+  @override
+  String get scanEcoScoreOfficial => 'Tuotteen Eco-Score (Virallinen)';
+
+  @override
+  String get scanEcoScoreAi => 'Tuotteen Eco-Score (Tekoälyn arvioima)';
+
+  @override
+  String get scanAdditivesOfficial => 'Lisäaineet (Viralliset tiedot)';
+
+  @override
+  String get scanVeganProduct => 'Vegaaninen tuote (Vegan)';
+
+  @override
+  String get scanVegetarianProduct => 'Kasvissyöjälle sopiva tuote';
+
+  @override
+  String get scanVegetarianUnknown => 'Kasvisruokastatus tuntematon';
+
+  @override
+  String get scanLimitFree =>
+      '5 tekoälyskannauksen raja saavutettu (Ilmaisversio). Päivitä Premiumiin!';
+
+  @override
+  String get subUpgradeVip => 'Päivitä NutriZen VIP:iin';
+
+  @override
+  String get subMonthly => 'Kuukausitilaus';
+
+  @override
+  String get subAnnual => 'Vuositilaus';
+
+  @override
+  String get subSave20 => 'SÄÄSTÄ 20 %';
+
+  @override
+  String get subCancelAnytime =>
+      'Ei sitoutumista, peruutettavissa milloin tahansa';
+
+  @override
+  String get subManage => 'Hallitse tilausta';
+
+  @override
+  String get subCancel => 'Peruuta tilaus';
+
+  @override
+  String get subFeaturesTitle => 'Tilauksen ominaisuudet';
+
+  @override
+  String get subWelcomeVip =>
+      '🎉 Tervetuloa NutriZen VIP -jäseneksi! Ominaisuutesi on avattu.';
+
+  @override
+  String get subVipCongrats =>
+      'Onneksi olkoon! Käytössäsi on kaikki ominaisuudet rajattomasti.';
+
+  @override
+  String get subRestoreSuccess =>
+      'Ostokset palautettu onnistuneesti! VIP-tilaa synkronoidaan 🎉';
+
+  @override
+  String get subRestoreNone => 'Palautettavaa aktiivista tilausta ei löytynyt.';
+
+  @override
+  String get subOfferUnavailable =>
+      'Tarjous ei ole tällä hetkellä saatavilla. Yritä uudelleen.';
+
+  @override
+  String get subOffersUnavailableRetry =>
+      'Tarjoukset eivät saatavilla — Yritä uudelleen';
+
+  @override
+  String get subPremiumFeature => 'Premium-ominaisuus';
+
+  @override
+  String get subPremiumOnly => 'Tämä ominaisuus on vain Premium-jäsenille.';
+
+  @override
+  String get subYourCreditsToday => 'Krediittisi & Rajat (Tänään)';
+
+  @override
+  String get subFeatureUnlimitedPhoto => 'Rajattomat tekoälykuva-analyysit';
+
+  @override
+  String get subFeatureUnlimitedAi => 'Rajattomat tekoälymallin API-kutsut';
+
+  @override
+  String get subFeatureWeeklyMenus => 'Koko viikon ruokalistojen luonti';
+
+  @override
+  String get subFeatureExtendedHistory => 'Laajennettu tietohistoria';
+
+  @override
+  String get subFeatureProactiveAi =>
+      'Henkilökohtaiset ja ennakoivat tekoälyvinkit';
+
+  @override
+  String get subFeatureAdvancedFasting =>
+      'Edistyneet paasto-ohjelmat (20:4, OMAD, 36h)';
+
+  @override
+  String get subFeatureUnlimitedScans =>
+      'Rajattomat ja nopeammat tekoälytuoteskannaukset';
+
+  @override
+  String get profileTitle => 'Profiili';
+
+  @override
+  String get profileMyProfileAndGoals => 'Profiilini ja tavoitteet';
+
+  @override
+  String get profileMainGoal => 'Päätavoite';
+
+  @override
+  String get profileDailyNutritionGoals => 'Päivittäiset ravintotavoitteet';
+
+  @override
+  String get profileGoalsUpdated => 'Tavoitteet päivitetty!';
+
+  @override
+  String get profileWeightKg => 'Paino (kg)';
+
+  @override
+  String get profileCurrentWeightKg => 'Nykyinen paino (kg)';
+
+  @override
+  String get profileTargetWeightKg => 'Tavoitepaino (kg)';
+
+  @override
+  String get profileCaloriesKcal => 'Kalorit (kcal)';
+
+  @override
+  String get profileProteinsG => 'Proteiinit (g)';
+
+  @override
+  String get profileWaterLiters => 'Vesi (litraa)';
+
+  @override
+  String get profileAppTheme => 'Sovelluksen teema';
+
+  @override
+  String get profileTheme => 'Teema';
+
+  @override
+  String get profileTrainAtGym => 'Harjoittelen kuntosalilla';
+
+  @override
+  String get profileMyHomeEquipment => 'Kotivälineeni';
+
+  @override
+  String get profileLegalAndGdpr => 'Oikeudelliset tiedot & GDPR';
+
+  @override
+  String get profileTermsCguEula => 'Käyttöehdot (CGU & EULA)';
+
+  @override
+  String get profilePrivacyGdpr => 'Tietosuoja (GDPR)';
+
+  @override
+  String get profileMedicalWarning => 'Lääketieteellinen & terveysvaroitus';
+
+  @override
+  String get profileDeleteAccountTitle => 'Poistetaanko tili pysyvästi?';
+
+  @override
+  String get profileDeleteAccountBtn => 'Poista tilini ja tietoni';
+
+  @override
+  String get profileDeleteAccountConfirmBtn => 'Kyllä, poista kaikki';
+
+  @override
+  String get profileDeleteAccountWarning =>
+      'Varoitus: Tätä toimintoa ei voi peruuttaa.\n\nKaikki sinuun liittyvät tiedot (profiili, ravintopäiväkirja, kehityskuvat, painohistoria, paastot, aktiviteetit, merkit, haasteet) poistetaan pysyvästi palvelimiltamme GDPR:n mukaisesti.\n\nHaluatko varmasti jatkaa?';
+
+  @override
+  String get profileDeleteAccountReauth =>
+      'Turvallisuussyistä vahvista salasanasi ennen kaikkien tietojesi pysyvää poistamista.';
+
+  @override
+  String get profileHiddenTabs => 'Piilotetut välilehdet';
+
+  @override
+  String get profileDragToReorder => 'Vedä järjestääksesi uudelleen';
+
+  @override
+  String get profileDeduceGoalAi => 'Päättele tavoite tekoälyllä';
 }
