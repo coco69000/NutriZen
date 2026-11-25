@@ -78,16 +78,20 @@ Future<void> main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   // 1. Activation de Play Integrity / App Attest via Firebase App Check
-  await FirebaseAppCheck.instance.activate(
-    providerAndroid:
-        kReleaseMode
-            ? const AndroidPlayIntegrityProvider()
-            : const AndroidDebugProvider(),
-    providerApple:
-        kReleaseMode
-            ? const AppleAppAttestWithDeviceCheckFallbackProvider()
-            : const AppleDebugProvider(),
-  );
+  try {
+    await FirebaseAppCheck.instance.activate(
+      providerAndroid:
+          kReleaseMode
+              ? const AndroidPlayIntegrityProvider()
+              : const AndroidDebugProvider(),
+      providerApple:
+          kReleaseMode
+              ? const AppleAppAttestWithDeviceCheckFallbackProvider()
+              : const AppleDebugProvider(),
+    );
+  } catch (e) {
+    debugPrint("Erreur FirebaseAppCheck: $e");
+  }
 
   // 2. Initialisation de RevenueCat avec la clé API
   if (!kIsWeb) {
@@ -95,9 +99,6 @@ Future<void> main() async {
   }
 
   await initializeDateFormatting(null, null);
-
-  // Initialisation des services IA et Intelligence Locale
-  await SL.initAll();
 
   // NOUVEAU: Vérifier si l'onboarding est terminé
   final prefs = await SharedPreferences.getInstance();
@@ -134,6 +135,11 @@ Future<void> main() async {
   }
 
   runApp(NutritionApp(onboardingCompleted: onboardingCompleted));
+
+  // Initialiser les notifications après le lancement de l'UI (sans bloquer l'écran)
+  SL.initAll().catchError((e) {
+    debugPrint("Erreur init services: $e");
+  });
 }
 
 Future<void> _initRevenueCat() async {
@@ -176,7 +182,8 @@ class NutritionApp extends StatelessWidget {
       builder: (context, currentMode, _) {
         return MaterialApp(
           navigatorKey: appNavigatorKey,
-          title: AppLocalizations.of(context)!.appTitle,
+          onGenerateTitle:
+              (context) => AppLocalizations.of(context)?.appTitle ?? 'NutriZen',
           debugShowCheckedModeBanner: false,
           builder: (context, child) {
             return ForceUpdateGate(
@@ -2797,10 +2804,19 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
 
   // NOUVEAU: Initialisation des onglets par défaut
   List<UserTab> _getDefaultTabs() {
+    AppLocalizations? l10n;
+    if (mounted) {
+      try {
+        l10n = AppLocalizations.of(context);
+      } catch (_) {
+        l10n = null;
+      }
+    }
+
     return [
       UserTab(
         id: 'dashboard',
-        title: AppLocalizations.of(context)!.dashboard,
+        title: l10n?.dashboard ?? 'Tableau de Bord',
         icon: Icons.dashboard,
         builder:
             (context) => DashboardTab(
@@ -2842,7 +2858,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       ),
       UserTab(
         id: 'calories',
-        title: AppLocalizations.of(context)!.calories,
+        title: l10n?.calories ?? 'Calories',
         icon: Icons.timeline,
         builder:
             (context) => CaloriesTab(
@@ -2857,7 +2873,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       ),
       UserTab(
         id: 'fasting',
-        title: AppLocalizations.of(context)!.fasting,
+        title: l10n?.fasting ?? 'Jeûne',
         icon: Icons.watch_later_outlined,
         builder:
             (context) =>
@@ -2875,7 +2891,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       ),
       UserTab(
         id: 'activities',
-        title: AppLocalizations.of(context)!.activities,
+        title: l10n?.activities ?? 'Activités',
         icon: Icons.fitness_center,
         builder:
             (context) => ActivitiesTab(
@@ -2890,7 +2906,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       ),
       UserTab(
         id: 'evolution',
-        title: AppLocalizations.of(context)!.evolution,
+        title: l10n?.evolution ?? 'Évolution',
         icon: Icons.show_chart,
         builder:
             (context) => EvolutionTab(
@@ -2907,7 +2923,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       ),
       UserTab(
         id: 'scan_history',
-        title: AppLocalizations.of(context)!.scanHistory,
+        title: l10n?.scanHistory ?? 'Historique Scans',
         icon: Icons.qr_code_scanner,
         builder:
             (context) => ScanHistoryTab(
@@ -2920,7 +2936,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       ),
       UserTab(
         id: 'menu_planning',
-        title: AppLocalizations.of(context)!.menuPlanning,
+        title: l10n?.menuPlanning ?? 'Menus & IA',
         icon: Icons.restaurant_menu,
         builder:
             (context) =>
@@ -2940,7 +2956,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       ),
       UserTab(
         id: 'subscription',
-        title: AppLocalizations.of(context)!.subscription,
+        title: l10n?.subscription ?? 'Abonnement',
         icon: Icons.workspace_premium,
         builder:
             (context) => SubscriptionPage(
@@ -2951,7 +2967,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       ),
       UserTab(
         id: 'social',
-        title: AppLocalizations.of(context)!.social,
+        title: l10n?.social ?? 'Social & Défis',
         icon: Icons.groups,
         builder:
             (context) => SocialTab(
