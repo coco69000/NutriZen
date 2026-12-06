@@ -100,10 +100,13 @@ Future<void> main() async {
 
   await initializeDateFormatting(null, null);
 
-  // NOUVEAU: Vérifier si l'onboarding est terminé
+  // NOUVEAU: Vérifier si l'onboarding est terminé (ou si l'utilisateur est déjà connecté)
   final prefs = await SharedPreferences.getInstance();
-  final bool onboardingCompleted =
-      prefs.getBool('onboardingCompleted') ?? false;
+  bool onboardingCompleted = prefs.getBool('onboardingCompleted') ?? false;
+  if (!onboardingCompleted && FirebaseAuth.instance.currentUser != null) {
+    onboardingCompleted = true;
+    await prefs.setBool('onboardingCompleted', true);
+  }
 
   // Charger le thème depuis les préférences
   final String? savedTheme = prefs.getString('app_theme_mode');
@@ -712,6 +715,15 @@ class SubscriptionService {
     }
   }
 
+  bool _isFirestoreSubActive(Map<String, dynamic>? data) {
+    if (data == null || data['isPremium'] != true) return false;
+    final exp = data['expirationDate'];
+    if (exp is Timestamp) {
+      return exp.toDate().isAfter(DateTime.now());
+    }
+    return true;
+  }
+
   /// Vérifie le statut Premium (Firestore fait foi pour le backend; fallback SDK si besoin)
   Future<bool> getIsPremium() async {
     try {
@@ -722,7 +734,7 @@ class SubscriptionService {
               .collection('subscription')
               .doc('status')
               .get();
-      if (doc.exists && (doc.data()?['isPremium'] ?? false)) {
+      if (doc.exists && _isFirestoreSubActive(doc.data())) {
         return true;
       }
     } catch (_) {}
@@ -745,7 +757,7 @@ class SubscriptionService {
         .collection('subscription')
         .doc('status')
         .snapshots()
-        .map((doc) => doc.exists && (doc.data()?['isPremium'] ?? false));
+        .map((doc) => doc.exists && _isFirestoreSubActive(doc.data()));
   }
 }
 
@@ -989,9 +1001,11 @@ class _SetNewGoalScreenState extends State<SetNewGoalScreen> {
       case 'sedentary':
         activityMultiplier = 1.2;
         break;
+      case 'light':
       case 'lightly_active':
         activityMultiplier = 1.375;
         break;
+      case 'moderate':
       case 'moderately_active':
         activityMultiplier = 1.55;
         break;
@@ -1074,8 +1088,13 @@ class _SetNewGoalScreenState extends State<SetNewGoalScreen> {
       DropdownMenuItem(value: 'gain', child: Text(AppLocalizations.of(context)!.goalGain)),
     ];
 
-    return Scaffold(
-      appBar: AppBar(title: Text(AppLocalizations.of(context)!.evolutionSetNewGoal)),
+    return PopScope(
+      canPop: false,
+      child: Scaffold(
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        title: Text(AppLocalizations.of(context)!.evolutionSetNewGoal),
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24.0),
         child: Form(
@@ -1096,7 +1115,22 @@ class _SetNewGoalScreenState extends State<SetNewGoalScreen> {
                   border: OutlineInputBorder(),
                 ),
                 items: items,
-                onChanged: (v) => setState(() => _goalType = v!),
+                onChanged: (v) {
+                  if (v == null) return;
+                  setState(() {
+                    _goalType = v;
+                    if (_goalType == 'lose') {
+                      _targetWeight = widget.userProfile.weight * 0.95;
+                    } else if (_goalType == 'gain') {
+                      _targetWeight = widget.userProfile.weight * 1.05;
+                    } else {
+                      _targetWeight = widget.userProfile.weight;
+                    }
+                    _targetWeightController.text =
+                        _targetWeight.toStringAsFixed(1);
+                    _validateTargetWeight(_targetWeightController.text);
+                  });
+                },
               ),
               const SizedBox(height: 20),
               TextFormField(
@@ -1160,6 +1194,7 @@ class _SetNewGoalScreenState extends State<SetNewGoalScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 }
@@ -1403,12 +1438,19 @@ class AuthScreen extends StatefulWidget {
 class _AuthScreenState extends State<AuthScreen> {
   final AuthService _auth = AuthService();
   final _formKey = GlobalKey<FormState>();
+  final _emailController = TextEditingController();
   String _email = '';
   String _password = '';
   String _errorMessage = '';
   // SUPPRIMÉ: La variable _isLogin n'est plus nécessaire, cet écran ne gère que la connexion.
   bool _isLoading = false;
   bool _obscurePassword = true;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    super.dispose();
+  }
 
   // CORRECTION: La fonction ne gère plus que la connexion.
   // Dans main.dart, à l'intérieur de class _AuthScreenState
@@ -1438,11 +1480,12 @@ class _AuthScreenState extends State<AuthScreen> {
 
         // Le StreamBuilder de AuthWrapper gère automatiquement le passage à MyAppTabsWrapper.
         // Si AuthScreen a été empilé au-dessus d'un autre écran, on le dépile simplement.
-        if (Navigator.of(context).canPop()) {
+        if (mounted && Navigator.of(context).canPop()) {
           Navigator.of(context).pop();
         }
       }
     } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
       String msg;
       switch (e.code) {
         case 'user-not-found':
@@ -1470,6 +1513,7 @@ class _AuthScreenState extends State<AuthScreen> {
         _errorMessage = msg;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _errorMessage = 'Une erreur inattendue est survenue: $e';
       });
@@ -1551,6 +1595,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           children: <Widget>[
                             TextFormField(
                               key: const ValueKey('email'),
+                              controller: _emailController,
                               keyboardType: TextInputType.emailAddress,
                               decoration: InputDecoration(
                                 labelText: l10n?.email ?? AppLocalizations.of(context)!.email,
@@ -1563,6 +1608,9 @@ class _AuthScreenState extends State<AuthScreen> {
                                   return AppLocalizations.of(context)!.authInvalidEmail;
                                 }
                                 return null;
+                              },
+                              onChanged: (value) {
+                                _email = value.trim();
                               },
                               onSaved: (value) {
                                 _email = value!.trim();
@@ -1602,73 +1650,98 @@ class _AuthScreenState extends State<AuthScreen> {
                               alignment: Alignment.centerRight,
                               child: TextButton(
                                 onPressed: () async {
+                                  final messenger = ScaffoldMessenger.of(context);
+                                  final loc = AppLocalizations.of(context)!;
                                   final emailCtrl = TextEditingController(
-                                    text: _email,
+                                    text: _emailController.text.trim(),
                                   );
                                   final confirmedEmail = await showDialog<String>(
                                     context: context,
-                                    builder:
-                                        (ctx) => AlertDialog(
-                                          title: Text(
-                                            AppLocalizations.of(context)!.authForgotPasswordTitle,
-                                          ),
+                                    builder: (ctx) {
+                                      String? dialogError;
+                                      return StatefulBuilder(
+                                        builder: (ctx, setDialogState) => AlertDialog(
+                                          title: Text(loc.authForgotPasswordTitle),
                                           content: TextField(
                                             controller: emailCtrl,
-                                            keyboardType:
-                                                TextInputType.emailAddress,
+                                            keyboardType: TextInputType.emailAddress,
+                                            autofocus: true,
                                             decoration: InputDecoration(
-                                              labelText: AppLocalizations.of(context)!.authYourEmail,
+                                              labelText: loc.authYourEmail,
+                                              errorText: dialogError,
                                             ),
+                                            onChanged: (_) {
+                                              if (dialogError != null) {
+                                                setDialogState(() => dialogError = null);
+                                              }
+                                            },
                                           ),
                                           actions: [
                                             TextButton(
-                                              onPressed:
-                                                  () => Navigator.pop(ctx),
-                                              child: Text(AppLocalizations.of(context)!.cancel),
+                                              onPressed: () => Navigator.pop(ctx),
+                                              child: Text(loc.cancel),
                                             ),
                                             ElevatedButton(
-                                              onPressed:
-                                                  () => Navigator.pop(
-                                                    ctx,
-                                                    emailCtrl.text.trim(),
-                                                  ),
-                                              child: Text(AppLocalizations.of(context)!.commonSend),
+                                              onPressed: () {
+                                                final trimmed = emailCtrl.text.trim();
+                                                if (trimmed.isEmpty || !trimmed.contains('@') || !trimmed.contains('.')) {
+                                                  setDialogState(() {
+                                                    dialogError = loc.authInvalidEmail;
+                                                  });
+                                                  return;
+                                                }
+                                                Navigator.pop(ctx, trimmed);
+                                              },
+                                              child: Text(loc.commonSend),
                                             ),
                                           ],
                                         ),
+                                      );
+                                    },
                                   );
-                                  if (confirmedEmail != null &&
-                                      confirmedEmail.contains('@')) {
+                                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                                    emailCtrl.dispose();
+                                  });
+                                  if (confirmedEmail != null && confirmedEmail.isNotEmpty) {
                                     try {
                                       await FirebaseAuth.instance
                                           .sendPasswordResetEmail(
                                             email: confirmedEmail,
                                           );
-                                      if (mounted) {
-                                        ScaffoldMessenger.of(
-                                          context,
-                                        ).showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              AppLocalizations.of(context)!.authResetEmailSent,
-                                            ),
-                                            backgroundColor: Colors.green,
-                                          ),
-                                        );
+                                      if (!mounted) return;
+                                      messenger.showSnackBar(
+                                        SnackBar(
+                                          content: Text(loc.authResetEmailSent),
+                                          backgroundColor: Colors.green,
+                                        ),
+                                      );
+                                    } on FirebaseAuthException catch (e) {
+                                      if (!mounted) return;
+                                      String errMsg;
+                                      switch (e.code) {
+                                        case 'invalid-email':
+                                          errMsg = loc.authInvalidEmailCode;
+                                          break;
+                                        case 'too-many-requests':
+                                          errMsg = loc.authTooManyRequests;
+                                          break;
+                                        default:
+                                          errMsg = loc.authResetEmailError;
                                       }
+                                      messenger.showSnackBar(
+                                        SnackBar(
+                                          content: Text(errMsg),
+                                          backgroundColor: Colors.red,
+                                        ),
+                                      );
                                     } catch (e) {
-                                      if (mounted) {
-                                        ScaffoldMessenger.of(
-                                          context,
-                                        ).showSnackBar(
-                                          SnackBar(
-                                            content: Text(
-                                              AppLocalizations.of(context)!.authResetEmailError,
-                                            ),
-                                            backgroundColor: Colors.red,
-                                          ),
-                                        );
-                                      }
+                                      if (!mounted) return;
+                                      messenger.showSnackBar(
+                                        SnackBar(
+                                          content: Text(loc.authResetEmailError),
+                                          backgroundColor: Colors.red,
+                                        ),
+                                      );
                                     }
                                   }
                                 },
@@ -2080,6 +2153,14 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
+    // Charger d'abord le cache local pour un affichage immédiat même hors-ligne
+    final prefs = await SharedPreferences.getInstance();
+    final cachedStreak = prefs.getInt('loginStreak') ?? 0;
+    if (cachedStreak > 0 && _currentStreak == 0 && mounted) {
+      setState(() => _currentStreak = cachedStreak);
+      _usageTrackerService.currentStreak = cachedStreak;
+    }
+
     try {
       final callable = FirebaseFunctions.instance.httpsCallable(
         'updateUserStreak',
@@ -2100,7 +2181,6 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       _usageTrackerService.currentStreak = newStreak;
 
       // Mise à jour locale pour cohérence immédiate de l'UI
-      final prefs = await SharedPreferences.getInstance();
       await prefs.setInt('loginStreak', newStreak);
       await prefs.setString(
         'lastLoginDate',
@@ -2373,26 +2453,8 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
     if (scannedBarcodes == null || scannedBarcodes.isEmpty) return;
 
     // 2. Si un seul produit a été scanné, comportement classique
+    // Les utilisateurs Free peuvent scanner librement (données OpenFoodFacts sans appel IA).
     if (scannedBarcodes.length == 1) {
-      bool canScan = _isPremium;
-      if (!canScan) {
-        final count = await _usageTrackerService.getScanAnalysisCount();
-        if (count < UserLimits.freeScanAnalysisPerDay) {
-          canScan = true;
-        } else {
-          if (mounted)
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  AppLocalizations.of(context)!.scanLimitFree,
-                ),
-                backgroundColor: Colors.red,
-              ),
-            );
-          return;
-        }
-      }
-
       await Navigator.push(
         context,
         MaterialPageRoute(
@@ -3025,13 +3087,13 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       _availableTabBuilders = {
       'dashboard':
           (context) => DashboardTab(
-            allFoodEntries: _allFoodEntries,
+            allFoodEntries: _dashboardFoodEntries ?? _allFoodEntries,
             allFastingSessions: _allFastingSessions,
             currentGoals: _currentGoals,
             allScannedProducts: _allScannedProducts,
-            allActivities: _allActivities,
+            allActivities: _dashboardActivities ?? _allActivities,
             allWeightEntries: _allWeightEntries,
-            allWaterEntries: _allWaterEntries,
+            allWaterEntries: _dashboardWaterEntries ?? _allWaterEntries,
             addWaterEntry: _addWaterEntry,
             onScanProduct: _handleScanProduct,
             onMonthChanged: (selectedMonth) async {
@@ -3053,6 +3115,12 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
             userProfile: _userProfile,
             isPremiumUser: _isPremium,
             usageTrackerService: _usageTrackerService,
+            onUpdateGoals: (newGoals) async {
+              await _firestoreService.updateDailyGoals(newGoals);
+              if (mounted) {
+                setState(() => _currentGoals = newGoals);
+              }
+            },
           ),
       'calories':
           (context) => CaloriesTab(
@@ -3173,6 +3241,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       ]);
 
       await _updateAndGetStreak();
+      await _checkBadges();
       await _syncHealthData();
       await _publishRankingStats();
     } catch (e) {
@@ -3187,6 +3256,17 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
           _tabsLoading = false;
           _tabsInitialized = true;
         });
+
+        // Si l'utilisateur a atteint son dernier objectif mais n'en a pas encore défini un nouveau
+        // (ex: appli fermée avant d'avoir validé SetNewGoalScreen), on repropose de façon bloquante.
+        final profile = _userProfile;
+        if (profile != null &&
+            profile.goalHistory.isNotEmpty &&
+            !profile.goalHistory.any((g) => g.status == GoalStatus.inProgress)) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _proposeNewGoal();
+          });
+        }
       }
     }
   }
@@ -4568,17 +4648,15 @@ class _DashboardTabState extends State<DashboardTab>
       - Sport/Activité : $caloriesBurned kcal brûlées
       - Jeûne : $fastingStateStr
       
-      CONSIGNES:
-      - Mets en lien ses repas avec ses dépenses sportives, sa consommation d'eau, son jeûne éventuel, et l'objectif visé.
-      - Évalue la synergie entre tous ces domaines (les onglets de l'application) et l'objectif visé.
-      - Propose une action concrète à faire pour optimiser demain (ex: "prévois un jeûne plus court si tu as beaucoup de sport de prévu", "bois un peu plus d'eau pour compenser tes efforts", etc).
-      - Donne une note globale sur 100 de son style de vie aujourd'hui en étant strict mais juste.
-      - Sois encourageant et précis.
+      CONSIGNES STRICTES:
+      - Sois TRÈS CONCIS : maximum 2 à 3 phrases courtes (45 mots maximum au total).
+      - Résume le point fort du jour + 1 action concrète pour demain.
+      - Donne une note globale sur 100 juste et réaliste.
       
       Retourne un JSON strict comme ceci:
       {
          "score": <entier_entre_0_et_100>,
-         "comment": "<string_ton_analyse_globale_sur_mesure_et_pertinente>"
+         "comment": "<2 à 3 phrases courtes maximum>"
       }
       ''';
 
@@ -6129,8 +6207,11 @@ class _DashboardTabState extends State<DashboardTab>
                 child: Text(
                   'Note IA: $aiScore/100',
                   style: TextStyle(
-                    color: scoreColor(aiScore).darken(0.1),
-                    fontWeight: FontWeight.w600,
+                    color:
+                        isDark
+                            ? Colors.greenAccent.shade200
+                            : scoreColor(aiScore).darken(0.1),
+                    fontWeight: FontWeight.w700,
                     fontSize: 16,
                   ),
                 ),
@@ -6139,9 +6220,9 @@ class _DashboardTabState extends State<DashboardTab>
             Text(
               aiComment,
               style: TextStyle(
-                fontSize: 15,
-                color: isRealAI ? Colors.indigo.shade900 : Colors.grey.shade800,
-                fontStyle: FontStyle.italic,
+                fontSize: 14.5,
+                height: 1.45,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
             if (!isRealAI) ...[
@@ -8690,6 +8771,38 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   double _scaledValue(dynamic val100g) =>
       safeParseDouble(val100g) * (_consumedGrams / 100.0);
 
+  double? _getKcalPer100g(Map<String, dynamic>? nutriments) {
+    if (nutriments == null) return null;
+    for (final key in [
+      'energy-kcal_100g',
+      'energy-kcal_value',
+      'energy-kcal',
+    ]) {
+      final v = nutriments[key];
+      if (v != null) {
+        final parsed = safeParseDouble(v);
+        if (parsed >= 0) return parsed;
+      }
+    }
+    for (final kjKey in ['energy-kj_100g', 'energy_100g', 'energy']) {
+      final v = nutriments[kjKey];
+      if (v != null) {
+        final parsed = safeParseDouble(v);
+        if (parsed > 0) return parsed / 4.184;
+      }
+    }
+    // Fallback depuis les macros si disponibles
+    final p = safeParseDouble(nutriments['proteins_100g']);
+    final c = safeParseDouble(nutriments['carbohydrates_100g']);
+    final f = safeParseDouble(nutriments['fat_100g']);
+    if (p > 0 || c > 0 || f > 0) {
+      return (p * 4) + (c * 4) + (f * 9);
+    }
+    return null;
+  }
+
+  List<String> _categoryHierarchyTags = [];
+
   Future<void> _scanNutritionalLabelFallback() async {
     final picker = ImagePicker();
     final XFile? image = await picker.pickImage(
@@ -8857,12 +8970,24 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             _vegetarianStatus = 'unknown';
           }
 
-          if (product['categories_hierarchy'] != null &&
-              product['categories_hierarchy'].isNotEmpty) {
-            _specificCategoryTag = product['categories_hierarchy'].last;
-          } else if (product['categories_tags'] != null &&
-              product['categories_tags'].isNotEmpty) {
-            _specificCategoryTag = product['categories_tags'].first;
+          final List<String> hierarchyTags = [];
+          if (product['categories_hierarchy'] is List) {
+            hierarchyTags.addAll(
+              (product['categories_hierarchy'] as List)
+                  .map((e) => e.toString())
+                  .where((e) => e.isNotEmpty),
+            );
+          }
+          if (hierarchyTags.isEmpty && product['categories_tags'] is List) {
+            hierarchyTags.addAll(
+              (product['categories_tags'] as List)
+                  .map((e) => e.toString())
+                  .where((e) => e.isNotEmpty),
+            );
+          }
+          _categoryHierarchyTags = hierarchyTags;
+          if (hierarchyTags.isNotEmpty) {
+            _specificCategoryTag = hierarchyTags.last;
           }
 
           List<String> rawIngredientNames = [];
@@ -8874,34 +8999,29 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             }
           }
 
-          final bool canUseIA =
-              widget.isPremiumUser ||
-              await widget.usageTrackerService.getAiApiCallCount() <
-                  widget.usageTrackerService.aiLimit;
+          // 1. Toujours analyser les données environnementales officielles OpenFoodFacts (sans IA)
+          _parseOfficialEnvironmentalData();
 
-          if (canUseIA) {
+          // 2. Analyse IA avancée réservée au Premium (les utilisateurs Free scannent librement sans appel IA)
+          if (widget.isPremiumUser) {
             await _analyzeProductMegaPromptWithAI(
               productName,
               rawIngredientNames,
               productCategory,
               _vegetarianStatus!,
             );
-          } else {
-            setState(
-              () =>
-                  _errorMessage =
-                      "Limite d'appels IA atteinte pour aujourd'hui (version Free).",
-            );
           }
 
           analyzeProduct(product);
           _calculateFinalOverallHealthScore();
-          if (_specificCategoryTag != null) {
-            await fetchBetterAlternatives(_specificCategoryTag!, barcode);
+          if (_categoryHierarchyTags.isNotEmpty) {
+            await fetchBetterAlternatives(_categoryHierarchyTags, barcode);
           }
-          setState(() {
-            _alternativesSearchDone = true;
-          });
+          if (mounted) {
+            setState(() {
+              _alternativesSearchDone = true;
+            });
+          }
         } else {
           setState(
             () => _errorMessage = AppLocalizations.of(context)!.scanNotFound,
@@ -8917,6 +9037,131 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         _isProcessing = false;
         _isAiAnalyzing = false;
         if (_errorMessage != null) _productName = null;
+      });
+    }
+  }
+
+  void _parseOfficialEnvironmentalData() {
+    final List<String> bonuses = [];
+    final List<String> maluses = [];
+    final List<String> warnings = [];
+    String? co2Info;
+    Map<String, double>? breakdown;
+    String? summary;
+
+    if (_ecoscoreData != null) {
+      final adjustments = _ecoscoreData!['adjustments'];
+      if (adjustments is Map) {
+        final productionSystem = adjustments['production_system'];
+        if (productionSystem is Map &&
+            productionSystem['labels'] is List &&
+            (productionSystem['labels'] as List).isNotEmpty) {
+          for (var label in productionSystem['labels']) {
+            bonuses.add(
+              "Label: ${label.toString().replaceAll('en:', '').replaceAll('fr:', '').replaceAll('-', ' ').capitalize()}",
+            );
+          }
+        }
+
+        final packaging = adjustments['packaging'];
+        if (packaging is Map) {
+          if (packaging['non_recyclable_and_non_biodegradable_materials']
+                  ?.toString() ==
+              '1') {
+            maluses.add("Emballage non recyclable et non biodégradable");
+          }
+          if (packaging['packagings'] is List) {
+            for (var pack in packaging['packagings']) {
+              if (pack is Map &&
+                  pack['recycling'] != 'en:recyclable' &&
+                  pack['recycling'] != 'en:unknown' &&
+                  pack['material'] != null) {
+                maluses.add(
+                  "Matériau d'emballage difficile à recycler : ${pack['material'].toString().replaceAll('en:', '').replaceAll('fr:', '')}",
+                );
+              }
+            }
+          }
+        }
+
+        final threatened = adjustments['threatened_species'];
+        if (threatened is Map && threatened['ingredient'] != null) {
+          final ingredient =
+              threatened['ingredient']
+                  .toString()
+                  .replaceAll('en:', '')
+                  .replaceAll('fr:', '')
+                  .capitalize();
+          warnings.add(
+            "Contient une espèce potentiellement menacée : $ingredient",
+          );
+        }
+      }
+
+      final agribalyseData = _ecoscoreData!['agribalyse'];
+      if (agribalyseData is Map) {
+        if (agribalyseData['co2_total'] != null) {
+          final co2 = safeParseDouble(agribalyseData['co2_total']);
+          if (co2 > 0) {
+            co2Info = "${co2.toStringAsFixed(2)} kg CO₂eq / kg de produit";
+          }
+        }
+
+        const Map<String, String> scoreMapping = {
+          'co2_agriculture': 'Agriculture',
+          'co2_consumption': 'Consommation',
+          'co2_distribution': 'Distribution',
+          'co2_packaging': 'Emballage',
+          'co2_processing': 'Transformation',
+          'co2_transportation': 'Transport',
+        };
+
+        final Map<String, double> tempBreakdown = {};
+        double totalImpactPoints = 0;
+        agribalyseData.forEach((key, value) {
+          if (scoreMapping.containsKey(key) && value is num && value > 0) {
+            totalImpactPoints += value.toDouble();
+          }
+        });
+        if (totalImpactPoints > 0) {
+          agribalyseData.forEach((key, value) {
+            if (scoreMapping.containsKey(key) && value is num && value > 0) {
+              final pct = (value.toDouble() / totalImpactPoints) * 100;
+              if (pct > 0.5) {
+                tempBreakdown[scoreMapping[key]!] = pct;
+              }
+            }
+          });
+          if (tempBreakdown.isNotEmpty) {
+            breakdown = tempBreakdown;
+          }
+        }
+      }
+    }
+
+    final validGrade =
+        _ecoScoreGrade != null &&
+        ['A', 'B', 'C', 'D', 'E'].contains(_ecoScoreGrade!.toUpperCase());
+
+    if (validGrade ||
+        _ecoScoreValue != null ||
+        co2Info != null ||
+        bonuses.isNotEmpty ||
+        maluses.isNotEmpty) {
+      final gradeLabel = validGrade ? ' (Note $_ecoScoreGrade)' : '';
+      summary =
+          "Analyse basée sur les données officielles Eco-Score OpenFoodFacts$gradeLabel. L'impact prend en compte la production, le transport, l'emballage et les labels.";
+    }
+
+    if (mounted) {
+      setState(() {
+        _isEcoScoreEstimated = false;
+        _bonusPoints = bonuses.isNotEmpty ? bonuses : null;
+        _malusPoints = maluses.isNotEmpty ? maluses : null;
+        _environmentalWarnings = warnings.isNotEmpty ? warnings : null;
+        _co2Info = co2Info;
+        _lifecycleBreakdown = breakdown;
+        _lifecycleSummary = summary;
       });
     }
   }
@@ -9200,8 +9445,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       final result = await SL.aiService.fetchJSONResponse(
         prompt: prompt,
         temperature: 0.4,
+        apiType: 'scan_analysis_ia',
       );
-      if (result != null) {
+      if (result != null && mounted) {
         final health = result['health_analysis'] as Map<String, dynamic>? ?? {};
         final env =
             result['environmental_analysis'] as Map<String, dynamic>? ?? {};
@@ -9220,19 +9466,33 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 'unknown';
           }
 
-          // --- PARSING ENVIRONNEMENT ---
-          _ecoScoreGrade = env['eco_score_grade'] as String?;
-          _ecoScoreValue = safeParseDouble(env['eco_score_value']);
+          // --- PARSING ENVIRONNEMENT (complète les données officielles OFF sans les écraser si déjà présentes) ---
+          final hasOfficialEco =
+              _ecoScoreGrade != null &&
+              ['A', 'B', 'C', 'D', 'E'].contains(_ecoScoreGrade!.toUpperCase());
+          if (!hasOfficialEco && env['eco_score_grade'] != null) {
+            _ecoScoreGrade = env['eco_score_grade'].toString().toUpperCase();
+            _isEcoScoreEstimated = true;
+          }
+          if (_ecoScoreValue == null && env['eco_score_value'] != null) {
+            _ecoScoreValue = safeParseDouble(env['eco_score_value']);
+          }
           _globalEcoScoreGrade = env['global_eco_score_grade'] as String?;
           _globalEcoScoreValue = safeParseDouble(env['global_eco_score_value']);
           _globalEcoScoreJustification = env['global_justification'] as String?;
-          _lifecycleSummary = env['lifecycle_summary'] as String?;
-          _co2Info = env['co2_emissions'] as String?;
-          _bonusPoints = env['bonus_points'] as List<dynamic>?;
-          _malusPoints = env['malus_points'] as List<dynamic>?;
+          _lifecycleSummary ??= env['lifecycle_summary'] as String?;
+          _co2Info ??= env['co2_emissions'] as String?;
+          if (_bonusPoints == null || _bonusPoints!.isEmpty) {
+            _bonusPoints = env['bonus_points'] as List<dynamic>?;
+          }
+          if (_malusPoints == null || _malusPoints!.isEmpty) {
+            _malusPoints = env['malus_points'] as List<dynamic>?;
+          }
           _environmentalPerspective = env['perspective'] as String?;
-          _environmentalWarnings = env['warnings'] as List<dynamic>?;
-          _isEcoScoreEstimated = true;
+          if (_environmentalWarnings == null ||
+              _environmentalWarnings!.isEmpty) {
+            _environmentalWarnings = env['warnings'] as List<dynamic>?;
+          }
         });
       }
     } catch (e) {
@@ -9409,51 +9669,66 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   }
 
   Future<void> fetchBetterAlternatives(
-    String categoryTag,
+    List<String> categoryHierarchy,
     String originalBarcode,
   ) async {
-    final searchUrl = Uri.https('world.openfoodfacts.org', '/api/v2/search', {
-      'categories_tags_en': categoryTag.replaceAll('en:', ''),
-      'page_size': '25',
-      'json': 'true',
-      'fields':
-          'code,product_name,nutriscore_grade,image_front_small_url,nutriments',
-    });
-    try {
-      final response = await http.get(
-        searchUrl,
-        headers: const {'User-Agent': 'NutriZenApp/1.0 (contact@nutrizen.app)'},
-      );
-      if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (data['products'] == null) return;
+    // Parcourir de la catégorie la plus spécifique vers la plus générale jusqu'à trouver des alternatives
+    final tagsToTry = categoryHierarchy.reversed.take(4).toList();
+    for (final categoryTag in tagsToTry) {
+      final searchUrl = Uri.https('world.openfoodfacts.org', '/api/v2/search', {
+        'categories_tags': categoryTag,
+        'page_size': '25',
+        'sort_by': 'unique_scans_n',
+        'fields':
+            'code,product_name,nutriscore_grade,image_front_small_url,nutriments',
+      });
+      try {
+        final response = await http
+            .get(
+              searchUrl,
+              headers: const {
+                'User-Agent': 'NutriZenApp/1.0 (contact@nutrizen.app)',
+              },
+            )
+            .timeout(const Duration(seconds: 8));
+        if (response.statusCode == 200) {
+          final data = json.decode(response.body);
+          if (data['products'] == null) continue;
 
-        List<Map<String, dynamic>> candidates = List<Map<String, dynamic>>.from(
-          data['products'],
-        );
-        List<Map<String, dynamic>> allAlternatives = [];
+          final candidates = List<Map<String, dynamic>>.from(data['products']);
+          final List<Map<String, dynamic>> allAlternatives = [];
 
-        for (var cand in candidates) {
-          if (cand['code'] != originalBarcode) {
-            double candidateScore = calculateCategoryScore(
-              cand['nutriments'] ?? {},
-              categoryTag,
+          for (var cand in candidates) {
+            final name = (cand['product_name'] ?? '').toString().trim();
+            if (cand['code'] != originalBarcode && name.isNotEmpty) {
+              final double catScore = calculateCategoryScore(
+                (cand['nutriments'] as Map<String, dynamic>?) ?? {},
+                categoryTag,
+              );
+              final double nutriBonus = calculateOverallHealthScore(
+                cand['nutriscore_grade']?.toString(),
+              );
+              cand['category_score'] = (catScore + nutriBonus) / 2.0;
+              allAlternatives.add(cand);
+            }
+          }
+          if (allAlternatives.isNotEmpty) {
+            allAlternatives.sort(
+              (a, b) => (b['category_score'] as double).compareTo(
+                a['category_score'] as double,
+              ),
             );
-            cand['category_score'] = candidateScore;
-            allAlternatives.add(cand);
+            if (mounted) {
+              setState(() {
+                _betterAlternatives = allAlternatives.take(5).toList();
+              });
+            }
+            return;
           }
         }
-        allAlternatives.sort(
-          (a, b) => (b['category_score'] as double).compareTo(
-            a['category_score'] as double,
-          ),
-        );
-        setState(() {
-          _betterAlternatives = allAlternatives.take(5).toList();
-        });
+      } catch (e) {
+        debugPrint("Erreur lors de la recherche d'alternatives ($categoryTag) : $e");
       }
-    } catch (e) {
-      print("Erreur lors de la recherche d'alternatives : $e");
     }
   }
 
@@ -9530,7 +9805,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '${_scaledValue(_nutriments!['energy-kcal_100g']).round()} kcal',
+                                  '${_scaledValue(_getKcalPer100g(_nutriments) ?? 0).round()} kcal',
                                   style: TextStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.bold,
@@ -9596,8 +9871,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       const SizedBox(height: 8),
                       ElevatedButton.icon(
                         onPressed: () {
+                          final kcal100g = _getKcalPer100g(_nutriments);
                           if (_productName != null &&
-                              _nutriments!['energy-kcal_100g'] != null &&
+                              kcal100g != null &&
                               _consumedGrams > 0) {
                             final qtyStr =
                                 _consumedGrams % 1 == 0
@@ -9606,10 +9882,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                             widget.onAddFoodEntry(
                               FoodEntry(
                                 name: '${_productName!} (${qtyStr}g)',
-                                calories:
-                                    _scaledValue(
-                                      _nutriments!['energy-kcal_100g'],
-                                    ).round(),
+                                calories: _scaledValue(kcal100g).round(),
                                 proteins: _scaledValue(
                                   _nutriments!['proteins_100g'],
                                 ),
@@ -10370,12 +10643,37 @@ class _CaloriesTabState extends State<CaloriesTab>
   }
 
   Future<void> _estimateCaloriesFromImage() async {
+    final ImageSource? source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder:
+          (ctx) => SafeArea(
+            child: Wrap(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.camera_alt, color: Colors.purple),
+                  title: const Text('Prendre une photo'),
+                  onTap: () => Navigator.pop(ctx, ImageSource.camera),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.photo_library, color: Colors.teal),
+                  title: const Text('Choisir depuis la galerie'),
+                  onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+                ),
+              ],
+            ),
+          ),
+    );
+    if (source == null) return;
+
     final ImagePicker picker = ImagePicker();
     final XFile? image = await picker.pickImage(
-      source: ImageSource.camera,
+      source: source,
       maxWidth: 1024,
       maxHeight: 1024,
-      imageQuality: 80,
+      imageQuality: 70,
     );
     if (image == null) return;
 
@@ -14661,10 +14959,10 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
             ),
             _buildFeatureCard(
               context,
-              'Scan IA des produits',
+              'Scan des produits & Analyse IA',
               widget.isPremiumUser
                   ? AppLocalizations.of(context)!.commonUnlimited
-                  : 'Utilisés : $_scanCallsUsed / ${UserLimits.freeScanAnalysisPerDay}',
+                  : 'Scan code-barres illimité (Analyse IA en Premium)',
               widget.isPremiumUser,
             ),
             const SizedBox(height: 32),
@@ -14684,7 +14982,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
             _buildFeatureCard(
               context,
               AppLocalizations.of(context)!.subFeatureUnlimitedScans,
-              'Free: 5 scans IA / jour\nPremium: Illimité & Parallèle',
+              'Free: Scans code-barres illimités (sans IA)\nPremium: Analyse IA complète + Éco-Score IA',
               widget.isPremiumUser,
             ),
             _buildFeatureCard(
@@ -16040,7 +16338,19 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
       _ingredients.fold(0.0, (sum, item) => sum + item.fats);
 
   Future<void> _saveRecipe() async {
-    if (_recipeNameController.text.isEmpty || _ingredients.isEmpty) return;
+    if (_recipeNameController.text.trim().isEmpty || _ingredients.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Veuillez donner un nom à la recette et ajouter au moins un ingrédient.',
+            ),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
+      return;
+    }
 
     final user = FirebaseAuth.instance.currentUser;
     if (user != null) {
@@ -16171,31 +16481,69 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
             padding: const EdgeInsets.all(16.0),
             child: ElevatedButton.icon(
               onPressed: () async {
-                // On simule une boîte de dialogue rapide pour ajouter un ingrédient
                 String nom = '';
                 int cal = 0;
+                double pro = 0.0;
+                double carb = 0.0;
+                double fat = 0.0;
                 await showDialog(
                   context: context,
                   builder:
                       (ctx) => AlertDialog(
                         title: Text(AppLocalizations.of(context)!.caloriesAddIngredient),
-                        content: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            TextField(
-                              onChanged: (v) => nom = v,
-                              decoration: InputDecoration(
-                                labelText: AppLocalizations.of(context)!.onboardingLastName,
+                        content: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              TextField(
+                                onChanged: (v) => nom = v,
+                                decoration: const InputDecoration(
+                                  labelText: 'Nom de l\'ingrédient',
+                                ),
                               ),
-                            ),
-                            TextField(
-                              onChanged: (v) => cal = int.tryParse(v) ?? 0,
-                              keyboardType: TextInputType.number,
-                              decoration: InputDecoration(
-                                labelText: AppLocalizations.of(context)!.calories,
+                              TextField(
+                                onChanged: (v) => cal = int.tryParse(v) ?? 0,
+                                keyboardType: TextInputType.number,
+                                decoration: InputDecoration(
+                                  labelText: '${AppLocalizations.of(context)!.calories} (kcal)',
+                                ),
                               ),
-                            ),
-                          ],
+                              TextField(
+                                onChanged:
+                                    (v) => pro = parseLocalizedDouble(v) ?? 0.0,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                decoration: const InputDecoration(
+                                  labelText: 'Protéines (g) - optionnel',
+                                ),
+                              ),
+                              TextField(
+                                onChanged:
+                                    (v) =>
+                                        carb = parseLocalizedDouble(v) ?? 0.0,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                decoration: const InputDecoration(
+                                  labelText: 'Glucides (g) - optionnel',
+                                ),
+                              ),
+                              TextField(
+                                onChanged:
+                                    (v) => fat = parseLocalizedDouble(v) ?? 0.0,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                decoration: const InputDecoration(
+                                  labelText: 'Lipides (g) - optionnel',
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                         actions: [
                           TextButton(
@@ -16204,15 +16552,15 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                           ),
                           ElevatedButton(
                             onPressed: () {
-                              if (nom.isNotEmpty && cal > 0) {
+                              if (nom.trim().isNotEmpty && cal > 0) {
                                 setState(() {
                                   _ingredients.add(
                                     FoodEntry(
-                                      name: nom,
+                                      name: nom.trim(),
                                       calories: cal,
-                                      proteins: 0,
-                                      carbs: 0,
-                                      fats: 0,
+                                      proteins: pro,
+                                      carbs: carb,
+                                      fats: fat,
                                       timestamp: DateTime.now(),
                                     ),
                                   );

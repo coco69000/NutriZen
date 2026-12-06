@@ -1186,7 +1186,9 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                                   (u) => Chip(
                                     label: Text(u),
                                     avatar: const Icon(Icons.kitchen, size: 18),
-                                    backgroundColor: Colors.grey.shade100,
+                                    backgroundColor: Theme.of(context)
+                                        .colorScheme
+                                        .surfaceContainerHighest,
                                   ),
                                 )
                                 .toList(),
@@ -1829,14 +1831,14 @@ class RecipeDetailPage extends StatelessWidget {
                           Chip(
                             avatar: const Icon(Icons.category, size: 18),
                             label: Text(mealData['strCategory']),
-                            backgroundColor: Colors.orange.shade100,
+                            backgroundColor: Colors.orange.withValues(alpha: 0.18),
                           ),
                         const SizedBox(width: 10),
                         if (mealData['strArea'] != null)
                           Chip(
                             avatar: const Icon(Icons.public, size: 18),
                             label: Text(mealData['strArea']),
-                            backgroundColor: Colors.blue.shade100,
+                            backgroundColor: Colors.blue.withValues(alpha: 0.18),
                           ),
                       ],
                     ),
@@ -1850,9 +1852,17 @@ class RecipeDetailPage extends StatelessWidget {
                     const SizedBox(height: 10),
                     Container(
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade100,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHighest
+                            .withValues(alpha: 0.6),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.grey.shade300),
+                        border: Border.all(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .outline
+                              .withValues(alpha: 0.3),
+                        ),
                       ),
                       child: Column(
                         children:
@@ -1863,7 +1873,12 @@ class RecipeDetailPage extends StatelessWidget {
                                   size: 8,
                                   color: Colors.teal,
                                 ),
-                                title: Text(ing),
+                                title: Text(
+                                  ing,
+                                  style: TextStyle(
+                                    color: Theme.of(context).colorScheme.onSurface,
+                                  ),
+                                ),
                                 dense: true,
                               );
                             }).toList(),

@@ -86,6 +86,8 @@ exports.callAI = functions
     const allowedModels = [
       'Qwen/Qwen2.5-7B-Instruct',
       'Qwen/Qwen2.5-VL-7B-Instruct',
+      'Qwen/Qwen3-VL-8B-Instruct',
+      'Qwen/Qwen2.5-VL-72B-Instruct',
       'Qwen/Qwen3.5-9B'
     ];
 
@@ -163,7 +165,7 @@ exports.callAI = functions
           type: "image_url",
           image_url: {
             url: `data:${mimeType};base64,${imageBase64}`,
-            detail: "low"
+            detail: "auto"
           }
         },
         { type: "text", text: prompt }
@@ -191,44 +193,65 @@ exports.callAI = functions
       // Température autorisée jusqu'à 0.85 (Point 34)
       const safeTemp = Math.min(Math.max(typeof data.temperature === 'number' ? data.temperature : 0.4, 0.1), 0.85);
 
-      const requestBody = {
-        model: requestedModel,
-        messages: messages,
-        temperature: safeTemp,
-        top_p: 0.85,
-        frequency_penalty: 0.3,
-        presence_penalty: 0.1,
-        max_tokens: maxOutputTokens
-      };
+      const modelsToTry = imageBase64
+        ? Array.from(new Set([requestedModel, 'Qwen/Qwen3-VL-8B-Instruct', 'Qwen/Qwen2.5-VL-7B-Instruct', 'Qwen/Qwen2.5-VL-72B-Instruct']))
+        : [requestedModel];
 
-      if (requestedModel.includes('Qwen3')) {
-        requestBody.enable_thinking = false;
+      let jsonResult = null;
+      let lastError = null;
+
+      for (const candidateModel of modelsToTry) {
+        const requestBody = {
+          model: candidateModel,
+          messages: messages,
+          temperature: safeTemp,
+          top_p: 0.85,
+          max_tokens: maxOutputTokens
+        };
+
+        if (!imageBase64) {
+          requestBody.frequency_penalty = 0.3;
+          requestBody.presence_penalty = 0.1;
+        }
+
+        if (candidateModel.includes('Qwen3')) {
+          requestBody.enable_thinking = false;
+        }
+
+        if (!imageBase64 && !candidateModel.includes('VL')) {
+          requestBody.response_format = { type: "json_object" };
+        }
+
+        const response = await fetch('https://api.siliconflow.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify(requestBody),
+        });
+
+        if (!response.ok) {
+          const errText = await response.text();
+          console.error(`SiliconFlow Error (${candidateModel}):`, response.status, errText);
+          lastError = new Error(`API_ERROR_${response.status}`);
+          continue;
+        }
+
+        const parsed = await response.json();
+        const finishReason = parsed?.choices?.[0]?.finish_reason;
+        if (finishReason === 'length') {
+          console.error(`SiliconFlow JSON truncated (${candidateModel}, finish_reason=length)`);
+          lastError = new Error('RESPONSE_TRUNCATED');
+          continue;
+        }
+
+        jsonResult = parsed;
+        break;
       }
 
-      if (!imageBase64 && !requestedModel.includes('VL')) {
-        requestBody.response_format = { type: "json_object" };
-      }
-
-      const response = await fetch('https://api.siliconflow.com/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify(requestBody),
-      });
-
-      if (!response.ok) {
-        const errText = await response.text();
-        console.error('SiliconFlow Error:', response.status, errText);
-        throw new Error(`API_ERROR_${response.status}`);
-      }
-
-      const jsonResult = await response.json();
-      const finishReason = jsonResult?.choices?.[0]?.finish_reason;
-      if (finishReason === 'length') {
-        console.error('SiliconFlow JSON truncated (finish_reason=length)');
-        throw new Error('RESPONSE_TRUNCATED');
+      if (!jsonResult) {
+        throw lastError || new Error('API_ERROR_UNKNOWN');
       }
 
       return { success: true, data: jsonResult };

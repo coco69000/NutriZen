@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 
@@ -36,6 +37,16 @@ class BadgeItem {
   };
 
   factory BadgeItem.fromMap(BadgeItem template, Map<String, dynamic> map) {
+    DateTime? parsedUnlockedAt;
+    final rawUnlockedAt = map['unlockedAt'];
+    if (rawUnlockedAt is Timestamp) {
+      parsedUnlockedAt = rawUnlockedAt.toDate();
+    } else if (rawUnlockedAt is String) {
+      parsedUnlockedAt = DateTime.tryParse(rawUnlockedAt);
+    } else if (rawUnlockedAt is DateTime) {
+      parsedUnlockedAt = rawUnlockedAt;
+    }
+
     return BadgeItem(
       id: template.id,
       title: template.title,
@@ -44,9 +55,9 @@ class BadgeItem {
       color: template.color,
       category: template.category,
       maxProgress: template.maxProgress,
-      currentProgress: map['currentProgress'] ?? 0,
-      isUnlocked: map['isUnlocked'] ?? false,
-      unlockedAt: map['unlockedAt'] != null ? DateTime.parse(map['unlockedAt']) : null,
+      currentProgress: (map['currentProgress'] as num?)?.toInt() ?? 0,
+      isUnlocked: map['isUnlocked'] == true,
+      unlockedAt: parsedUnlockedAt,
     );
   }
 

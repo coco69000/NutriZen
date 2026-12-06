@@ -30,7 +30,7 @@ class AIService {
   Future<String?> fetchImageJSONResponse({
     required String prompt,
     required File imageFile,
-    String model = 'Qwen/Qwen2.5-VL-7B-Instruct',
+    String model = 'Qwen/Qwen3-VL-8B-Instruct',
     double temperature = 0.5,
     String apiType = 'photo_analysis_ia',
   }) async {
