@@ -18,6 +18,7 @@ class MenuPlanningTab extends StatefulWidget {
   final Function(MealPlanEntry) addMealPlanEntry;
   final Function(String) deleteMealPlanEntry;
   final Function(FoodEntry) addFoodEntryToTracker;
+  final Function(String)? deleteFoodEntryFromTracker;
   final DailyGoal currentGoals;
   final bool isPremiumUser;
   final UsageTrackerService usageTrackerService;
@@ -30,6 +31,7 @@ class MenuPlanningTab extends StatefulWidget {
     required this.addMealPlanEntry,
     required this.deleteMealPlanEntry,
     required this.addFoodEntryToTracker,
+    this.deleteFoodEntryFromTracker,
     required this.currentGoals,
     required this.isPremiumUser,
     required this.usageTrackerService,
@@ -706,10 +708,11 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
           List<dynamic> rawIngs = m['ingredients'] ?? [];
           List<String> combinedIngredients = [];
 
-          final rawCal = m['estimatedCalories'] ?? m['calories'];
-          final rawPro = m['estimatedProteins'] ?? m['proteins'];
-          final rawCarb = m['estimatedCarbs'] ?? m['carbs'];
-          final rawFat = m['estimatedFats'] ?? m['fats'];
+          final rawCal = m['estimatedCalories'] ?? m['calories'] ?? m['kcal'];
+          final rawPro =
+              m['estimatedProteins'] ?? m['proteins'] ?? m['proteines'];
+          final rawCarb = m['estimatedCarbs'] ?? m['carbs'] ?? m['glucides'];
+          final rawFat = m['estimatedFats'] ?? m['fats'] ?? m['lipides'];
 
           final parsedCalories =
               rawCal != null ? safeParseDouble(rawCal) : null;
@@ -718,10 +721,18 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
           final parsedCarbs = rawCarb != null ? safeParseDouble(rawCarb) : null;
           final parsedFats = rawFat != null ? safeParseDouble(rawFat) : null;
 
-          double totalCal = parsedCalories ?? 0;
-          double totalPro = parsedProteins ?? 0;
-          double totalCarb = parsedCarbs ?? 0;
-          double totalFat = parsedFats ?? 0;
+          double totalCal =
+              (parsedCalories != null && parsedCalories > 0)
+                  ? parsedCalories
+                  : 0;
+          double totalPro =
+              (parsedProteins != null && parsedProteins > 0)
+                  ? parsedProteins
+                  : 0;
+          double totalCarb =
+              (parsedCarbs != null && parsedCarbs > 0) ? parsedCarbs : 0;
+          double totalFat =
+              (parsedFats != null && parsedFats > 0) ? parsedFats : 0;
 
           final List<Map<String, String>> ingredientsToFetch = [];
 
@@ -739,13 +750,13 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
             }
 
             combinedIngredients.add("${measure.trim()} ${name.trim()}".trim());
-            if (parsedCalories == null) {
+            if (totalCal <= 0) {
               ingredientsToFetch.add({'name': name, 'measure': measure});
             }
           }
 
           // Si l'IA n'a pas fourni les macros globales, calcul USDA en parallèle pour éviter les blocages
-          if (parsedCalories == null && ingredientsToFetch.isNotEmpty) {
+          if (totalCal <= 0 && ingredientsToFetch.isNotEmpty) {
             final results = await Future.wait(
               ingredientsToFetch.map(
                 (e) => SL.usdaNlp.getMacrosFromUSDA(e['name']!, e['measure']!),
@@ -761,12 +772,30 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
             }
           }
 
+          // Fallback intelligent si l'IA et USDA ont renvoyé 0 (évite 0 kcal / 0g P / 0g G / 0g L)
+          final parsedMealType = _parseMealType(m['mealType']);
+          if (totalCal <= 0) {
+            final ratio =
+                parsedMealType == MealType.snack
+                    ? 0.12
+                    : (parsedMealType == MealType.breakfast ? 0.22 : 0.33);
+            totalCal =
+                (widget.currentGoals.targetCalories * ratio)
+                    .clamp(180, 950)
+                    .toDouble();
+          }
+          if (totalPro <= 0 && totalCarb <= 0 && totalFat <= 0) {
+            totalPro = (totalCal * 0.25) / 4.0;
+            totalCarb = (totalCal * 0.45) / 4.0;
+            totalFat = (totalCal * 0.30) / 9.0;
+          }
+
           String? scrapedImageUrl = await _fetchImageUrl(m['mealName']);
 
           widget.addMealPlanEntry(
             MealPlanEntry(
               date: mealDate,
-              mealType: _parseMealType(m['mealType']),
+              mealType: parsedMealType,
               mealName: m['mealName'],
               description: m['description'],
               recipeInstructions: m['recipe_instructions'],
@@ -776,10 +805,10 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                   (m['utensils'] as List?)?.map((e) => e.toString()).toList(),
               ingredients: combinedIngredients,
               imageUrl: scrapedImageUrl,
-              estimatedCalories: totalCal.toInt(),
-              estimatedProteins: totalPro,
-              estimatedCarbs: totalCarb,
-              estimatedFats: totalFat,
+              estimatedCalories: totalCal.round(),
+              estimatedProteins: double.parse(totalPro.toStringAsFixed(1)),
+              estimatedCarbs: double.parse(totalCarb.toStringAsFixed(1)),
+              estimatedFats: double.parse(totalFat.toStringAsFixed(1)),
             ),
           );
         }
@@ -798,7 +827,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
     }
   }
 
-  // --- MODE VIDE-FRIGO (IA QWEN) ---
+  // --- MODE VIDE-FRIGO (IA) ---
   void _showFridgeRecipeModal() {
     final l10n = AppLocalizations.of(context)!;
     final List<String> commonLeftovers = [
@@ -992,7 +1021,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
     setState(() {
       _isProcessing = true;
       _processingTitle =
-          "L'IA Qwen concocte votre recette Vide-Frigo (${fridgeIngredients.take(3).join(', ')})...";
+          "L'IA concocte votre recette Vide-Frigo (${fridgeIngredients.take(3).join(', ')})...";
     });
 
     try {
@@ -1045,6 +1074,27 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
               return ing.toString();
             }).toList();
 
+        int estCal = safeParseInt(
+          result['estimatedCalories'] ?? result['calories'] ?? result['kcal'],
+        );
+        double estPro = safeParseDouble(
+          result['estimatedProteins'] ??
+              result['proteins'] ??
+              result['proteines'],
+        );
+        double estCarb = safeParseDouble(
+          result['estimatedCarbs'] ?? result['carbs'] ?? result['glucides'],
+        );
+        double estFat = safeParseDouble(
+          result['estimatedFats'] ?? result['fats'] ?? result['lipides'],
+        );
+        if (estCal <= 0) estCal = targetMealCalories;
+        if (estPro <= 0 && estCarb <= 0 && estFat <= 0) {
+          estPro = double.parse(((estCal * 0.25) / 4.0).toStringAsFixed(1));
+          estCarb = double.parse(((estCal * 0.45) / 4.0).toStringAsFixed(1));
+          estFat = double.parse(((estCal * 0.30) / 9.0).toStringAsFixed(1));
+        }
+
         final targetDate = _selectedDay ?? DateTime.now();
         final entry = MealPlanEntry(
           date: DateTime(targetDate.year, targetDate.month, targetDate.day),
@@ -1058,27 +1108,30 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
           utensils:
               (result['utensils'] as List?)?.map((e) => e.toString()).toList(),
           ingredients: combinedIngredients,
-          estimatedCalories: safeParseInt(result['estimatedCalories']),
-          estimatedProteins: safeParseDouble(result['estimatedProteins']),
-          estimatedCarbs: safeParseDouble(result['estimatedCarbs']),
-          estimatedFats: safeParseDouble(result['estimatedFats']),
+          estimatedCalories: estCal,
+          estimatedProteins: estPro,
+          estimatedCarbs: estCarb,
+          estimatedFats: estFat,
           source: 'Vide-Frigo IA',
         );
 
         widget.addMealPlanEntry(entry);
 
         if (mounted) {
+          final dateLabel = DateFormat(
+            'd MMM',
+            Localizations.maybeLocaleOf(context)?.toString(),
+          ).format(entry.date);
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(l10n.menuFridgeCreated(entry.mealName)),
-              backgroundColor: Colors.green,
-              action: SnackBarAction(
-                label: 'Voir',
-                textColor: Colors.white,
-                onPressed: () => _showRecipeDialog(entry),
+              content: Text(
+                'Recette "${entry.mealName}" ajoutée à votre Plan du $dateLabel !',
               ),
+              backgroundColor: Colors.green,
             ),
           );
+          // Ouvrir directement la recette générée pour que l'utilisateur la voie tout de suite
+          _showRecipeDialog(entry);
         }
       } else {
         throw Exception(l10n.menuAiInvalidResponse);
@@ -1097,7 +1150,19 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
     }
   }
 
+  List<FoodEntry> _getTrackedEntriesForMeal(MealPlanEntry meal) {
+    return widget.allFoodEntries
+        .where(
+          (f) =>
+              isSameDay(f.timestamp, meal.date) &&
+              f.name.trim().toLowerCase() == meal.mealName.trim().toLowerCase(),
+        )
+        .toList();
+  }
+
   void _showRecipeDialog(MealPlanEntry meal) {
+    // Retirer le focus de tout champ texte pour éviter que le clavier ne s'ouvre à la fermeture du popup
+    FocusManager.instance.primaryFocus?.unfocus();
     final loc = AppLocalizations.of(context);
     showModalBottomSheet(
       context: context,
@@ -1186,9 +1251,10 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                                   (u) => Chip(
                                     label: Text(u),
                                     avatar: const Icon(Icons.kitchen, size: 18),
-                                    backgroundColor: Theme.of(context)
-                                        .colorScheme
-                                        .surfaceContainerHighest,
+                                    backgroundColor:
+                                        Theme.of(
+                                          context,
+                                        ).colorScheme.surfaceContainerHighest,
                                   ),
                                 )
                                 .toList(),
@@ -1236,16 +1302,40 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                               "Aucune instruction disponible."),
                       style: const TextStyle(fontSize: 16, height: 1.5),
                     ),
-                    const SizedBox(height: 30),
-                    ElevatedButton.icon(
-                      onPressed: () => Navigator.pop(ctx),
-                      icon: const Icon(Icons.check),
-                      label: Text(loc?.commonClose ?? "Fermer"),
+                    const SizedBox(height: 24),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () {
+                              widget.addFoodEntryToTracker(meal.toFoodEntry());
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    '"${meal.mealName}" (${meal.estimatedCalories} kcal) ajouté à l\'onglet Calories !',
+                                  ),
+                                  backgroundColor: Colors.green,
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.local_fire_department),
+                            label: const Text('Ajouter aux Calories'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        ElevatedButton.icon(
+                          onPressed: () => Navigator.pop(ctx),
+                          icon: const Icon(Icons.check),
+                          label: Text(loc?.commonClose ?? "Fermer"),
+                        ),
+                      ],
                     ),
                   ],
                 ),
           ),
-    );
+    ).whenComplete(() {
+      FocusManager.instance.primaryFocus?.unfocus();
+    });
   }
 
   Widget _buildMacroBadge(String text, Color color) {
@@ -1435,28 +1525,26 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                     spacing: 8,
                     children:
                         [
-                              MealType.breakfast,
-                              MealType.lunch,
-                              MealType.snack,
-                              MealType.dinner,
-                            ]
-                            .map((mealType) {
-                              final key = mealType.toCapitalizedString();
-                              return FilterChip(
-                                label: Text(mealType.localizedName(l10n)),
-                                selected: _selectedMealTypes.contains(key),
-                                onSelected: (selected) {
-                                  setState(() {
-                                    if (selected) {
-                                      _selectedMealTypes.add(key);
-                                    } else {
-                                      _selectedMealTypes.remove(key);
-                                    }
-                                  });
-                                },
-                              );
-                            })
-                            .toList(),
+                          MealType.breakfast,
+                          MealType.lunch,
+                          MealType.snack,
+                          MealType.dinner,
+                        ].map((mealType) {
+                          final key = mealType.toCapitalizedString();
+                          return FilterChip(
+                            label: Text(mealType.localizedName(l10n)),
+                            selected: _selectedMealTypes.contains(key),
+                            onSelected: (selected) {
+                              setState(() {
+                                if (selected) {
+                                  _selectedMealTypes.add(key);
+                                } else {
+                                  _selectedMealTypes.remove(key);
+                                }
+                              });
+                            },
+                          );
+                        }).toList(),
                   ),
                   const SizedBox(height: 12),
                   Row(
@@ -1536,10 +1624,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
           ),
           if (_isProcessing) ...[
             const SizedBox(height: 12),
-            SkeletonLoadingCard(
-              title: _processingTitle,
-              lineCount: 4,
-            ),
+            SkeletonLoadingCard(title: _processingTitle, lineCount: 4),
           ],
           const SizedBox(height: 24),
           _buildCalendar(),
@@ -1708,47 +1793,156 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    if (meal.recipeInstructions != null &&
-                        meal.recipeInstructions!.isNotEmpty)
-                      ElevatedButton.icon(
-                        icon: const Icon(Icons.menu_book),
-                        label: const Text('Voir la recette'),
-                        onPressed: () => _showRecipeDialog(meal),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.orange.shade100,
-                          foregroundColor: Colors.orange.shade900,
-                        ),
-                      ),
-                    Row(
+                Builder(
+                  builder: (context) {
+                    final trackedList = _getTrackedEntriesForMeal(meal);
+                    final trackedCount = trackedList.length;
+                    return Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        IconButton(
-                          icon: const Icon(
-                            Icons.add_circle,
-                            color: Colors.green,
+                        if (meal.recipeInstructions != null &&
+                            meal.recipeInstructions!.isNotEmpty)
+                          ElevatedButton.icon(
+                            icon: const Icon(Icons.menu_book, size: 18),
+                            label: const Text('Voir la recette'),
+                            onPressed: () => _showRecipeDialog(meal),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.orange.shade100,
+                              foregroundColor: Colors.orange.shade900,
+                            ),
                           ),
-                          tooltip: l10n.menuAddToTracker,
-                          onPressed: () {
-                            widget.addFoodEntryToTracker(meal.toFoodEntry());
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(l10n.menuMealAdded(meal.mealName)),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (trackedCount == 0)
+                              OutlinedButton.icon(
+                                icon: const Icon(
+                                  Icons.add_circle_outline,
+                                  size: 18,
+                                  color: Colors.green,
+                                ),
+                                label: const Text(
+                                  'Journal Calories',
+                                  style: TextStyle(fontSize: 12.5),
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: Colors.green.shade700,
+                                  side: BorderSide(
+                                    color: Colors.green.shade400,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 8,
+                                  ),
+                                ),
+                                onPressed: () {
+                                  widget.addFoodEntryToTracker(
+                                    meal.toFoodEntry(),
+                                  );
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        '"${meal.mealName}" (${meal.estimatedCalories} kcal) ajouté à l\'onglet Calories !',
+                                      ),
+                                      backgroundColor: Colors.green,
+                                    ),
+                                  );
+                                },
+                              )
+                            else ...[
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.green.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: Colors.green.withValues(alpha: 0.4),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.check_circle,
+                                      size: 16,
+                                      color: Colors.green,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      'Calories (×$trackedCount)',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.green.shade800,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    InkWell(
+                                      onTap: () {
+                                        widget.addFoodEntryToTracker(
+                                          meal.toFoodEntry(),
+                                        );
+                                        ScaffoldMessenger.of(
+                                          context,
+                                        ).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              '+1 "${meal.mealName}" ajouté aux Calories (×${trackedCount + 1})',
+                                            ),
+                                            backgroundColor: Colors.green,
+                                          ),
+                                        );
+                                      },
+                                      child: const Padding(
+                                        padding: EdgeInsets.all(2),
+                                        child: Icon(
+                                          Icons.add_circle,
+                                          size: 18,
+                                          color: Colors.green,
+                                        ),
+                                      ),
+                                    ),
+                                    if (widget.deleteFoodEntryFromTracker !=
+                                        null)
+                                      InkWell(
+                                        onTap: () {
+                                          widget.deleteFoodEntryFromTracker!(
+                                            trackedList.last.id,
+                                          );
+                                        },
+                                        child: const Padding(
+                                          padding: EdgeInsets.all(2),
+                                          child: Icon(
+                                            Icons.remove_circle_outline,
+                                            size: 18,
+                                            color: Colors.redAccent,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
                               ),
-                            );
-                          },
-                        ),
-                        IconButton(
-                          icon: const Icon(
-                            Icons.delete,
-                            color: Colors.redAccent,
-                          ),
-                          onPressed: () => widget.deleteMealPlanEntry(meal.id),
+                            ],
+                            IconButton(
+                              icon: const Icon(
+                                Icons.delete_outline,
+                                color: Colors.redAccent,
+                              ),
+                              tooltip: 'Supprimer du plan',
+                              onPressed:
+                                  () => widget.deleteMealPlanEntry(meal.id),
+                            ),
+                          ],
                         ),
                       ],
-                    ),
-                  ],
+                    );
+                  },
                 ),
               ],
             ),
@@ -1831,14 +2025,18 @@ class RecipeDetailPage extends StatelessWidget {
                           Chip(
                             avatar: const Icon(Icons.category, size: 18),
                             label: Text(mealData['strCategory']),
-                            backgroundColor: Colors.orange.withValues(alpha: 0.18),
+                            backgroundColor: Colors.orange.withValues(
+                              alpha: 0.18,
+                            ),
                           ),
                         const SizedBox(width: 10),
                         if (mealData['strArea'] != null)
                           Chip(
                             avatar: const Icon(Icons.public, size: 18),
                             label: Text(mealData['strArea']),
-                            backgroundColor: Colors.blue.withValues(alpha: 0.18),
+                            backgroundColor: Colors.blue.withValues(
+                              alpha: 0.18,
+                            ),
                           ),
                       ],
                     ),
@@ -1858,10 +2056,9 @@ class RecipeDetailPage extends StatelessWidget {
                             .withValues(alpha: 0.6),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .outline
-                              .withValues(alpha: 0.3),
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.outline.withValues(alpha: 0.3),
                         ),
                       ),
                       child: Column(
@@ -1876,7 +2073,8 @@ class RecipeDetailPage extends StatelessWidget {
                                 title: Text(
                                   ing,
                                   style: TextStyle(
-                                    color: Theme.of(context).colorScheme.onSurface,
+                                    color:
+                                        Theme.of(context).colorScheme.onSurface,
                                   ),
                                 ),
                                 dense: true,

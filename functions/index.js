@@ -402,10 +402,14 @@ exports.evaluateAndAwardBadges = functions.https.onCall(async (data, context) =>
     ecoScansSnap,
     friendsCount,
     duelWinsSnap,
+    duelCreatorSnap,
+    duelOpponentSnap,
     recipesCount,
     photosCount,
     programsSnap,
     waterSnap,
+    mealPlansSnap,
+    weightsCount,
     goalsDoc,
     existingBadgesSnap
   ] = await Promise.all([
@@ -419,10 +423,14 @@ exports.evaluateAndAwardBadges = functions.https.onCall(async (data, context) =>
     userRef.collection('scannedProducts').where('ecoScore', 'in', ['A', 'B']).get(),
     userRef.collection('friends').count().get(),
     db.collection('challenges').where('winnerUid', '==', uid).limit(1).get(),
+    db.collection('challenges').where('creatorUid', '==', uid).limit(1).get(),
+    db.collection('challenges').where('opponentUid', '==', uid).limit(1).get(),
     userRef.collection('customRecipes').count().get(),
     userRef.collection('progressPhotos').count().get(),
     userRef.collection('fastingPrograms').get(),
     userRef.collection('waterEntries').get(),
+    userRef.collection('mealPlans').get(),
+    userRef.collection('weightEntries').count().get(),
     userRef.collection('goals').doc('currentGoals').get(),
     userRef.collection('badges').get()
   ]);
@@ -440,8 +448,15 @@ exports.evaluateAndAwardBadges = functions.https.onCall(async (data, context) =>
   const ecoScansCount = ecoScansSnap.size;
   const friendsTotal = friendsCount.data().count;
   const hasDuelWin = duelWinsSnap.size > 0;
+  const hasChallengeJoin = duelCreatorSnap.size > 0 || duelOpponentSnap.size > 0;
   const hasCustomRecipe = recipesCount.data().count > 0;
   const hasProgressPhoto = photosCount.data().count > 0;
+  const mealPlansTotal = mealPlansSnap.size;
+  const hasFridgeRecipe = mealPlansSnap.docs.some((doc) => {
+    const src = String(doc.data().source || '').toLowerCase();
+    return src.includes('vide-frigo') || src.includes('fridge');
+  });
+  const weightsTotal = weightsCount.data().count;
 
   // Pas max sur une journée (Marche_Auto)
   let maxStepsDay = 0;
@@ -462,7 +477,7 @@ exports.evaluateAndAwardBadges = functions.https.onCall(async (data, context) =>
   for (const doc of programsSnap.docs) {
     const entries = doc.data().entries;
     if (Array.isArray(entries)) {
-      completedProgramDays += entries.filter((e) => e && e.status === 'completed').length;
+      completedProgramDays += entries.filter((e) => e && (e.status === 'completed' || e.status === 'completedSuccess')).length;
     }
   }
 
@@ -507,7 +522,14 @@ exports.evaluateAndAwardBadges = functions.https.onCall(async (data, context) =>
     { id: 'goal_achieved', progress: hasGoalAchieved ? 1 : 0, unlocked: hasGoalAchieved },
     { id: 'progress_photo', progress: hasProgressPhoto ? 1 : 0, unlocked: hasProgressPhoto },
     { id: 'social_first_friend', progress: Math.min(friendsTotal, 1), unlocked: friendsTotal >= 1 },
+    { id: 'social_challenge_join', progress: hasChallengeJoin ? 1 : 0, unlocked: hasChallengeJoin },
     { id: 'social_duel_win', progress: hasDuelWin ? 1 : 0, unlocked: hasDuelWin },
+    { id: 'meal_planner_5', progress: Math.min(mealPlansTotal, 5), unlocked: mealPlansTotal >= 5 },
+    { id: 'fridge_chef', progress: hasFridgeRecipe ? 1 : 0, unlocked: hasFridgeRecipe },
+    { id: 'fasting_master_10', progress: Math.min(fastTotal, 10), unlocked: fastTotal >= 10 },
+    { id: 'workout_streak_5', progress: Math.min(workoutTotal, 5), unlocked: workoutTotal >= 5 },
+    { id: 'scan_master_20', progress: Math.min(scanTotal, 20), unlocked: scanTotal >= 20 },
+    { id: 'weight_tracker_5', progress: Math.min(weightsTotal, 5), unlocked: weightsTotal >= 5 },
   ];
 
   // Optionnel: client peut signaler macro_master / social_cheer validés
@@ -569,7 +591,39 @@ exports.findUserByEmailOrUid = functions.https.onCall(async (data, context) => {
       return { found: false };
     }
   } else {
-    targetUid = query;
+    // 1. Recherche par pseudo (insensible à la casse) dans public_profiles
+    const lowerQuery = query.toLowerCase();
+    const pubLowerSnap = await db.collection('public_profiles')
+      .where('displayNameLower', '==', lowerQuery)
+      .limit(1)
+      .get();
+    if (!pubLowerSnap.empty) {
+      targetUid = pubLowerSnap.docs[0].id;
+    }
+    // 2. Recherche par pseudo exact dans public_profiles
+    if (!targetUid) {
+      const pubExactSnap = await db.collection('public_profiles')
+        .where('displayName', '==', query)
+        .limit(1)
+        .get();
+      if (!pubExactSnap.empty) {
+        targetUid = pubExactSnap.docs[0].id;
+      }
+    }
+    // 3. Recherche par pseudo / prénom dans users
+    if (!targetUid) {
+      const userNameSnap = await db.collection('users')
+        .where('displayName', '==', query)
+        .limit(1)
+        .get();
+      if (!userNameSnap.empty) {
+        targetUid = userNameSnap.docs[0].id;
+      }
+    }
+    // 4. Fallback UID direct
+    if (!targetUid) {
+      targetUid = query;
+    }
   }
 
   if (!targetUid || targetUid === context.auth.uid) {

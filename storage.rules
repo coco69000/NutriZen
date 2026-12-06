@@ -1,0 +1,44 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidImage() {
+      return request.resource != null
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // Photos de progression corporelle (strictement privées au propriétaire)
+    match /users/{userId}/progress_photos/{fileName} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidImage();
+      allow delete: if isOwner(userId);
+    }
+
+    // Avatars / photos de profil (lecture aux utilisateurs authentifiés, écriture au propriétaire)
+    match /users/{userId}/avatar/{fileName} {
+      allow read: if isAuthenticated();
+      allow create, update: if isOwner(userId) && isValidImage();
+      allow delete: if isOwner(userId);
+    }
+
+    // Tout autre fichier sous users/{userId} (strictement privé au propriétaire, ex: suppression de compte)
+    match /users/{userId}/{allPaths=**} {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidImage();
+    }
+
+    // Refuser tout accès en dehors des dossiers utilisateurs autorisés
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -72,6 +72,9 @@ final ValueNotifier<FastingSession?> activeFastingNotifier = ValueNotifier(
 );
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
+// Future d'initialisation RevenueCat (non bloquante au démarrage)
+Future<void>? _revenueCatInitFuture;
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -93,15 +96,17 @@ Future<void> main() async {
     debugPrint("Erreur FirebaseAppCheck: $e");
   }
 
-  // 2. Initialisation de RevenueCat avec la clé API
+  // 2. Initialisation de RevenueCat en parallèle (ne bloque pas l'affichage)
   if (!kIsWeb) {
-    await _initRevenueCat();
+    _revenueCatInitFuture = _initRevenueCat();
   }
 
-  await initializeDateFormatting(null, null);
-
-  // NOUVEAU: Vérifier si l'onboarding est terminé (ou si l'utilisateur est déjà connecté)
-  final prefs = await SharedPreferences.getInstance();
+  final prefsFuture = SharedPreferences.getInstance();
+  final dateFmtFuture = initializeDateFormatting('fr_FR', null);
+  final prefs = await prefsFuture;
+  await dateFmtFuture;
+  // Charger les autres locales en arrière-plan sans bloquer le démarrage
+  unawaited(initializeDateFormatting(null, null));
   bool onboardingCompleted = prefs.getBool('onboardingCompleted') ?? false;
   if (!onboardingCompleted && FirebaseAuth.instance.currentUser != null) {
     onboardingCompleted = true;
@@ -563,7 +568,9 @@ class FirestoreService {
   }
 
   /// Supprime définitivement le compte utilisateur et toutes les données associées (Conformité Apple 5.1.1(v), Google Play & RGPD)
-  Future<void> deleteEntireUserAccount({bool skipFreshnessCheck = false}) async {
+  Future<void> deleteEntireUserAccount({
+    bool skipFreshnessCheck = false,
+  }) async {
     if (userId == null) return;
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
@@ -741,6 +748,9 @@ class SubscriptionService {
 
     if (kIsWeb) return false;
     try {
+      if (_revenueCatInitFuture != null) {
+        await _revenueCatInitFuture;
+      }
       final info = await Purchases.getCustomerInfo();
       return info.entitlements.all[entitlementId]?.isActive ??
           info.entitlements.active.isNotEmpty;
@@ -1080,121 +1090,130 @@ class _SetNewGoalScreenState extends State<SetNewGoalScreen> {
     }
     final items = <DropdownMenuItem<String>>[
       if (canLose)
-        DropdownMenuItem(value: 'lose', child: Text(AppLocalizations.of(context)!.goalLose)),
+        DropdownMenuItem(
+          value: 'lose',
+          child: Text(AppLocalizations.of(context)!.goalLose),
+        ),
       DropdownMenuItem(
         value: 'maintain',
         child: Text(AppLocalizations.of(context)!.goalMaintain),
       ),
-      DropdownMenuItem(value: 'gain', child: Text(AppLocalizations.of(context)!.goalGain)),
+      DropdownMenuItem(
+        value: 'gain',
+        child: Text(AppLocalizations.of(context)!.goalGain),
+      ),
     ];
 
     return PopScope(
       canPop: false,
       child: Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: Text(AppLocalizations.of(context)!.evolutionSetNewGoal),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                AppLocalizations.of(context)!.mainNextChallengeCongrats,
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 32),
-              DropdownButtonFormField<String>(
-                initialValue: _goalType,
-                decoration: const InputDecoration(
-                  labelText: 'Mon prochain objectif',
-                  border: OutlineInputBorder(),
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          title: Text(AppLocalizations.of(context)!.evolutionSetNewGoal),
+        ),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(24.0),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  AppLocalizations.of(context)!.mainNextChallengeCongrats,
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  textAlign: TextAlign.center,
                 ),
-                items: items,
-                onChanged: (v) {
-                  if (v == null) return;
-                  setState(() {
-                    _goalType = v;
-                    if (_goalType == 'lose') {
-                      _targetWeight = widget.userProfile.weight * 0.95;
-                    } else if (_goalType == 'gain') {
-                      _targetWeight = widget.userProfile.weight * 1.05;
-                    } else {
-                      _targetWeight = widget.userProfile.weight;
+                const SizedBox(height: 32),
+                DropdownButtonFormField<String>(
+                  initialValue: _goalType,
+                  decoration: const InputDecoration(
+                    labelText: 'Mon prochain objectif',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: items,
+                  onChanged: (v) {
+                    if (v == null) return;
+                    setState(() {
+                      _goalType = v;
+                      if (_goalType == 'lose') {
+                        _targetWeight = widget.userProfile.weight * 0.95;
+                      } else if (_goalType == 'gain') {
+                        _targetWeight = widget.userProfile.weight * 1.05;
+                      } else {
+                        _targetWeight = widget.userProfile.weight;
+                      }
+                      _targetWeightController.text = _targetWeight
+                          .toStringAsFixed(1);
+                      _validateTargetWeight(_targetWeightController.text);
+                    });
+                  },
+                ),
+                const SizedBox(height: 20),
+                TextFormField(
+                  controller: _targetWeightController,
+                  decoration: InputDecoration(
+                    labelText:
+                        AppLocalizations.of(context)!.profileTargetWeightKg,
+                    border: OutlineInputBorder(),
+                  ),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  onChanged: _validateTargetWeight,
+                  validator: (v) {
+                    if (v == null || v.isEmpty) return 'Champ requis.';
+                    final target = parseLocalizedDouble(v);
+                    if (target == null) return 'Valeur invalide.';
+                    if (_goalType == 'lose' &&
+                        target >= widget.userProfile.weight) {
+                      return 'La cible doit être inférieure à votre poids actuel.';
                     }
-                    _targetWeightController.text =
-                        _targetWeight.toStringAsFixed(1);
-                    _validateTargetWeight(_targetWeightController.text);
-                  });
-                },
-              ),
-              const SizedBox(height: 20),
-              TextFormField(
-                controller: _targetWeightController,
-                decoration: InputDecoration(
-                  labelText: AppLocalizations.of(context)!.profileTargetWeightKg,
-                  border: OutlineInputBorder(),
+                    if (_goalType == 'gain' &&
+                        target <= widget.userProfile.weight) {
+                      return 'La cible doit être supérieure à votre poids actuel.';
+                    }
+                    return null;
+                  },
+                  onSaved:
+                      (v) =>
+                          _targetWeight =
+                              parseLocalizedDouble(v) ??
+                              widget.userProfile.weight,
                 ),
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                onChanged: _validateTargetWeight,
-                validator: (v) {
-                  if (v == null || v.isEmpty) return 'Champ requis.';
-                  final target = parseLocalizedDouble(v);
-                  if (target == null) return 'Valeur invalide.';
-                  if (_goalType == 'lose' &&
-                      target >= widget.userProfile.weight) {
-                    return 'La cible doit être inférieure à votre poids actuel.';
-                  }
-                  if (_goalType == 'gain' &&
-                      target <= widget.userProfile.weight) {
-                    return 'La cible doit être supérieure à votre poids actuel.';
-                  }
-                  return null;
-                },
-                onSaved:
-                    (v) =>
-                        _targetWeight =
-                            parseLocalizedDouble(v) ??
-                            widget.userProfile.weight,
-              ),
-              if (_recommendationMessage != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 16.0),
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.blue.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: Colors.blue.withValues(alpha: 0.3),
+                if (_recommendationMessage != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 16.0),
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.blue.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: Colors.blue.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: Text(
+                        _recommendationMessage!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.blue),
                       ),
                     ),
-                    child: Text(
-                      _recommendationMessage!,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.blue),
-                    ),
+                  ),
+                const SizedBox(height: 32),
+                ElevatedButton(
+                  onPressed: _saveNewGoal,
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size(double.infinity, 50),
+                  ),
+                  child: Text(
+                    AppLocalizations.of(context)!.commonValidateAndContinue,
                   ),
                 ),
-              const SizedBox(height: 32),
-              ElevatedButton(
-                onPressed: _saveNewGoal,
-                style: ElevatedButton.styleFrom(
-                  minimumSize: const Size(double.infinity, 50),
-                ),
-                child: Text(AppLocalizations.of(context)!.commonValidateAndContinue),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
-    ),
     );
   }
 }
@@ -1505,9 +1524,7 @@ class _AuthScreenState extends State<AuthScreen> {
           msg = AppLocalizations.of(context)!.authTooManyRequests;
           break;
         default:
-          msg =
-              e.message ??
-              AppLocalizations.of(context)!.authGenericError;
+          msg = e.message ?? AppLocalizations.of(context)!.authGenericError;
       }
       setState(() {
         _errorMessage = msg;
@@ -1548,10 +1565,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       height: 76,
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
-                          colors: [
-                            primary,
-                            theme.colorScheme.secondary,
-                          ],
+                          colors: [primary, theme.colorScheme.secondary],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
@@ -1580,7 +1594,8 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      l10n?.signIn ?? AppLocalizations.of(context)!.authSignInSubtitle,
+                      l10n?.signIn ??
+                          AppLocalizations.of(context)!.authSignInSubtitle,
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodyMedium,
                     ),
@@ -1598,14 +1613,18 @@ class _AuthScreenState extends State<AuthScreen> {
                               controller: _emailController,
                               keyboardType: TextInputType.emailAddress,
                               decoration: InputDecoration(
-                                labelText: l10n?.email ?? AppLocalizations.of(context)!.email,
+                                labelText:
+                                    l10n?.email ??
+                                    AppLocalizations.of(context)!.email,
                                 prefixIcon: const Icon(Icons.email_outlined),
                               ),
                               validator: (value) {
                                 if (value == null ||
                                     value.isEmpty ||
                                     !value.contains('@')) {
-                                  return AppLocalizations.of(context)!.authInvalidEmail;
+                                  return AppLocalizations.of(
+                                    context,
+                                  )!.authInvalidEmail;
                                 }
                                 return null;
                               },
@@ -1621,7 +1640,9 @@ class _AuthScreenState extends State<AuthScreen> {
                               key: const ValueKey('password'),
                               obscureText: _obscurePassword,
                               decoration: InputDecoration(
-                                labelText: l10n?.password ?? AppLocalizations.of(context)!.password,
+                                labelText:
+                                    l10n?.password ??
+                                    AppLocalizations.of(context)!.password,
                                 prefixIcon: const Icon(Icons.lock_outline),
                                 suffixIcon: IconButton(
                                   icon: Icon(
@@ -1638,7 +1659,9 @@ class _AuthScreenState extends State<AuthScreen> {
                               ),
                               validator: (value) {
                                 if (value == null || value.length < 6) {
-                                  return AppLocalizations.of(context)!.authPasswordMinLength;
+                                  return AppLocalizations.of(
+                                    context,
+                                  )!.authPasswordMinLength;
                                 }
                                 return null;
                               },
@@ -1650,59 +1673,84 @@ class _AuthScreenState extends State<AuthScreen> {
                               alignment: Alignment.centerRight,
                               child: TextButton(
                                 onPressed: () async {
-                                  final messenger = ScaffoldMessenger.of(context);
+                                  final messenger = ScaffoldMessenger.of(
+                                    context,
+                                  );
                                   final loc = AppLocalizations.of(context)!;
                                   final emailCtrl = TextEditingController(
                                     text: _emailController.text.trim(),
                                   );
-                                  final confirmedEmail = await showDialog<String>(
+                                  final confirmedEmail = await showDialog<
+                                    String
+                                  >(
                                     context: context,
                                     builder: (ctx) {
                                       String? dialogError;
                                       return StatefulBuilder(
-                                        builder: (ctx, setDialogState) => AlertDialog(
-                                          title: Text(loc.authForgotPasswordTitle),
-                                          content: TextField(
-                                            controller: emailCtrl,
-                                            keyboardType: TextInputType.emailAddress,
-                                            autofocus: true,
-                                            decoration: InputDecoration(
-                                              labelText: loc.authYourEmail,
-                                              errorText: dialogError,
+                                        builder:
+                                            (
+                                              ctx,
+                                              setDialogState,
+                                            ) => AlertDialog(
+                                              title: Text(
+                                                loc.authForgotPasswordTitle,
+                                              ),
+                                              content: TextField(
+                                                controller: emailCtrl,
+                                                keyboardType:
+                                                    TextInputType.emailAddress,
+                                                autofocus: true,
+                                                decoration: InputDecoration(
+                                                  labelText: loc.authYourEmail,
+                                                  errorText: dialogError,
+                                                ),
+                                                onChanged: (_) {
+                                                  if (dialogError != null) {
+                                                    setDialogState(
+                                                      () => dialogError = null,
+                                                    );
+                                                  }
+                                                },
+                                              ),
+                                              actions: [
+                                                TextButton(
+                                                  onPressed:
+                                                      () => Navigator.pop(ctx),
+                                                  child: Text(loc.cancel),
+                                                ),
+                                                ElevatedButton(
+                                                  onPressed: () {
+                                                    final trimmed =
+                                                        emailCtrl.text.trim();
+                                                    if (trimmed.isEmpty ||
+                                                        !trimmed.contains(
+                                                          '@',
+                                                        ) ||
+                                                        !trimmed.contains(
+                                                          '.',
+                                                        )) {
+                                                      setDialogState(() {
+                                                        dialogError =
+                                                            loc.authInvalidEmail;
+                                                      });
+                                                      return;
+                                                    }
+                                                    Navigator.pop(ctx, trimmed);
+                                                  },
+                                                  child: Text(loc.commonSend),
+                                                ),
+                                              ],
                                             ),
-                                            onChanged: (_) {
-                                              if (dialogError != null) {
-                                                setDialogState(() => dialogError = null);
-                                              }
-                                            },
-                                          ),
-                                          actions: [
-                                            TextButton(
-                                              onPressed: () => Navigator.pop(ctx),
-                                              child: Text(loc.cancel),
-                                            ),
-                                            ElevatedButton(
-                                              onPressed: () {
-                                                final trimmed = emailCtrl.text.trim();
-                                                if (trimmed.isEmpty || !trimmed.contains('@') || !trimmed.contains('.')) {
-                                                  setDialogState(() {
-                                                    dialogError = loc.authInvalidEmail;
-                                                  });
-                                                  return;
-                                                }
-                                                Navigator.pop(ctx, trimmed);
-                                              },
-                                              child: Text(loc.commonSend),
-                                            ),
-                                          ],
-                                        ),
                                       );
                                     },
                                   );
-                                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                                  WidgetsBinding.instance.addPostFrameCallback((
+                                    _,
+                                  ) {
                                     emailCtrl.dispose();
                                   });
-                                  if (confirmedEmail != null && confirmedEmail.isNotEmpty) {
+                                  if (confirmedEmail != null &&
+                                      confirmedEmail.isNotEmpty) {
                                     try {
                                       await FirebaseAuth.instance
                                           .sendPasswordResetEmail(
@@ -1738,14 +1786,20 @@ class _AuthScreenState extends State<AuthScreen> {
                                       if (!mounted) return;
                                       messenger.showSnackBar(
                                         SnackBar(
-                                          content: Text(loc.authResetEmailError),
+                                          content: Text(
+                                            loc.authResetEmailError,
+                                          ),
                                           backgroundColor: Colors.red,
                                         ),
                                       );
                                     }
                                   }
                                 },
-                                child: Text(AppLocalizations.of(context)!.authForgotPassword),
+                                child: Text(
+                                  AppLocalizations.of(
+                                    context,
+                                  )!.authForgotPassword,
+                                ),
                               ),
                             ),
                             if (_errorMessage.isNotEmpty)
@@ -1791,7 +1845,8 @@ class _AuthScreenState extends State<AuthScreen> {
                                       ),
                                     ),
                                     child: Text(
-                                      l10n?.signIn ?? AppLocalizations.of(context)!.signIn,
+                                      l10n?.signIn ??
+                                          AppLocalizations.of(context)!.signIn,
                                     ),
                                   ),
                                 ),
@@ -1932,7 +1987,9 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
           final titles = awarded.map((id) => catalog[id] ?? id).join(', ');
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(AppLocalizations.of(context)!.badgesNewUnlocked(titles)),
+              content: Text(
+                AppLocalizations.of(context)!.badgesNewUnlocked(titles),
+              ),
               backgroundColor: Colors.amber.shade700,
             ),
           );
@@ -1980,11 +2037,33 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(AppLocalizations.of(context)!.mainFoodAdded(entry.name)),
+          content: Text(
+            AppLocalizations.of(context)!.mainFoodAdded(entry.name),
+          ),
           backgroundColor: Colors.green,
         ),
       );
       unawaited(AppRatingService.recordPositiveActionAndMaybePrompt(context));
+    }
+  }
+
+  Future<void> _updateFoodEntry(FoodEntry entry) async {
+    await _firestoreService.setDocument(
+      'foodEntries',
+      entry.id,
+      entry,
+      FoodEntry.fromFirestore,
+      (e) => e.toFirestore(),
+    );
+    await _loadFoodEntries();
+    _publishRankingStats();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('"${entry.name}" mis à jour (${entry.calories} kcal).'),
+          backgroundColor: Colors.teal,
+        ),
+      );
     }
   }
 
@@ -2110,6 +2189,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       (e) => e.toFirestore(),
     );
     await _loadMealPlans();
+    unawaited(_checkBadges());
   }
 
   Future<void> _deleteMealPlanEntry(String id) async {
@@ -2129,6 +2209,28 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       );
   }
 
+  Future<void> _updateActivityEntry(ActivityEntry entry) async {
+    await _firestoreService.setDocument(
+      'activities',
+      entry.id,
+      entry,
+      ActivityEntry.fromFirestore,
+      (e) => e.toFirestore(),
+    );
+    await _loadActivities();
+    _publishRankingStats();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '"${entry.description}" mis à jour (${entry.caloriesBurned.toStringAsFixed(0)} kcal).',
+          ),
+          backgroundColor: Colors.teal,
+        ),
+      );
+    }
+  }
+
   Future<void> _addActivityEntry(ActivityEntry entry) async {
     await _firestoreService.addDocument(
       'activities',
@@ -2141,7 +2243,9 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(AppLocalizations.of(context)!.mainActivityAdded(entry.description)),
+          content: Text(
+            AppLocalizations.of(context)!.mainActivityAdded(entry.description),
+          ),
           backgroundColor: Colors.green,
         ),
       );
@@ -2308,7 +2412,9 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            AppLocalizations.of(context)!.mainWeightSaved(entry.weight.toStringAsFixed(1)),
+            AppLocalizations.of(
+              context,
+            )!.mainWeightSaved(entry.weight.toStringAsFixed(1)),
           ),
           backgroundColor: Colors.green,
         ),
@@ -2437,7 +2543,11 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
     if (mounted)
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(AppLocalizations.of(context)!.mainWaterAdded(entry.amount.toStringAsFixed(1))),
+          content: Text(
+            AppLocalizations.of(
+              context,
+            )!.mainWaterAdded(entry.amount.toStringAsFixed(1)),
+          ),
           backgroundColor: Colors.lightBlue,
         ),
       );
@@ -2509,7 +2619,9 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              AppLocalizations.of(context)!.mainProductsAddedHistory(addedCount, scannedBarcodes.length),
+              AppLocalizations.of(
+                context,
+              )!.mainProductsAddedHistory(addedCount, scannedBarcodes.length),
             ),
             backgroundColor: Colors.teal,
           ),
@@ -2519,7 +2631,11 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
   }
 
   // --- Fonctions de chargement des données depuis Firestore ---
-  DateTime _selectedMonth = DateTime(DateTime.now().year, DateTime.now().month, 1);
+  DateTime _selectedMonth = DateTime(
+    DateTime.now().year,
+    DateTime.now().month,
+    1,
+  );
   List<FoodEntry>? _dashboardFoodEntries;
   List<ActivityEntry>? _dashboardActivities;
   List<WaterEntry>? _dashboardWaterEntries;
@@ -3069,165 +3185,168 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
     if (!_tabsLoading && _tabsInitialized) return;
 
     try {
-      // --- NOUVEAU : Mise à jour de lastActive pour le social ---
-      try {
-        await FirebaseFirestore.instance
+      // Mise à jour non bloquante de lastActive
+      unawaited(
+        FirebaseFirestore.instance
             .collection('users')
             .doc(widget.userId)
-            .set(
-              {'lastActive': FieldValue.serverTimestamp()},
-              SetOptions(merge: true),
-            );
-      } catch (e) {
-        debugPrint('Erreur mise à jour lastActive: $e');
-      }
-
-      await _loadUserProfile();
+            .set({
+              'lastActive': FieldValue.serverTimestamp(),
+            }, SetOptions(merge: true))
+            .catchError((e) => debugPrint('Erreur mise à jour lastActive: $e')),
+      );
 
       _availableTabBuilders = {
-      'dashboard':
-          (context) => DashboardTab(
-            allFoodEntries: _dashboardFoodEntries ?? _allFoodEntries,
-            allFastingSessions: _allFastingSessions,
-            currentGoals: _currentGoals,
-            allScannedProducts: _allScannedProducts,
-            allActivities: _dashboardActivities ?? _allActivities,
-            allWeightEntries: _allWeightEntries,
-            allWaterEntries: _dashboardWaterEntries ?? _allWaterEntries,
-            addWaterEntry: _addWaterEntry,
-            onScanProduct: _handleScanProduct,
-            onMonthChanged: (selectedMonth) async {
-              await _loadMonthData(selectedMonth);
-            },
-            onViewScanHistory: () {
-              if (_tabController != null &&
-                  _userTabs.any((tab) => tab.id == 'scan_history')) {
-                final visibleTabs =
-                    _userTabs.where((tab) => tab.isVisible).toList();
-                final index = visibleTabs.indexWhere(
-                  (tab) => tab.id == 'scan_history',
-                );
-                if (index != -1) _tabController!.animateTo(index);
-              }
-            },
-            foodEntriesCount: _allFoodEntries.length,
-            activityEntriesCount: _allActivities.length,
-            userProfile: _userProfile,
-            isPremiumUser: _isPremium,
-            usageTrackerService: _usageTrackerService,
-            onUpdateGoals: (newGoals) async {
-              await _firestoreService.updateDailyGoals(newGoals);
-              if (mounted) {
-                setState(() => _currentGoals = newGoals);
-              }
-            },
-          ),
-      'calories':
-          (context) => CaloriesTab(
-            foodLog: _allFoodEntries,
-            scannedProductsHistory: _allScannedProducts,
-            addFoodEntry: _addFoodEntry,
-            deleteFoodEntry: _deleteFoodEntry,
-            onScanProduct: _handleScanProduct,
-            isPremiumUser: _isPremium,
-            usageTrackerService: _usageTrackerService,
-          ),
-      'fasting':
-          (context) =>
-              _userProfile == null
-                  ? const Center(child: CircularProgressIndicator())
-                  : FastingTab(
-                    fastingHistory: _allFastingSessions,
-                    addFastingSession: _addFastingSession,
-                    deleteFastingSession: _deleteFastingSession,
-                    isPremiumUser: _isPremium,
-                    currentGoals: _currentGoals,
-                    firestoreService: _firestoreService,
-                    userProfile: _userProfile!,
-                  ),
-      'activities':
-          (context) => ActivitiesTab(
-            activities: _allActivities,
-            addActivity: _addActivityEntry,
-            deleteActivity: _deleteActivityEntry,
-            isPremiumUser: _isPremium,
-            usageTrackerService: _usageTrackerService,
-            userProfile: _userProfile,
-            currentGoals: _currentGoals,
-          ),
-      'evolution':
-          (context) => EvolutionTab(
-            allWeightEntries: _allWeightEntries,
-            addWeightEntry: _addWeightEntry,
-            deleteWeightEntry: _deleteWeightEntry,
-            currentGoals: _currentGoals,
-            isPremiumUser: _isPremium,
-            usageTrackerService: _usageTrackerService,
-            // PARAMÈTRES CORRIGÉS
-            userProfile: _userProfile,
-            allFoodEntries: _allFoodEntries,
-          ),
-      'scan_history':
-          (context) => ScanHistoryTab(
-            scannedProducts: _allScannedProducts,
-            deleteScannedProduct: _deleteScannedProduct,
-            onRescanProduct: _handleScanProduct,
-            isPremiumUser: _isPremium,
-            usageTrackerService: _usageTrackerService,
-          ),
-      'menu_planning':
-          (context) =>
-              _userProfile == null
-                  ? const Center(child: CircularProgressIndicator())
-                  : MenuPlanningTab(
-                    mealPlans: _mealPlans,
-                    allFoodEntries: _allFoodEntries,
-                    addMealPlanEntry: _addMealPlanEntry,
-                    deleteMealPlanEntry: _deleteMealPlanEntry,
-                    addFoodEntryToTracker: _addFoodEntry,
-                    currentGoals: _currentGoals,
-                    isPremiumUser: _isPremium,
-                    usageTrackerService: _usageTrackerService,
-                    userProfile: _userProfile!,
-                  ),
-      'subscription':
-          (context) => SubscriptionPage(
-            isPremiumUser: _isPremium,
-            subscriptionService: _subscriptionService,
-            usageTrackerService: _usageTrackerService,
-          ),
-      'social':
-          (context) => SocialTab(
-            socialService: _socialService,
-            rankingService: _rankingService,
-            myUid: widget.userId,
-            myCountryCode: _userProfile?.countryCode ?? 'FR',
-            friendsRankingVisible: _userProfile?.friendsRankingVisible ?? false,
-            worldRankingVisible: _userProfile?.worldRankingVisible ?? false,
-            onRankingVisibilityChanged: (friends, world) async {
-              if (_userProfile == null) return;
-              final updated = _userProfile!.copyWith(
-                friendsRankingVisible: friends,
-                worldRankingVisible: world,
-              );
-              if (mounted) setState(() => _userProfile = updated);
-              await _firestoreService.updateUserProfile(updated);
-            },
-            onPublishRankingStats: _publishRankingStats,
-            userCurrentSteps: _currentSteps.toDouble(),
-            userTargetSteps:
-                _userProfile?.activityLevel == 'very_active'
-                    ? 12000.0
-                    : 10000.0,
-            userCaloriesBurned: _allActivities.fold(
-              0.0,
-              (s, a) => s + a.caloriesBurned,
+        'dashboard':
+            (context) => DashboardTab(
+              allFoodEntries: _dashboardFoodEntries ?? _allFoodEntries,
+              allFastingSessions: _allFastingSessions,
+              currentGoals: _currentGoals,
+              allScannedProducts: _allScannedProducts,
+              allActivities: _dashboardActivities ?? _allActivities,
+              allWeightEntries: _allWeightEntries,
+              allWaterEntries: _dashboardWaterEntries ?? _allWaterEntries,
+              addWaterEntry: _addWaterEntry,
+              onScanProduct: _handleScanProduct,
+              onMonthChanged: (selectedMonth) async {
+                await _loadMonthData(selectedMonth);
+              },
+              onViewScanHistory: () {
+                if (_tabController != null &&
+                    _userTabs.any((tab) => tab.id == 'scan_history')) {
+                  final visibleTabs =
+                      _userTabs.where((tab) => tab.isVisible).toList();
+                  final index = visibleTabs.indexWhere(
+                    (tab) => tab.id == 'scan_history',
+                  );
+                  if (index != -1) _tabController!.animateTo(index);
+                }
+              },
+              foodEntriesCount: _allFoodEntries.length,
+              activityEntriesCount: _allActivities.length,
+              userProfile: _userProfile,
+              isPremiumUser: _isPremium,
+              usageTrackerService: _usageTrackerService,
+              onUpdateGoals: (newGoals) async {
+                await _firestoreService.updateDailyGoals(newGoals);
+                if (mounted) {
+                  setState(() => _currentGoals = newGoals);
+                }
+              },
             ),
-            userWeight: _userProfile?.weight ?? 70.0,
-          ),
-    };
+        'calories':
+            (context) => CaloriesTab(
+              foodLog: _allFoodEntries,
+              scannedProductsHistory: _allScannedProducts,
+              addFoodEntry: _addFoodEntry,
+              updateFoodEntry: _updateFoodEntry,
+              deleteFoodEntry: _deleteFoodEntry,
+              onScanProduct: _handleScanProduct,
+              isPremiumUser: _isPremium,
+              usageTrackerService: _usageTrackerService,
+            ),
+        'fasting':
+            (context) =>
+                _userProfile == null
+                    ? const Center(child: CircularProgressIndicator())
+                    : FastingTab(
+                      fastingHistory: _allFastingSessions,
+                      addFastingSession: _addFastingSession,
+                      deleteFastingSession: _deleteFastingSession,
+                      isPremiumUser: _isPremium,
+                      currentGoals: _currentGoals,
+                      firestoreService: _firestoreService,
+                      userProfile: _userProfile!,
+                    ),
+        'activities':
+            (context) => ActivitiesTab(
+              activities: _allActivities,
+              addActivity: _addActivityEntry,
+              updateActivity: _updateActivityEntry,
+              deleteActivity: _deleteActivityEntry,
+              isPremiumUser: _isPremium,
+              usageTrackerService: _usageTrackerService,
+              userProfile: _userProfile,
+              currentGoals: _currentGoals,
+            ),
+        'evolution':
+            (context) => EvolutionTab(
+              allWeightEntries: _allWeightEntries,
+              addWeightEntry: _addWeightEntry,
+              deleteWeightEntry: _deleteWeightEntry,
+              currentGoals: _currentGoals,
+              isPremiumUser: _isPremium,
+              usageTrackerService: _usageTrackerService,
+              userProfile: _userProfile,
+              allFoodEntries: _allFoodEntries,
+              onPhotoAdded: () => _checkBadges(force: true),
+            ),
+        'scan_history':
+            (context) => ScanHistoryTab(
+              scannedProducts: _allScannedProducts,
+              deleteScannedProduct: _deleteScannedProduct,
+              onRescanProduct: _handleScanProduct,
+              isPremiumUser: _isPremium,
+              usageTrackerService: _usageTrackerService,
+            ),
+        'menu_planning':
+            (context) =>
+                _userProfile == null
+                    ? const Center(child: CircularProgressIndicator())
+                    : MenuPlanningTab(
+                      mealPlans: _mealPlans,
+                      allFoodEntries: _allFoodEntries,
+                      addMealPlanEntry: _addMealPlanEntry,
+                      deleteMealPlanEntry: _deleteMealPlanEntry,
+                      addFoodEntryToTracker: _addFoodEntry,
+                      deleteFoodEntryFromTracker: _deleteFoodEntry,
+                      currentGoals: _currentGoals,
+                      isPremiumUser: _isPremium,
+                      usageTrackerService: _usageTrackerService,
+                      userProfile: _userProfile!,
+                    ),
+        'subscription':
+            (context) => SubscriptionPage(
+              isPremiumUser: _isPremium,
+              subscriptionService: _subscriptionService,
+              usageTrackerService: _usageTrackerService,
+            ),
+        'social':
+            (context) => SocialTab(
+              socialService: _socialService,
+              rankingService: _rankingService,
+              myUid: widget.userId,
+              myCountryCode: _userProfile?.countryCode ?? 'FR',
+              friendsRankingVisible:
+                  _userProfile?.friendsRankingVisible ?? false,
+              worldRankingVisible: _userProfile?.worldRankingVisible ?? false,
+              onRankingVisibilityChanged: (friends, world) async {
+                if (_userProfile == null) return;
+                final updated = _userProfile!.copyWith(
+                  friendsRankingVisible: friends,
+                  worldRankingVisible: world,
+                );
+                if (mounted) setState(() => _userProfile = updated);
+                await _firestoreService.updateUserProfile(updated);
+              },
+              onPublishRankingStats: _publishRankingStats,
+              onSocialActionCompleted: () => _checkBadges(force: true),
+              userCurrentSteps: _currentSteps.toDouble(),
+              userTargetSteps:
+                  _userProfile?.activityLevel == 'very_active'
+                      ? 12000.0
+                      : 10000.0,
+              userCaloriesBurned: _allActivities.fold(
+                0.0,
+                (s, a) => s + a.caloriesBurned,
+              ),
+              userWeight: _userProfile?.weight ?? 70.0,
+            ),
+      };
 
+      // Charger toutes les données essentielles en parallèle (sans bloquer sur Cloud Functions ou Health)
       await Future.wait([
+        _loadUserProfile(),
         _loadFoodEntries(),
         _loadFastingSessions(),
         _loadScannedProducts(),
@@ -3237,13 +3356,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
         _loadWeightEntries(),
         _loadWaterEntries(),
         _loadUserTabs(),
-        _subscriptionService.getIsPremium().then((value) => _isPremium = value),
       ]);
-
-      await _updateAndGetStreak();
-      await _checkBadges();
-      await _syncHealthData();
-      await _publishRankingStats();
     } catch (e) {
       debugPrint('Erreur lors de l\'initialisation des données: $e');
       if (_userTabs.isEmpty) {
@@ -3257,17 +3370,53 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
           _tabsInitialized = true;
         });
 
+        // Lancer les tâches réseau lentes (Premium, Streak, Badges, Health, Classement) en arrière-plan
+        unawaited(_runPostStartupTasks());
+
         // Si l'utilisateur a atteint son dernier objectif mais n'en a pas encore défini un nouveau
         // (ex: appli fermée avant d'avoir validé SetNewGoalScreen), on repropose de façon bloquante.
         final profile = _userProfile;
         if (profile != null &&
             profile.goalHistory.isNotEmpty &&
-            !profile.goalHistory.any((g) => g.status == GoalStatus.inProgress)) {
+            !profile.goalHistory.any(
+              (g) => g.status == GoalStatus.inProgress,
+            )) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) _proposeNewGoal();
           });
         }
       }
+    }
+  }
+
+  Future<void> _runPostStartupTasks() async {
+    try {
+      final isPrem = await _subscriptionService.getIsPremium();
+      if (mounted && isPrem != _isPremium) {
+        setState(() => _isPremium = isPrem);
+      }
+    } catch (e) {
+      debugPrint('Erreur post-startup premium: $e');
+    }
+    try {
+      await _updateAndGetStreak();
+    } catch (e) {
+      debugPrint('Erreur post-startup streak: $e');
+    }
+    try {
+      await _syncHealthData();
+    } catch (e) {
+      debugPrint('Erreur post-startup health: $e');
+    }
+    try {
+      await _checkBadges();
+    } catch (e) {
+      debugPrint('Erreur post-startup badges: $e');
+    }
+    try {
+      await _publishRankingStats();
+    } catch (e) {
+      debugPrint('Erreur post-startup ranking: $e');
     }
   }
 
@@ -3449,7 +3598,9 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
               children: [
                 Text('🔥 '),
                 Text(
-                  AppLocalizations.of(context)!.dashboardCurrentStreak(_currentStreak),
+                  AppLocalizations.of(
+                    context,
+                  )!.dashboardCurrentStreak(_currentStreak),
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ],
@@ -3458,9 +3609,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  AppLocalizations.of(context)!.dashboardKeepStreakHint,
-                ),
+                Text(AppLocalizations.of(context)!.dashboardKeepStreakHint),
                 const SizedBox(height: 16),
                 _buildRewardItem(
                   3,
@@ -3505,9 +3654,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
         style: TextStyle(
           fontWeight: unlocked ? FontWeight.bold : FontWeight.normal,
           color:
-              unlocked
-                  ? Theme.of(context).colorScheme.onSurface
-                  : Colors.grey,
+              unlocked ? Theme.of(context).colorScheme.onSurface : Colors.grey,
         ),
       ),
       subtitle: Text('Atteindre $days jours'),
@@ -3616,8 +3763,14 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
           child: IconButton(
             icon: CircleAvatar(
               radius: 16,
-              backgroundColor: Colors.white.withValues(alpha: isDark ? 0.12 : 0.2),
-              child: const Icon(Icons.person_rounded, size: 20, color: Colors.white),
+              backgroundColor: Colors.white.withValues(
+                alpha: isDark ? 0.12 : 0.2,
+              ),
+              child: const Icon(
+                Icons.person_rounded,
+                size: 20,
+                color: Colors.white,
+              ),
             ),
             tooltip: AppLocalizations.of(context)!.profileTitle,
             onPressed: () async {
@@ -3785,8 +3938,9 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
                 ],
               ),
               labelColor: theme.colorScheme.onPrimary,
-              unselectedLabelColor:
-                  theme.colorScheme.onSurface.withValues(alpha: 0.65),
+              unselectedLabelColor: theme.colorScheme.onSurface.withValues(
+                alpha: 0.65,
+              ),
               labelStyle: const TextStyle(
                 fontWeight: FontWeight.w700,
                 fontSize: 13.5,
@@ -4045,8 +4199,7 @@ class _TabManagementScreenState extends State<TabManagementScreen> {
                         ),
                         trailing: Switch(
                           value: tab.isVisible,
-                          onChanged:
-                              (val) => _toggleTabVisibility(tab.id, val),
+                          onChanged: (val) => _toggleTabVisibility(tab.id, val),
                         ),
                       ),
                     );
@@ -4246,74 +4399,98 @@ class _DashboardTabState extends State<DashboardTab>
         "Commencez à suivre vos données pour voir votre progression !";
     bool goalReached = false;
 
-    if (widget.userProfile != null &&
-        widget.userProfile!.goalHistory.isNotEmpty) {
-      GoalHistoryEntry? currentGoal = widget.userProfile!.goalHistory
-          .lastWhereOrNull((g) => g.status == GoalStatus.inProgress);
+    if (widget.userProfile != null) {
+      GoalHistoryEntry? currentGoal =
+          widget.userProfile!.goalHistory.isNotEmpty
+              ? widget.userProfile!.goalHistory.lastWhereOrNull(
+                (g) => g.status == GoalStatus.inProgress,
+              )
+              : null;
 
-      // Fallback sur le dernier objectif atteint pour fêter la victoire
-      currentGoal ??= widget.userProfile!.goalHistory.lastWhereOrNull(
-        (g) => g.status == GoalStatus.achieved,
-      );
+      // Fallback sur le dernier objectif atteint si pas d'objectif en cours
+      currentGoal ??=
+          widget.userProfile!.goalHistory.isNotEmpty
+              ? widget.userProfile!.goalHistory.lastWhereOrNull(
+                (g) => g.status == GoalStatus.achieved,
+              )
+              : null;
 
-      if (currentGoal != null) {
-        double currentWeight = widget.userProfile!.weight;
+      double currentWeight = widget.userProfile!.weight;
+      if (widget.allWeightEntries.isNotEmpty) {
+        final sortedEntries = List<WeightEntry>.from(widget.allWeightEntries)
+          ..sort((a, b) => a.date.compareTo(b.date));
+        currentWeight = sortedEntries.last.weight;
+      }
 
-        if (widget.allWeightEntries.isNotEmpty) {
-          final sortedEntries = List<WeightEntry>.from(widget.allWeightEntries)
-            ..sort((a, b) => a.date.compareTo(b.date));
-          currentWeight = sortedEntries.last.weight;
-        }
+      // Toujours respecter le type d'objectif et le poids cible actifs dans currentGoals
+      final String activeGoalType = widget.currentGoals.weightGoalType;
+      final double targetWeight =
+          widget.currentGoals.targetWeight > 0
+              ? widget.currentGoals.targetWeight
+              : (currentGoal?.targetWeight ?? currentWeight);
+      final double startWeight =
+          (currentGoal != null && currentGoal.goalType == activeGoalType)
+              ? currentGoal.startWeight
+              : (widget.allWeightEntries.isNotEmpty
+                  ? (List<WeightEntry>.from(widget.allWeightEntries)
+                    ..sort((a, b) => a.date.compareTo(b.date))).first.weight
+                  : widget.userProfile!.weight);
 
-        final startWeight = currentGoal.startWeight;
-        final targetWeight = currentGoal.targetWeight;
-
-        if (currentGoal.goalType == 'lose') {
-          if (startWeight > targetWeight) {
-            percentage =
-                ((startWeight - currentWeight) /
-                        (startWeight - targetWeight) *
-                        100)
-                    .clamp(0, 100)
-                    .toDouble();
-          }
-          if (currentWeight <= targetWeight) goalReached = true;
-        } else if (currentGoal.goalType == 'gain') {
-          if (targetWeight > startWeight) {
-            percentage =
-                ((currentWeight - startWeight) /
-                        (targetWeight - startWeight) *
-                        100)
-                    .clamp(0, 100)
-                    .toDouble();
-          }
-          if (currentWeight >= targetWeight) goalReached = true;
-        } else {
-          final diff = (currentWeight - targetWeight).abs();
+      if (activeGoalType == 'lose') {
+        if (startWeight > targetWeight) {
           percentage =
-              (100 - (diff * 10)).clamp(0, 100).toDouble(); // 1kg d'écart = 90%
-
-          if (percentage >= 90) {
-            message = "Équilibre parfait ! Vous maintenez votre poids idéal.";
-          } else {
-            message =
-                "Attention, vous vous éloignez de votre zone de maintien.";
-          }
-          goalReached = false;
-        }
-
-        if (goalReached && currentGoal.goalType != 'maintain') {
-          message = AppLocalizations.of(context)!.evolutionCongratulations;
+              ((startWeight - currentWeight) /
+                      (startWeight - targetWeight) *
+                      100)
+                  .clamp(0, 100)
+                  .toDouble();
+        } else if (currentWeight <= targetWeight) {
           percentage = 100.0;
-        } else if (currentGoal.goalType != 'maintain') {
-          if (percentage >= 85) {
-            message =
-                "Excellent ! Vous êtes très proche de votre objectif final.";
-          } else if (percentage >= 50) {
-            message = "Vous avez fait plus de la moitié du chemin. Continuez !";
-          } else if (percentage > 0) {
-            message = "Vous êtes sur la bonne voie. Restez motivé !";
-          }
+        }
+        if (currentWeight <= targetWeight) goalReached = true;
+      } else if (activeGoalType == 'gain') {
+        if (targetWeight > startWeight) {
+          percentage =
+              ((currentWeight - startWeight) /
+                      (targetWeight - startWeight) *
+                      100)
+                  .clamp(0, 100)
+                  .toDouble();
+        } else if (currentWeight >= targetWeight) {
+          percentage = 100.0;
+        }
+        if (currentWeight >= targetWeight) goalReached = true;
+      } else {
+        // Objectif 'maintain' : score de stabilité autour du poids cible (±1kg = >=90%)
+        final diff = (currentWeight - targetWeight).abs();
+        percentage = (100 - (diff * 10)).clamp(0, 100).toDouble();
+        if (diff <= 0.5) {
+          message =
+              "Équilibre parfait ! Vous maintenez votre poids idéal (${targetWeight.toStringAsFixed(1)} kg).";
+        } else if (diff <= 1.2) {
+          message =
+              "Très bon maintien ! Vous restez proche de votre cible (±${diff.toStringAsFixed(1)} kg).";
+        } else {
+          message =
+              "Écart de ${diff.toStringAsFixed(1)} kg par rapport à votre poids de maintien (${targetWeight.toStringAsFixed(1)} kg).";
+        }
+        goalReached = false;
+      }
+
+      if (goalReached && activeGoalType != 'maintain') {
+        message = AppLocalizations.of(context)!.evolutionCongratulations;
+        percentage = 100.0;
+      } else if (activeGoalType != 'maintain') {
+        if (percentage >= 85) {
+          message =
+              "Excellent ! Vous êtes très proche de votre objectif final.";
+        } else if (percentage >= 50) {
+          message = "Vous avez fait plus de la moitié du chemin. Continuez !";
+        } else if (percentage > 0) {
+          message = "Vous êtes sur la bonne voie. Restez motivé !";
+        } else {
+          message =
+              "Objectif : ${targetWeight.toStringAsFixed(1)} kg. Enregistrez vos pesées pour suivre votre avancée !";
         }
       }
     }
@@ -4328,14 +4505,20 @@ class _DashboardTabState extends State<DashboardTab>
 
   // NOUVEAU: Logique pour estimer le temps avant d'atteindre l'objectif de poids
   String _getGoalTimeProjection() {
-    if (widget.allWeightEntries.length < 2 || widget.userProfile == null) {
+    if (widget.userProfile == null) {
       return 'Données insuffisantes.';
+    }
+    final goalType = widget.currentGoals.weightGoalType;
+    if (goalType == 'maintain') {
+      return "Maintien stable (${widget.currentGoals.targetWeight.toStringAsFixed(1)} kg)";
+    }
+    if (widget.allWeightEntries.length < 2) {
+      return 'Ajoutez 2 pesées pour estimer.';
     }
 
     final sortedEntries = List<WeightEntry>.from(widget.allWeightEntries)
       ..sort((a, b) => a.date.compareTo(b.date));
     final currentWeight = sortedEntries.last.weight;
-    final goalType = widget.currentGoals.weightGoalType;
 
     // Calcul du rythme de progression réel basé sur les 2 dernières semaines
     double weeklyChangeRate = 0;
@@ -4802,7 +4985,9 @@ class _DashboardTabState extends State<DashboardTab>
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final double calorieRatio =
-        targetCalories > 0 ? (consumedCalories / targetCalories).clamp(0.0, 1.0) : 0.0;
+        targetCalories > 0
+            ? (consumedCalories / targetCalories).clamp(0.0, 1.0)
+            : 0.0;
 
     return Scaffold(
       body: ListView(
@@ -4876,7 +5061,8 @@ class _DashboardTabState extends State<DashboardTab>
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    loc?.netCalories ?? AppLocalizations.of(context)!.netCalories,
+                    loc?.netCalories ??
+                        AppLocalizations.of(context)!.netCalories,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: Colors.white.withValues(alpha: 0.8),
                       fontWeight: FontWeight.w500,
@@ -4927,7 +5113,8 @@ class _DashboardTabState extends State<DashboardTab>
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            loc?.scanProduct ?? AppLocalizations.of(context)!.scanProduct,
+                            loc?.scanProduct ??
+                                AppLocalizations.of(context)!.scanProduct,
                             style: const TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w700,
@@ -4971,7 +5158,9 @@ class _DashboardTabState extends State<DashboardTab>
                 ),
                 const SizedBox(height: 24),
                 ModernSectionHeader(
-                  title: loc?.dailyRecap ?? AppLocalizations.of(context)!.dailyRecap,
+                  title:
+                      loc?.dailyRecap ??
+                      AppLocalizations.of(context)!.dailyRecap,
                   icon: Icons.insights_rounded,
                 ),
                 _buildDailyRecapCard(
@@ -4987,7 +5176,8 @@ class _DashboardTabState extends State<DashboardTab>
                 const SizedBox(height: 24),
                 ModernSectionHeader(
                   title:
-                      loc?.nutritionalProgress ?? AppLocalizations.of(context)!.nutritionalProgress,
+                      loc?.nutritionalProgress ??
+                      AppLocalizations.of(context)!.nutritionalProgress,
                   icon: Icons.pie_chart_rounded,
                 ),
                 _buildCaloriesProgressCard(
@@ -5083,7 +5273,9 @@ class _DashboardTabState extends State<DashboardTab>
                         ),
                       ),
                       Text(
-                        AppLocalizations.of(context)!.dashboardClickToGenerateChallenge,
+                        AppLocalizations.of(
+                          context,
+                        )!.dashboardClickToGenerateChallenge,
                         style: TextStyle(
                           color: Color(0xFF6A1B9A), // purple.shade800
                           fontWeight: FontWeight.w500,
@@ -5229,7 +5421,9 @@ class _DashboardTabState extends State<DashboardTab>
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  AppLocalizations.of(context)!.dashboardChallengeDoneToast,
+                                  AppLocalizations.of(
+                                    context,
+                                  )!.dashboardChallengeDoneToast,
                                 ),
                                 backgroundColor: Colors.green,
                                 behavior: SnackBarBehavior.floating,
@@ -5354,7 +5548,9 @@ class _DashboardTabState extends State<DashboardTab>
                       _proposeNewGoalWithAI(context);
                     },
                     icon: const Icon(Icons.auto_awesome),
-                    label: Text(AppLocalizations.of(context)!.profileDeduceGoalAi),
+                    label: Text(
+                      AppLocalizations.of(context)!.profileDeduceGoalAi,
+                    ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.green.shade600,
                       foregroundColor: Colors.white,
@@ -5387,7 +5583,9 @@ class _DashboardTabState extends State<DashboardTab>
                   Navigator.of(routeContext).pop();
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text(AppLocalizations.of(context)!.profileGoalsUpdated),
+                      content: Text(
+                        AppLocalizations.of(context)!.profileGoalsUpdated,
+                      ),
                       backgroundColor: Colors.green,
                     ),
                   );
@@ -5592,7 +5790,8 @@ class _DashboardTabState extends State<DashboardTab>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              loc?.weeklyExpenditure ?? AppLocalizations.of(context)!.weeklyExpenditure,
+              loc?.weeklyExpenditure ??
+                  AppLocalizations.of(context)!.weeklyExpenditure,
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 12),
@@ -5635,7 +5834,10 @@ class _DashboardTabState extends State<DashboardTab>
       context: context,
       builder:
           (ctx) => AlertDialog(
-            title: Text(AppLocalizations.of(context)!.dashboardAddWater, textAlign: TextAlign.center),
+            title: Text(
+              AppLocalizations.of(context)!.dashboardAddWater,
+              textAlign: TextAlign.center,
+            ),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -5744,7 +5946,8 @@ class _DashboardTabState extends State<DashboardTab>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              loc?.macronutrients ?? AppLocalizations.of(context)!.macronutrients,
+              loc?.macronutrients ??
+                  AppLocalizations.of(context)!.macronutrients,
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 20),
@@ -5990,7 +6193,10 @@ class _DashboardTabState extends State<DashboardTab>
         children: [
           _RecapItem(
             icon: isOverTime ? Icons.warning_amber_rounded : Icons.timer,
-            label: isOverTime ? 'Jeûne en dépassement !' : AppLocalizations.of(context)!.fastingActive,
+            label:
+                isOverTime
+                    ? 'Jeûne en dépassement !'
+                    : AppLocalizations.of(context)!.fastingActive,
             value:
                 isOverTime
                     ? 'Dépassé de ${_formatDuration(remainingTime.abs())}'
@@ -6197,7 +6403,8 @@ class _DashboardTabState extends State<DashboardTab>
                           color: Colors.amber,
                         ),
                         onPressed: _generateGlobalAIAnalysis,
-                        tooltip: AppLocalizations.of(context)!.dashboardAskAiReview,
+                        tooltip:
+                            AppLocalizations.of(context)!.dashboardAskAiReview,
                       ),
               ],
             ),
@@ -6233,7 +6440,7 @@ class _DashboardTabState extends State<DashboardTab>
                   onPressed:
                       _isAnalyzingGlobal ? null : _generateGlobalAIAnalysis,
                   icon: const Icon(Icons.auto_awesome, color: Colors.amber),
-                  label: const Text('Obtenir un vrai bilan IA avec Qwen'),
+                  label: const Text('Obtenir un bilan complet par l\'IA'),
                 ),
               ),
             ],
@@ -6304,6 +6511,7 @@ class _RecapItem extends StatelessWidget {
 class ActivitiesTab extends StatefulWidget {
   final List<ActivityEntry> activities;
   final Function(ActivityEntry) addActivity;
+  final Function(ActivityEntry)? updateActivity;
   final Function(String) deleteActivity;
   final bool isPremiumUser;
   final UsageTrackerService usageTrackerService;
@@ -6314,6 +6522,7 @@ class ActivitiesTab extends StatefulWidget {
     super.key,
     required this.activities,
     required this.addActivity,
+    this.updateActivity,
     required this.deleteActivity,
     required this.isPremiumUser,
     required this.usageTrackerService,
@@ -6356,7 +6565,9 @@ class _ActivitiesTabState extends State<ActivitiesTab>
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(AppLocalizations.of(context)!.activitiesDescribeRequired),
+            content: Text(
+              AppLocalizations.of(context)!.activitiesDescribeRequired,
+            ),
             backgroundColor: Colors.orange,
           ),
         );
@@ -6381,49 +6592,99 @@ class _ActivitiesTabState extends State<ActivitiesTab>
 
     setState(() => _isActivityAiLoading = true);
 
+    final userText = _promptController.text.trim();
+    final double userWeight = widget.userProfile?.weight ?? 70.0;
     final prompt = '''
-    En tant qu'expert coach sportif et nutritionniste, analyse la description de l'activité physique suivante pour un utilisateur.
-    Description de l'activité: "${_promptController.text}".
-    
-    Voici les informations de l'utilisateur pour une estimation précise :
-    - Poids: ${widget.userProfile?.weight ?? 70} kg
-    - Âge: ${widget.userProfile?.age ?? 30} ans
-    - Sexe: ${widget.userProfile?.gender ?? 'male'}
-    - Niveau d'activité général: ${widget.userProfile?.activityLevel ?? 'moderate'}
+    En tant qu'expert coach sportif et physiologiste de l'effort, analyse la description d'activité suivante.
+    Description exacte : "$userText".
 
-    Fournis une réponse au format JSON strict. Le JSON doit contenir :
-    - "activity_name": Un nom court et descriptif pour l'activité (ex: "Course à pied intense").
-    - "estimated_calories": Le nombre de calories brûlées estimé (nombre entier).
-    - "duration_minutes": La durée de l'activité en minutes (nombre entier).
-    - "activity_type": Une catégorie parmi "Course", "Marche", "Musculation", "Vélo", "Yoga", "Natation", AppLocalizations.of(context)!.genderOther.
-    
-    Exemple de JSON attendu :
+    Informations utilisateur :
+    - Poids : ${userWeight.toStringAsFixed(1)} kg
+    - Âge : ${widget.userProfile?.age ?? 30} ans
+    - Sexe : ${widget.userProfile?.gender ?? 'male'}
+    - Niveau d'activité : ${widget.userProfile?.activityLevel ?? 'moderate'}
+
+    Règles strictes :
+    1. Calcule les calories réalistes avec la formule scientifique MET : kcal = MET * poids(kg) * durée(heures).
+       Exemples de MET : Marche sur plat modérée = 3.5 MET (~365 kcal pour 90 min à 70 kg), Marche rapide = 4.5 MET, Course modérée = 8.5 MET, Vélo modéré = 6.5 MET, Musculation = 5.0 MET, Natation = 7.0 MET, Yoga = 2.8 MET.
+    2. "activity_name" : un nom complet, propre et bien orthographié en français (ne tronque JAMAIS le premier mot).
+    3. "activity_type" : choisis EXACTEMENT la bonne catégorie parmi : "Course", "Marche", "Musculation", "Vélo", "Yoga", "Natation", "Autre". Ne mets JAMAIS "Course" si l'utilisateur parle de "marche" ou "randonnée" -> mets "Marche".
+    4. "duration_minutes" : durée totale en minutes (ex: "1h30" = 90).
+
+    Réponds UNIQUEMENT en JSON strict :
     {
-      "activity_name": "Course à pied à allure modérée",
-      "estimated_calories": 450,
-      "duration_minutes": 45,
-      "activity_type": "Course"
+      "activity_name": "Marche sur plat",
+      "estimated_calories": 370,
+      "duration_minutes": 90,
+      "activity_type": "Marche"
     }
     ''';
 
     try {
       final result = await SL.aiService.fetchJSONResponse(
         prompt: prompt,
-        temperature: 0.3,
+        temperature: 0.2,
       );
 
       if (result != null) {
-        final double caloriesBurned = safeParseDouble(
-          result['estimated_calories'],
-        );
-        final int durationMinutes = safeParseInt(result['duration_minutes']);
+        final lowerInput = userText.toLowerCase();
+        String activityName =
+            result['activity_name']?.toString().trim() ??
+            AppLocalizations.of(context)!.commonActivity;
+        String activityType =
+            result['activity_type']?.toString().trim() ?? 'Autre';
+        int durationMinutes = safeParseInt(result['duration_minutes']);
+        double caloriesBurned = safeParseDouble(result['estimated_calories']);
+
+        // Garde-fous contre les erreurs d'extraction LLM (catégorie, troncature, durée/kcal)
+        if (durationMinutes <= 0) {
+          final hMatch = RegExp(
+            r'(\d+)\s*h(?:\s*(\d+))?',
+          ).firstMatch(lowerInput);
+          if (hMatch != null) {
+            durationMinutes =
+                (int.tryParse(hMatch.group(1) ?? '0') ?? 0) * 60 +
+                (int.tryParse(hMatch.group(2) ?? '0') ?? 0);
+          } else {
+            final mMatch = RegExp(r'(\d+)\s*min').firstMatch(lowerInput);
+            durationMinutes = int.tryParse(mMatch?.group(1) ?? '') ?? 30;
+          }
+        }
+        if ((lowerInput.contains('marche') || lowerInput.contains('randonn')) &&
+            !lowerInput.contains('course') &&
+            !lowerInput.contains('courir')) {
+          activityType = 'Marche';
+          if (activityName.toLowerCase().startsWith('arche')) {
+            activityName = 'M$activityName';
+          }
+        } else if (lowerInput.contains('vélo') ||
+            lowerInput.contains('velo') ||
+            lowerInput.contains('cycl')) {
+          activityType = 'Vélo';
+        } else if (lowerInput.contains('natation') ||
+            lowerInput.contains('nager')) {
+          activityType = 'Natation';
+        } else if (lowerInput.contains('yoga')) {
+          activityType = 'Yoga';
+        } else if (lowerInput.contains('muscu') ||
+            lowerInput.contains('fitness')) {
+          activityType = 'Musculation';
+        }
+        // Vérification calorique minimale réaliste (MET >= 2.5 pour marche/yoga)
+        final double minRealisticKcal =
+            (activityType == 'Marche' ? 3.2 : 2.5) *
+            userWeight *
+            (durationMinutes / 60.0);
+        if (caloriesBurned < minRealisticKcal * 0.75) {
+          caloriesBurned = (minRealisticKcal).roundToDouble();
+        }
 
         widget.addActivity(
           ActivityEntry(
-            description: result['activity_name']?.toString() ?? AppLocalizations.of(context)!.commonActivity,
+            description: activityName,
             caloriesBurned: caloriesBurned,
             duration: Duration(minutes: durationMinutes),
-            activityType: result['activity_type']?.toString() ?? 'Autre',
+            activityType: activityType,
             timestamp: _selectedDate,
             isAiEstimated: true,
           ),
@@ -6440,7 +6701,9 @@ class _ActivitiesTabState extends State<ActivitiesTab>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(AppLocalizations.of(context)!.commonServerConnectionError),
+            content: Text(
+              AppLocalizations.of(context)!.commonServerConnectionError,
+            ),
             backgroundColor: Colors.red,
           ),
         );
@@ -6461,9 +6724,7 @@ class _ActivitiesTabState extends State<ActivitiesTab>
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              AppLocalizations.of(context)!.subPremiumOnly,
-            ),
+            content: Text(AppLocalizations.of(context)!.subPremiumOnly),
             backgroundColor: Colors.amber,
           ),
         );
@@ -6542,7 +6803,14 @@ class _ActivitiesTabState extends State<ActivitiesTab>
     } catch (e) {
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context)!.commonErrorWithDetails(e.toString())), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(
+                context,
+              )!.commonErrorWithDetails(e.toString()),
+            ),
+            backgroundColor: Colors.red,
+          ),
         );
     } finally {
       setState(() => _isWorkoutLoading = false);
@@ -6564,7 +6832,9 @@ class _ActivitiesTabState extends State<ActivitiesTab>
           (ctx) => StatefulBuilder(
             builder:
                 (ctx, setStateBuilder) => AlertDialog(
-                  title: Text(AppLocalizations.of(context)!.activitiesAddManually),
+                  title: Text(
+                    AppLocalizations.of(context)!.activitiesAddManually,
+                  ),
                   content: SingleChildScrollView(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -6578,7 +6848,10 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                         DropdownButtonFormField<String>(
                           initialValue: activityType,
                           decoration: InputDecoration(
-                            labelText: AppLocalizations.of(context)!.activitiesActivityType,
+                            labelText:
+                                AppLocalizations.of(
+                                  context,
+                                )!.activitiesActivityType,
                           ),
                           items:
                               [
@@ -6612,7 +6885,8 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                         TextField(
                           controller: durController,
                           decoration: InputDecoration(
-                            labelText: AppLocalizations.of(context)!.durationMinutes,
+                            labelText:
+                                AppLocalizations.of(context)!.durationMinutes,
                           ),
                           keyboardType: TextInputType.number,
                         ),
@@ -6639,8 +6913,14 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                         TextField(
                           controller: calController,
                           decoration: InputDecoration(
-                            labelText: AppLocalizations.of(context)!.caloriesBurnedOptional,
-                            hintText: AppLocalizations.of(context)!.mainAiCalculatedOtherwise,
+                            labelText:
+                                AppLocalizations.of(
+                                  context,
+                                )!.caloriesBurnedOptional,
+                            hintText:
+                                AppLocalizations.of(
+                                  context,
+                                )!.mainAiCalculatedOtherwise,
                           ),
                           keyboardType: TextInputType.number,
                         ),
@@ -6696,7 +6976,9 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  AppLocalizations.of(context)!.activitiesFillRequired,
+                                  AppLocalizations.of(
+                                    context,
+                                  )!.activitiesFillRequired,
                                 ),
                                 backgroundColor: Colors.red,
                               ),
@@ -6808,13 +7090,22 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    AppLocalizations.of(context)!.activitiesWeeklyGoal,
+                                    AppLocalizations.of(
+                                      context,
+                                    )!.activitiesWeeklyGoal,
                                     style: theme.textTheme.titleMedium
                                         ?.copyWith(fontWeight: FontWeight.w700),
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    AppLocalizations.of(context)!.mainWeeklyBurnedProgress(_caloriesBurnedThisWeek.toStringAsFixed(0), weeklyGoal.toStringAsFixed(0)),
+                                    AppLocalizations.of(
+                                      context,
+                                    )!.mainWeeklyBurnedProgress(
+                                      _caloriesBurnedThisWeek.toStringAsFixed(
+                                        0,
+                                      ),
+                                      weeklyGoal.toStringAsFixed(0),
+                                    ),
                                     style: theme.textTheme.bodyMedium?.copyWith(
                                       fontWeight: FontWeight.w600,
                                       color: AppTheme.caloriesColor,
@@ -6837,10 +7128,7 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                           value: weeklyProgress,
                           height: 11,
                           gradient: const LinearGradient(
-                            colors: [
-                              AppTheme.caloriesColor,
-                              Color(0xFFFB7185),
-                            ],
+                            colors: [AppTheme.caloriesColor, Color(0xFFFB7185)],
                           ),
                         ),
                       ],
@@ -6965,7 +7253,9 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                                       ),
                                   icon: const Icon(Icons.date_range),
                                   label: Text(
-                                    AppLocalizations.of(context)!.activitiesGenerateWeeklyPlan,
+                                    AppLocalizations.of(
+                                      context,
+                                    )!.activitiesGenerateWeeklyPlan,
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -6977,7 +7267,9 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                                       ),
                                   icon: const Icon(Icons.fitness_center),
                                   label: Text(
-                                    AppLocalizations.of(context)!.activitiesGenerateAtGym,
+                                    AppLocalizations.of(
+                                      context,
+                                    )!.activitiesGenerateAtGym,
                                   ),
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: Colors.purple.shade600,
@@ -6987,8 +7279,14 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                             ),
                           if (_generatedWorkout.isNotEmpty)
                             ..._generatedWorkout.map((dayData) {
-                              final dayName = dayData['day_name'] ?? AppLocalizations.of(context)!.activitiesSession;
-                              final focus = dayData['focus'] ?? AppLocalizations.of(context)!.commonGeneral;
+                              final dayName =
+                                  dayData['day_name'] ??
+                                  AppLocalizations.of(
+                                    context,
+                                  )!.activitiesSession;
+                              final focus =
+                                  dayData['focus'] ??
+                                  AppLocalizations.of(context)!.commonGeneral;
                               final duration = safeParseInt(
                                 dayData['duration_minutes'],
                                 45,
@@ -7031,7 +7329,10 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                                       color: Colors.green,
                                       size: 28,
                                     ),
-                                    tooltip: AppLocalizations.of(context)!.activitiesValidateSession,
+                                    tooltip:
+                                        AppLocalizations.of(
+                                          context,
+                                        )!.activitiesValidateSession,
                                     onPressed: () {
                                       widget.addActivity(
                                         ActivityEntry(
@@ -7115,7 +7416,9 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                       style: TextStyle(fontWeight: FontWeight.bold),
                     ),
                     subtitle: Text(
-                      AppLocalizations.of(context)!.mainExploreExercisesSubtitle,
+                      AppLocalizations.of(
+                        context,
+                      )!.mainExploreExercisesSubtitle,
                     ),
                     trailing: const Icon(Icons.arrow_forward_ios),
                     onTap: () {
@@ -7163,7 +7466,10 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                           controller: _promptController,
                           decoration: InputDecoration(
                             labelText: 'Ex: "45min de course intense en côte"',
-                            hintText: AppLocalizations.of(context)!.activitiesDescribeWorkout,
+                            hintText:
+                                AppLocalizations.of(
+                                  context,
+                                )!.activitiesDescribeWorkout,
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
@@ -7184,7 +7490,9 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                             icon: const Icon(Icons.lightbulb_outline),
                             label: Text(
                               widget.isPremiumUser
-                                  ? AppLocalizations.of(context)!.activitiesEstimateCaloriesAi
+                                  ? AppLocalizations.of(
+                                    context,
+                                  )!.activitiesEstimateCaloriesAi
                                   : 'Estimer calories (IA - 5/jour)',
                             ),
                           ),
@@ -7238,11 +7546,13 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '${activity.duration.inMinutes} min "¢ ${activity.activityType}',
+                                '${activity.duration.inMinutes} min • ${activity.activityType}',
                               ),
                               if (activity.isAiEstimated)
                                 Text(
-                                  AppLocalizations.of(context)!.caloriesEstimatedByAi,
+                                  AppLocalizations.of(
+                                    context,
+                                  )!.caloriesEstimatedByAi,
                                   style: TextStyle(
                                     fontStyle: FontStyle.italic,
                                     color: Colors.grey,
@@ -7251,14 +7561,26 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                                 ),
                             ],
                           ),
-                          trailing: Text(
-                            '${activity.caloriesBurned.toStringAsFixed(0)} kcal',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              color: Colors.orange,
-                              fontWeight: FontWeight.bold,
-                            ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '${activity.caloriesBurned.toStringAsFixed(0)} kcal',
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  color: Colors.orange,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Icon(
+                                Icons.edit_outlined,
+                                size: 16,
+                                color: Colors.grey.shade500,
+                              ),
+                            ],
                           ),
+                          onTap: () => _showEditActivityDialog(activity),
                           onLongPress:
                               () => _showDeleteActivityDialog(activity),
                         ),
@@ -7276,6 +7598,99 @@ class _ActivitiesTabState extends State<ActivitiesTab>
         heroTag: 'addActivityFab',
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+    );
+  }
+
+  void _showEditActivityDialog(ActivityEntry activity) {
+    final descCtrl = TextEditingController(text: activity.description);
+    final durCtrl = TextEditingController(
+      text: activity.duration.inMinutes.toString(),
+    );
+    final kcalCtrl = TextEditingController(
+      text: activity.caloriesBurned.toStringAsFixed(0),
+    );
+
+    showDialog(
+      context: context,
+      builder:
+          (ctx) => AlertDialog(
+            title: const Text('Modifier l\'activité'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: descCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Nom de l\'activité',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: durCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Durée (minutes)',
+                      suffixText: 'min',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: kcalCtrl,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: const InputDecoration(
+                      labelText: 'Calories brûlées (personnalisé)',
+                      suffixText: 'kcal',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  _showDeleteActivityDialog(activity);
+                },
+                style: TextButton.styleFrom(foregroundColor: Colors.red),
+                child: Text(AppLocalizations.of(context)!.delete),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(AppLocalizations.of(context)!.cancel),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  final newDesc = descCtrl.text.trim();
+                  final newDur =
+                      int.tryParse(durCtrl.text.trim()) ??
+                      activity.duration.inMinutes;
+                  final newKcal =
+                      parseLocalizedDouble(kcalCtrl.text.trim()) ??
+                      activity.caloriesBurned;
+                  if (newDesc.isNotEmpty && newKcal >= 0 && newDur > 0) {
+                    final updated = ActivityEntry(
+                      id: activity.id,
+                      description: newDesc,
+                      caloriesBurned: newKcal,
+                      duration: Duration(minutes: newDur),
+                      activityType: activity.activityType,
+                      timestamp: activity.timestamp,
+                      isAiEstimated: false,
+                    );
+                    widget.updateActivity?.call(updated);
+                    Navigator.pop(ctx);
+                  }
+                },
+                child: Text(AppLocalizations.of(context)!.save),
+              ),
+            ],
+          ),
     );
   }
 }
@@ -7297,6 +7712,7 @@ class EvolutionTab extends StatefulWidget {
   final UsageTrackerService usageTrackerService;
   final UserProfile? userProfile;
   final List<FoodEntry> allFoodEntries;
+  final VoidCallback? onPhotoAdded;
 
   const EvolutionTab({
     super.key,
@@ -7308,6 +7724,7 @@ class EvolutionTab extends StatefulWidget {
     required this.usageTrackerService,
     this.userProfile,
     this.allFoodEntries = const [],
+    this.onPhotoAdded,
   });
 
   @override
@@ -7468,6 +7885,7 @@ class _EvolutionTabState extends State<EvolutionTab>
             );
           });
           Navigator.pop(context);
+          widget.onPhotoAdded?.call();
         }
       } catch (e) {
         if (mounted) {
@@ -7542,7 +7960,7 @@ class _EvolutionTabState extends State<EvolutionTab>
     
     Historique de poids: $weights
     
-    TÂCHE 1: Fournis UN SEUL paragraphe d'analyse et de recommandations ultra-personnalisées basées sur le sommeil, le stress, et l'alimentation.
+    TÂCHE 1: Fournis une analyse ULTRA-CONCISE (2 à 3 phrases courtes maximum, 60 mots max) : constat rapide sur la tendance + 1 conseil concret actionnable. Pas de longs discours.
     TÂCHE 2: Estime précisément le poids de l'utilisateur pour les 8 PROCHAINES SEMAINES (1 valeur par semaine).
     
     Renvoie le résultat au format JSON STRICT comme ceci:
@@ -7588,9 +8006,10 @@ class _EvolutionTabState extends State<EvolutionTab>
             _projectedSpots = newSpots;
             _projectionData = {
               'message':
-                  "Les projections ci-dessus ont été générées par l'intelligence artificielle NutriZen (Qwen).",
+                  "Les projections ci-dessus ont été générées par l'intelligence artificielle NutriZen.",
               'projections': aiProjectionData,
-              'time_message': AppLocalizations.of(context)!.evolutionAiProjections8Weeks,
+              'time_message':
+                  AppLocalizations.of(context)!.evolutionAiProjections8Weeks,
             };
           }
         });
@@ -7603,7 +8022,9 @@ class _EvolutionTabState extends State<EvolutionTab>
         if (mounted)
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(AppLocalizations.of(context)!.commonServerConnectionError),
+              content: Text(
+                AppLocalizations.of(context)!.commonServerConnectionError,
+              ),
               backgroundColor: Colors.red,
             ),
           );
@@ -7725,7 +8146,9 @@ class _EvolutionTabState extends State<EvolutionTab>
       context: context,
       builder:
           (ctx) => AlertDialog(
-            title: Text(AppLocalizations.of(context)!.evolutionDeleteWeightQuestion),
+            title: Text(
+              AppLocalizations.of(context)!.evolutionDeleteWeightQuestion,
+            ),
             content: Text(
               'Voulez-vous vraiment supprimer la pesée du ${DateFormat('d MMMM', Localizations.maybeLocaleOf(context)?.toString()).format(entry.date)} ?',
             ),
@@ -8017,34 +8440,39 @@ class _EvolutionTabState extends State<EvolutionTab>
                       children: [
                         ClipRRect(
                           borderRadius: BorderRadius.circular(12),
-                          child:
-                              photo.localFile != null
-                                  ? Image.file(
-                                    photo.localFile!,
-                                    fit: BoxFit.cover,
-                                  )
-                                  : (photo.imageUrl != null &&
-                                          photo.imageUrl!.isNotEmpty
-                                      ? Image.network(
-                                        photo.imageUrl!,
-                                        fit: BoxFit.cover,
-                                        loadingBuilder: (
-                                          context,
-                                          child,
-                                          loadingProgress,
-                                        ) {
-                                          if (loadingProgress == null) {
-                                            return child;
-                                          }
-                                          return const Center(
-                                            child: CircularProgressIndicator(),
-                                          );
-                                        },
-                                        errorBuilder:
-                                            (c, e, s) =>
-                                                const Icon(Icons.broken_image),
-                                      )
-                                      : const Icon(Icons.photo)),
+                          child: GestureDetector(
+                            onTap: () => _openProgressPhotoViewer(index),
+                            child:
+                                photo.localFile != null
+                                    ? Image.file(
+                                      photo.localFile!,
+                                      fit: BoxFit.cover,
+                                    )
+                                    : (photo.imageUrl != null &&
+                                            photo.imageUrl!.isNotEmpty
+                                        ? Image.network(
+                                          photo.imageUrl!,
+                                          fit: BoxFit.cover,
+                                          loadingBuilder: (
+                                            context,
+                                            child,
+                                            loadingProgress,
+                                          ) {
+                                            if (loadingProgress == null) {
+                                              return child;
+                                            }
+                                            return const Center(
+                                              child:
+                                                  CircularProgressIndicator(),
+                                            );
+                                          },
+                                          errorBuilder:
+                                              (c, e, s) => const Icon(
+                                                Icons.broken_image,
+                                              ),
+                                        )
+                                        : const Icon(Icons.photo)),
+                          ),
                         ),
                         Positioned(
                           top: 4,
@@ -8055,21 +8483,33 @@ class _EvolutionTabState extends State<EvolutionTab>
                                 context: context,
                                 builder:
                                     (ctx) => AlertDialog(
-                                      title: Text(AppLocalizations.of(context)!.evolutionDeletePhotoQuestion),
+                                      title: Text(
+                                        AppLocalizations.of(
+                                          context,
+                                        )!.evolutionDeletePhotoQuestion,
+                                      ),
                                       content: Text(
-                                        AppLocalizations.of(context)!.evolutionPhotoDeleteWarning,
+                                        AppLocalizations.of(
+                                          context,
+                                        )!.evolutionPhotoDeleteWarning,
                                       ),
                                       actions: [
                                         TextButton(
                                           onPressed:
                                               () => Navigator.pop(ctx, false),
-                                          child: Text(AppLocalizations.of(context)!.cancel),
+                                          child: Text(
+                                            AppLocalizations.of(
+                                              context,
+                                            )!.cancel,
+                                          ),
                                         ),
                                         TextButton(
                                           onPressed:
                                               () => Navigator.pop(ctx, true),
                                           child: Text(
-                                            AppLocalizations.of(context)!.delete,
+                                            AppLocalizations.of(
+                                              context,
+                                            )!.delete,
                                             style: TextStyle(color: Colors.red),
                                           ),
                                         ),
@@ -8213,6 +8653,157 @@ class _EvolutionTabState extends State<EvolutionTab>
         ),
       ),
     );
+  }
+
+  void _openProgressPhotoViewer(int initialIndex) {
+    if (_progressPhotos.isEmpty) return;
+    final pageController = PageController(initialPage: initialIndex);
+    int currentIndex = initialIndex;
+    final localeStr = Localizations.maybeLocaleOf(context)?.toString();
+
+    showDialog(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.95),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            final currentPhoto = _progressPhotos[currentIndex];
+            return Scaffold(
+              backgroundColor: Colors.transparent,
+              body: SafeArea(
+                child: Stack(
+                  children: [
+                    PageView.builder(
+                      controller: pageController,
+                      itemCount: _progressPhotos.length,
+                      onPageChanged: (idx) {
+                        setModalState(() => currentIndex = idx);
+                      },
+                      itemBuilder: (context, idx) {
+                        final p = _progressPhotos[idx];
+                        return InteractiveViewer(
+                          minScale: 1.0,
+                          maxScale: 4.0,
+                          child: Center(
+                            child:
+                                p.localFile != null
+                                    ? Image.file(
+                                      p.localFile!,
+                                      fit: BoxFit.contain,
+                                    )
+                                    : (p.imageUrl != null &&
+                                            p.imageUrl!.isNotEmpty
+                                        ? Image.network(
+                                          p.imageUrl!,
+                                          fit: BoxFit.contain,
+                                          loadingBuilder: (c, child, progress) {
+                                            if (progress == null) return child;
+                                            return const Center(
+                                              child: CircularProgressIndicator(
+                                                color: Colors.white,
+                                              ),
+                                            );
+                                          },
+                                          errorBuilder:
+                                              (c, e, s) => const Icon(
+                                                Icons.broken_image,
+                                                color: Colors.white,
+                                                size: 64,
+                                              ),
+                                        )
+                                        : const Icon(
+                                          Icons.photo,
+                                          color: Colors.white,
+                                          size: 64,
+                                        )),
+                          ),
+                        );
+                      },
+                    ),
+                    // Barre supérieure : compteur + bouton fermer
+                    Positioned(
+                      top: 12,
+                      left: 16,
+                      right: 16,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black54,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              '${currentIndex + 1} / ${_progressPhotos.length}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () => Navigator.pop(ctx),
+                            style: IconButton.styleFrom(
+                              backgroundColor: Colors.black54,
+                            ),
+                            icon: const Icon(Icons.close, color: Colors.white),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Date en bas de la photo
+                    Positioned(
+                      bottom: 24,
+                      left: 20,
+                      right: 20,
+                      child: Center(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.72),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.calendar_today,
+                                color: Colors.white70,
+                                size: 16,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                DateFormat(
+                                  'EEEE d MMMM yyyy',
+                                  localeStr,
+                                ).format(currentPhoto.date),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    ).whenComplete(() => pageController.dispose());
   }
 
   Widget _buildWeightChart() {
@@ -8438,11 +9029,15 @@ class _EvolutionTabState extends State<EvolutionTab>
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    AppLocalizations.of(context)!.evolutionWeightTitle,
+                                    AppLocalizations.of(
+                                      context,
+                                    )!.evolutionWeightTitle,
                                     style: theme.textTheme.titleLarge,
                                   ),
                                   Text(
-                                    AppLocalizations.of(context)!.evolutionHistoryProjectionGoal,
+                                    AppLocalizations.of(
+                                      context,
+                                    )!.evolutionHistoryProjectionGoal,
                                     style: theme.textTheme.bodySmall,
                                   ),
                                 ],
@@ -8919,8 +9514,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           final double parsedServing = safeParseDouble(
             product['serving_quantity'],
           );
-          final double initialGrams =
-              parsedServing > 0 ? parsedServing : 100.0;
+          final double initialGrams = parsedServing > 0 ? parsedServing : 100.0;
 
           setState(() {
             _productName = productName;
@@ -8939,7 +9533,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 initialGrams % 1 == 0
                     ? initialGrams.toInt().toString()
                     : initialGrams.toStringAsFixed(1);
-            _isAiAnalyzing = true;
+            _isAiAnalyzing = false;
           });
 
           widget.onProductScanned(
@@ -9028,7 +9622,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           );
         }
       } else {
-        setState(() => _errorMessage = AppLocalizations.of(context)!.commonServerConnectionError);
+        setState(
+          () =>
+              _errorMessage =
+                  AppLocalizations.of(context)!.commonServerConnectionError,
+        );
       }
     } catch (e) {
       setState(() => _errorMessage = 'Une erreur est survenue : $e');
@@ -9404,12 +10002,78 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     await _runAiEnvironmentalAnalysis(prompt, isGlobalScore: true);
   }
 
+  void _applyAiProductAnalysisResult(Map<String, dynamic> result) {
+    final health = result['health_analysis'] as Map<String, dynamic>? ?? {};
+    final env = result['environmental_analysis'] as Map<String, dynamic>? ?? {};
+
+    setState(() {
+      // --- PARSING SANTÉ ---
+      _analyzedIngredients = List<Map<String, dynamic>>.from(
+        health['analyzed_ingredients'] ?? [],
+      );
+      _aiOverallHealthVerdict = health['overall_health_verdict'] as String?;
+      _aiSummary = health['health_summary'] as String?;
+      if (_vegetarianStatus == 'unknown') {
+        _vegetarianStatus =
+            (health['vegetarian_status_analysis'] as Map?)?['status']
+                as String? ??
+            'unknown';
+      }
+
+      // --- PARSING ENVIRONNEMENT (complète les données officielles OFF sans les écraser si déjà présentes) ---
+      final hasOfficialEco =
+          _ecoScoreGrade != null &&
+          ['A', 'B', 'C', 'D', 'E'].contains(_ecoScoreGrade!.toUpperCase());
+      if (!hasOfficialEco && env['eco_score_grade'] != null) {
+        _ecoScoreGrade = env['eco_score_grade'].toString().toUpperCase();
+        _isEcoScoreEstimated = true;
+      }
+      if (_ecoScoreValue == null && env['eco_score_value'] != null) {
+        _ecoScoreValue = safeParseDouble(env['eco_score_value']);
+      }
+      _globalEcoScoreGrade = env['global_eco_score_grade'] as String?;
+      _globalEcoScoreValue = safeParseDouble(env['global_eco_score_value']);
+      _globalEcoScoreJustification = env['global_justification'] as String?;
+      _lifecycleSummary ??= env['lifecycle_summary'] as String?;
+      _co2Info ??= env['co2_emissions'] as String?;
+      if (_bonusPoints == null || _bonusPoints!.isEmpty) {
+        _bonusPoints = env['bonus_points'] as List<dynamic>?;
+      }
+      if (_malusPoints == null || _malusPoints!.isEmpty) {
+        _malusPoints = env['malus_points'] as List<dynamic>?;
+      }
+      _environmentalPerspective = env['perspective'] as String?;
+      if (_environmentalWarnings == null || _environmentalWarnings!.isEmpty) {
+        _environmentalWarnings = env['warnings'] as List<dynamic>?;
+      }
+    });
+  }
+
   Future<void> _analyzeProductMegaPromptWithAI(
     String productName,
     List<String> rawIngredients,
     String category,
     String knownVegStatus,
   ) async {
+    final cacheKey = 'product_ai_cache_${widget.barcode}';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cachedJson = prefs.getString(cacheKey);
+      if (cachedJson != null && cachedJson.isNotEmpty) {
+        final cachedMap = json.decode(cachedJson) as Map<String, dynamic>;
+        if (mounted) {
+          _applyAiProductAnalysisResult(cachedMap);
+        }
+        return;
+      }
+    } catch (e) {
+      debugPrint('Erreur lecture cache IA produit: $e');
+    }
+
+    if (mounted) {
+      setState(() => _isAiAnalyzing = true);
+    }
+
     final String ingredientsList =
         rawIngredients.isNotEmpty
             ? rawIngredients.join(', ')
@@ -9448,55 +10112,20 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         apiType: 'scan_analysis_ia',
       );
       if (result != null && mounted) {
-        final health = result['health_analysis'] as Map<String, dynamic>? ?? {};
-        final env =
-            result['environmental_analysis'] as Map<String, dynamic>? ?? {};
-
-        setState(() {
-          // --- PARSING SANTÉ ---
-          _analyzedIngredients = List<Map<String, dynamic>>.from(
-            health['analyzed_ingredients'] ?? [],
-          );
-          _aiOverallHealthVerdict = health['overall_health_verdict'] as String?;
-          _aiSummary = health['health_summary'] as String?;
-          if (_vegetarianStatus == 'unknown') {
-            _vegetarianStatus =
-                (health['vegetarian_status_analysis'] as Map?)?['status']
-                    as String? ??
-                'unknown';
-          }
-
-          // --- PARSING ENVIRONNEMENT (complète les données officielles OFF sans les écraser si déjà présentes) ---
-          final hasOfficialEco =
-              _ecoScoreGrade != null &&
-              ['A', 'B', 'C', 'D', 'E'].contains(_ecoScoreGrade!.toUpperCase());
-          if (!hasOfficialEco && env['eco_score_grade'] != null) {
-            _ecoScoreGrade = env['eco_score_grade'].toString().toUpperCase();
-            _isEcoScoreEstimated = true;
-          }
-          if (_ecoScoreValue == null && env['eco_score_value'] != null) {
-            _ecoScoreValue = safeParseDouble(env['eco_score_value']);
-          }
-          _globalEcoScoreGrade = env['global_eco_score_grade'] as String?;
-          _globalEcoScoreValue = safeParseDouble(env['global_eco_score_value']);
-          _globalEcoScoreJustification = env['global_justification'] as String?;
-          _lifecycleSummary ??= env['lifecycle_summary'] as String?;
-          _co2Info ??= env['co2_emissions'] as String?;
-          if (_bonusPoints == null || _bonusPoints!.isEmpty) {
-            _bonusPoints = env['bonus_points'] as List<dynamic>?;
-          }
-          if (_malusPoints == null || _malusPoints!.isEmpty) {
-            _malusPoints = env['malus_points'] as List<dynamic>?;
-          }
-          _environmentalPerspective = env['perspective'] as String?;
-          if (_environmentalWarnings == null ||
-              _environmentalWarnings!.isEmpty) {
-            _environmentalWarnings = env['warnings'] as List<dynamic>?;
-          }
-        });
+        _applyAiProductAnalysisResult(result);
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString(cacheKey, json.encode(result));
+        } catch (e) {
+          debugPrint('Erreur sauvegarde cache IA produit: $e');
+        }
       }
     } catch (e) {
       debugPrint('Erreur Mega-Prompt IA: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isAiAnalyzing = false);
+      }
     }
   }
 
@@ -9727,7 +10356,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           }
         }
       } catch (e) {
-        debugPrint("Erreur lors de la recherche d'alternatives ($categoryTag) : $e");
+        debugPrint(
+          "Erreur lors de la recherche d'alternatives ($categoryTag) : $e",
+        );
       }
     }
   }
@@ -9767,23 +10398,26 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     children: [
                       Row(
                         children: [
-                          Expanded(
-                            flex: 2,
+                          SizedBox(
+                            width: 78,
                             child: TextField(
                               controller: _quantityController,
                               keyboardType:
                                   const TextInputType.numberWithOptions(
                                     decimal: true,
                                   ),
-                              decoration: InputDecoration(
-                                labelText: AppLocalizations.of(context)!.caloriesGramsConsumed,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              decoration: const InputDecoration(
                                 suffixText: 'g',
-                                helperText:
-                                    _servingSizeLabel != null
-                                        ? 'Portion : $_servingSizeLabel'
-                                        : null,
                                 isDense: true,
-                                border: const OutlineInputBorder(),
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 8,
+                                ),
+                                border: OutlineInputBorder(),
                               ),
                               onChanged: (val) {
                                 final parsed = double.tryParse(
@@ -9798,44 +10432,123 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                               },
                             ),
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 8),
                           Expanded(
-                            flex: 3,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
                                   '${_scaledValue(_getKcalPer100g(_nutriments) ?? 0).round()} kcal',
                                   style: TextStyle(
-                                    fontSize: 18,
+                                    fontSize: 15,
                                     fontWeight: FontWeight.bold,
                                     color: Colors.teal.shade700,
                                   ),
                                 ),
-                                const SizedBox(height: 2),
                                 Text(
-                                  'P: ${_scaledValue(_nutriments!['proteins_100g']).toStringAsFixed(1)}g • G: ${_scaledValue(_nutriments!['carbohydrates_100g']).toStringAsFixed(1)}g • L: ${_scaledValue(_nutriments!['fat_100g']).toStringAsFixed(1)}g',
+                                  'P ${_scaledValue(_nutriments!['proteins_100g']).toStringAsFixed(0)}g • G ${_scaledValue(_nutriments!['carbohydrates_100g']).toStringAsFixed(0)}g • L ${_scaledValue(_nutriments!['fat_100g']).toStringAsFixed(0)}g',
                                   style: TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey.shade700,
+                                    fontSize: 11,
+                                    color: Colors.grey.shade600,
                                   ),
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ],
                             ),
                           ),
+                          const SizedBox(width: 6),
+                          ElevatedButton.icon(
+                            onPressed: () {
+                              final kcal100g = _getKcalPer100g(_nutriments);
+                              if (_productName != null &&
+                                  kcal100g != null &&
+                                  _consumedGrams > 0) {
+                                final qtyStr =
+                                    _consumedGrams % 1 == 0
+                                        ? _consumedGrams.toInt().toString()
+                                        : _consumedGrams.toStringAsFixed(1);
+                                widget.onAddFoodEntry(
+                                  FoodEntry(
+                                    name: '${_productName!} (${qtyStr}g)',
+                                    calories: _scaledValue(kcal100g).round(),
+                                    proteins: _scaledValue(
+                                      _nutriments!['proteins_100g'],
+                                    ),
+                                    carbs: _scaledValue(
+                                      _nutriments!['carbohydrates_100g'],
+                                    ),
+                                    fats: _scaledValue(
+                                      _nutriments!['fat_100g'],
+                                    ),
+                                    timestamp: DateTime.now(),
+                                    mealType: _deduceMealTypeFromTime(
+                                      DateTime.now(),
+                                    ),
+                                    source: 'Scan OFF',
+                                  ),
+                                );
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        '"${_productName!}" (${qtyStr}g) ajouté au journal Calories !',
+                                      ),
+                                      backgroundColor: Colors.green,
+                                    ),
+                                  );
+                                }
+                              } else {
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Impossible d\'ajouter au journal: quantité invalide ou données nutritionnelles manquantes.',
+                                      ),
+                                      backgroundColor: Colors.red,
+                                    ),
+                                  );
+                                }
+                              }
+                            },
+                            icon: const Icon(Icons.add, size: 18),
+                            label: const Text(
+                              'Ajouter',
+                              style: TextStyle(fontSize: 13),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.teal.shade600,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                          ),
                         ],
                       ),
-                      const SizedBox(height: 8),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
+                      const SizedBox(height: 6),
+                      SizedBox(
+                        height: 28,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
                           children: [
                             if (_servingQuantity != null)
                               Padding(
                                 padding: const EdgeInsets.only(right: 6),
                                 child: ActionChip(
+                                  visualDensity: VisualDensity.compact,
+                                  materialTapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  padding: EdgeInsets.zero,
+                                  labelPadding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
                                   label: Text(
                                     'Portion (${_servingQuantity! % 1 == 0 ? _servingQuantity!.toInt() : _servingQuantity!.toStringAsFixed(1)}g)',
+                                    style: const TextStyle(fontSize: 11),
                                   ),
                                   onPressed: () {
                                     setState(() {
@@ -9855,7 +10568,17 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                               Padding(
                                 padding: const EdgeInsets.only(right: 6),
                                 child: ActionChip(
-                                  label: Text('${preset}g'),
+                                  visualDensity: VisualDensity.compact,
+                                  materialTapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  padding: EdgeInsets.zero,
+                                  labelPadding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
+                                  label: Text(
+                                    '${preset}g',
+                                    style: const TextStyle(fontSize: 11),
+                                  ),
                                   onPressed: () {
                                     setState(() {
                                       _consumedGrams = preset.toDouble();
@@ -9866,66 +10589,6 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                                 ),
                               ),
                           ],
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      ElevatedButton.icon(
-                        onPressed: () {
-                          final kcal100g = _getKcalPer100g(_nutriments);
-                          if (_productName != null &&
-                              kcal100g != null &&
-                              _consumedGrams > 0) {
-                            final qtyStr =
-                                _consumedGrams % 1 == 0
-                                    ? _consumedGrams.toInt().toString()
-                                    : _consumedGrams.toStringAsFixed(1);
-                            widget.onAddFoodEntry(
-                              FoodEntry(
-                                name: '${_productName!} (${qtyStr}g)',
-                                calories: _scaledValue(kcal100g).round(),
-                                proteins: _scaledValue(
-                                  _nutriments!['proteins_100g'],
-                                ),
-                                carbs: _scaledValue(
-                                  _nutriments!['carbohydrates_100g'],
-                                ),
-                                fats: _scaledValue(_nutriments!['fat_100g']),
-                                timestamp: DateTime.now(),
-                                mealType: _deduceMealTypeFromTime(
-                                  DateTime.now(),
-                                ),
-                                source: 'Scan OFF',
-                              ),
-                            );
-                            if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    '"${_productName!}" (${qtyStr}g) ajouté à votre journal !',
-                                  ),
-                                  backgroundColor: Colors.green,
-                                ),
-                              );
-                            }
-                          } else {
-                            if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Impossible d\'ajouter au journal: quantité invalide ou données nutritionnelles manquantes.',
-                                  ),
-                                  backgroundColor: Colors.red,
-                                ),
-                              );
-                            }
-                          }
-                        },
-                        icon: const Icon(Icons.add_shopping_cart),
-                        label: Text(AppLocalizations.of(context)!.scanAddToJournal),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.teal.shade600,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
                         ),
                       ),
                     ],
@@ -10015,63 +10678,111 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                         ),
                       ),
                     const SizedBox(height: 20),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
+                    Builder(
+                      builder: (context) {
+                        final circles = <Widget>[
                           if (_overallHealthScore != null)
                             ScoreCircle(
                               score: _overallHealthScore!,
-                              title: AppLocalizations.of(context)!.dashboardHealthScore,
+                              title:
+                                  AppLocalizations.of(
+                                    context,
+                                  )!.dashboardHealthScore,
                             ),
                           if (_ecoScoreValue != null)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8.0,
-                              ),
-                              child: ScoreCircle(
-                                score: _ecoScoreValue!,
-                                title:
-                                    _isEcoScoreEstimated
-                                        ? 'Eco-Score (IA)'
-                                        : 'Eco-Score OFF',
-                                isEnvironmental: true,
-                                letterScore: _ecoScoreGrade,
-                              ),
+                            ScoreCircle(
+                              score: _ecoScoreValue!,
+                              title:
+                                  _isEcoScoreEstimated
+                                      ? 'Eco-Score (IA)'
+                                      : 'Eco-Score OFF',
+                              isEnvironmental: true,
+                              letterScore: _ecoScoreGrade,
                             ),
                           if (_globalEcoScoreValue != null)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8.0,
-                              ),
-                              child: ScoreCircle(
-                                score: _globalEcoScoreValue!,
-                                title: 'Impact Global (IA)',
-                                isEnvironmental: true,
-                                letterScore: _globalEcoScoreGrade,
-                              ),
+                            ScoreCircle(
+                              score: _globalEcoScoreValue!,
+                              title: 'Impact Global (IA)',
+                              isEnvironmental: true,
+                              letterScore: _globalEcoScoreGrade,
                             ),
                           if (_categoryHealthScore != null)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8.0,
-                              ),
-                              child: ScoreCircle(
-                                score: _categoryHealthScore!,
-                                title: AppLocalizations.of(context)!.mainCategoryRating,
-                              ),
+                            ScoreCircle(
+                              score: _categoryHealthScore!,
+                              title:
+                                  AppLocalizations.of(
+                                    context,
+                                  )!.mainCategoryRating,
                             ),
-                        ],
-                      ),
+                        ];
+                        if (circles.isEmpty) return const SizedBox.shrink();
+                        if (circles.length <= 3) {
+                          return Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children:
+                                circles
+                                    .map(
+                                      (c) => Expanded(child: Center(child: c)),
+                                    )
+                                    .toList(),
+                          );
+                        }
+                        return SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (int i = 0; i < circles.length; i++) ...[
+                                if (i > 0) const SizedBox(width: 14),
+                                circles[i],
+                              ],
+                            ],
+                          ),
+                        );
+                      },
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
                     if (_isAiAnalyzing)
                       const SkeletonLoadingCard(
                         title: "Analyse santé & environnementale par l'IA...",
-                        lineCount: 3,
+                        lineCount: 2,
+                      )
+                    else if (_aiSummary != null ||
+                        _globalEcoScoreJustification != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.teal.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: Colors.teal.withValues(alpha: 0.25),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.auto_awesome,
+                              size: 16,
+                              color: Colors.teal.shade700,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                "Analyse IA santé & environnement prête : consultez les onglets Santé et Environnement ci-dessous.",
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.teal.shade800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                   ],
                 ),
@@ -10081,7 +10792,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               delegate: _SliverAppBarDelegate(
                 TabBar(
                   tabs: [
-                    Tab(icon: Icon(Icons.health_and_safety), text: AppLocalizations.of(context)!.commonHealth),
+                    Tab(
+                      icon: Icon(Icons.health_and_safety),
+                      text: AppLocalizations.of(context)!.commonHealth,
+                    ),
                     Tab(icon: Icon(Icons.eco), text: 'Environnement'),
                   ],
                 ),
@@ -10236,6 +10950,7 @@ class CaloriesTab extends StatefulWidget {
   final List<FoodEntry> foodLog;
   final List<ScannedProduct> scannedProductsHistory;
   final Function(FoodEntry) addFoodEntry;
+  final Function(FoodEntry)? updateFoodEntry;
   final Function(String) deleteFoodEntry;
   final Function(String) onScanProduct;
   final bool isPremiumUser;
@@ -10246,6 +10961,7 @@ class CaloriesTab extends StatefulWidget {
     required this.foodLog,
     required this.scannedProductsHistory,
     required this.addFoodEntry,
+    this.updateFoodEntry,
     required this.deleteFoodEntry,
     required this.onScanProduct,
     required this.isPremiumUser,
@@ -10387,13 +11103,16 @@ class _CaloriesTabState extends State<CaloriesTab>
                 ),
                 TextField(
                   decoration: InputDecoration(
-                    labelText: AppLocalizations.of(context)!.profileCaloriesKcal,
+                    labelText:
+                        AppLocalizations.of(context)!.profileCaloriesKcal,
                   ),
                   keyboardType: TextInputType.number,
                   onChanged: (value) => calories = int.tryParse(value) ?? 0,
                 ),
                 TextField(
-                  decoration: InputDecoration(labelText: AppLocalizations.of(context)!.profileProteinsG),
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(context)!.profileProteinsG,
+                  ),
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
@@ -10737,7 +11456,9 @@ class _CaloriesTabState extends State<CaloriesTab>
           ScaffoldMessenger.of(context).hideCurrentSnackBar();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(AppLocalizations.of(context)!.caloriesEstimatedByVisionAi),
+              content: Text(
+                AppLocalizations.of(context)!.caloriesEstimatedByVisionAi,
+              ),
               backgroundColor: Colors.green,
             ),
           );
@@ -10779,9 +11500,7 @@ class _CaloriesTabState extends State<CaloriesTab>
         if (mounted)
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                AppLocalizations.of(context)!.caloriesAiLimitFree,
-              ),
+              content: Text(AppLocalizations.of(context)!.caloriesAiLimitFree),
               backgroundColor: Colors.red,
             ),
           );
@@ -10844,7 +11563,11 @@ class _CaloriesTabState extends State<CaloriesTab>
                   if (mounted)
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text(AppLocalizations.of(context)!.caloriesDescribeMealPrompt),
+                        content: Text(
+                          AppLocalizations.of(
+                            context,
+                          )!.caloriesDescribeMealPrompt,
+                        ),
                         backgroundColor: Colors.red,
                       ),
                     );
@@ -10908,7 +11631,9 @@ class _CaloriesTabState extends State<CaloriesTab>
                     Icons.restaurant_menu,
                     color: Colors.teal,
                   ),
-                  title: Text(AppLocalizations.of(context)!.caloriesCreateCustomRecipe),
+                  title: Text(
+                    AppLocalizations.of(context)!.caloriesCreateCustomRecipe,
+                  ),
                   onTap: () async {
                     Navigator.pop(ctx);
                     final newRecipeFood = await Navigator.push<FoodEntry>(
@@ -10923,7 +11648,9 @@ class _CaloriesTabState extends State<CaloriesTab>
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
-                              AppLocalizations.of(context)!.mainRecipeAddedName(newRecipeFood.name),
+                              AppLocalizations.of(
+                                context,
+                              )!.mainRecipeAddedName(newRecipeFood.name),
                             ),
                             backgroundColor: Colors.green,
                           ),
@@ -11050,7 +11777,9 @@ class _CaloriesTabState extends State<CaloriesTab>
                     color:
                         isSelected
                             ? theme.colorScheme.onPrimary
-                            : theme.colorScheme.onSurface.withValues(alpha: 0.75),
+                            : theme.colorScheme.onSurface.withValues(
+                              alpha: 0.75,
+                            ),
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
                   ),
@@ -11079,9 +11808,7 @@ class _CaloriesTabState extends State<CaloriesTab>
                       icon: Icons.restaurant_rounded,
                       title: AppLocalizations.of(context)!.caloriesNoFood,
                       subtitle:
-                          'Ajoutez votre repas ou scannez un produit pour suivre vos calories et macros.',
-                      actionLabel: AppLocalizations.of(context)!.caloriesAddFood,
-                      onAction: _showAddFoodDialog,
+                          'Ajoutez votre repas ou scannez un produit avec le bouton ci-dessous.',
                     )
                     : ListView.builder(
                       padding: const EdgeInsets.fromLTRB(16, 6, 16, 90),
@@ -11097,7 +11824,7 @@ class _CaloriesTabState extends State<CaloriesTab>
                               horizontal: 14,
                               vertical: 12,
                             ),
-                            onTap: () => _showDeleteFoodEntryDialog(entry),
+                            onTap: () => _showEditFoodEntryDialog(entry),
                             child: Row(
                               children: [
                                 Container(
@@ -11154,7 +11881,11 @@ class _CaloriesTabState extends State<CaloriesTab>
                                       if (entry.isAiEstimated) ...[
                                         const SizedBox(height: 4),
                                         Text(
-                                          AppLocalizations.of(context)!.mainEstimatedByAiSource(entry.source ?? 'IA'),
+                                          AppLocalizations.of(
+                                            context,
+                                          )!.mainEstimatedByAiSource(
+                                            entry.source ?? 'IA',
+                                          ),
                                           style: theme.textTheme.bodySmall
                                               ?.copyWith(
                                                 fontStyle: FontStyle.italic,
@@ -11219,12 +11950,149 @@ class _CaloriesTabState extends State<CaloriesTab>
     }
   }
 
+  void _showEditFoodEntryDialog(FoodEntry entry) {
+    final nameCtrl = TextEditingController(text: entry.name);
+    final calCtrl = TextEditingController(text: entry.calories.toString());
+    final proCtrl = TextEditingController(
+      text: entry.proteins.toStringAsFixed(1),
+    );
+    final carbCtrl = TextEditingController(
+      text: entry.carbs.toStringAsFixed(1),
+    );
+    final fatCtrl = TextEditingController(text: entry.fats.toStringAsFixed(1));
+
+    showDialog(
+      context: context,
+      builder:
+          (ctx) => AlertDialog(
+            title: const Text('Modifier l\'aliment'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: nameCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Nom',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: calCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Calories (kcal)',
+                      suffixText: 'kcal',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: proCtrl,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          decoration: const InputDecoration(
+                            labelText: 'Prot (g)',
+                            isDense: true,
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: TextField(
+                          controller: carbCtrl,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          decoration: const InputDecoration(
+                            labelText: 'Gluc (g)',
+                            isDense: true,
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: TextField(
+                          controller: fatCtrl,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          decoration: const InputDecoration(
+                            labelText: 'Lip (g)',
+                            isDense: true,
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  _showDeleteFoodEntryDialog(entry);
+                },
+                style: TextButton.styleFrom(foregroundColor: Colors.red),
+                child: Text(AppLocalizations.of(context)!.delete),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(AppLocalizations.of(context)!.cancel),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  final newName = nameCtrl.text.trim();
+                  final newCal =
+                      int.tryParse(calCtrl.text.trim()) ?? entry.calories;
+                  final newPro =
+                      parseLocalizedDouble(proCtrl.text.trim()) ??
+                      entry.proteins;
+                  final newCarb =
+                      parseLocalizedDouble(carbCtrl.text.trim()) ?? entry.carbs;
+                  final newFat =
+                      parseLocalizedDouble(fatCtrl.text.trim()) ?? entry.fats;
+                  if (newName.isNotEmpty && newCal >= 0) {
+                    final updated = FoodEntry(
+                      id: entry.id,
+                      name: newName,
+                      calories: newCal,
+                      proteins: newPro,
+                      carbs: newCarb,
+                      fats: newFat,
+                      timestamp: entry.timestamp,
+                      mealType: entry.mealType,
+                      isAiEstimated: false,
+                      source: entry.source,
+                    );
+                    widget.updateFoodEntry?.call(updated);
+                    Navigator.pop(ctx);
+                  }
+                },
+                child: Text(AppLocalizations.of(context)!.save),
+              ),
+            ],
+          ),
+    );
+  }
+
   void _showDeleteFoodEntryDialog(FoodEntry entry) {
     showDialog(
       context: context,
       builder:
           (ctx) => AlertDialog(
-            title: Text(AppLocalizations.of(context)!.caloriesDeleteFoodQuestion),
+            title: Text(
+              AppLocalizations.of(context)!.caloriesDeleteFoodQuestion,
+            ),
             content: Text(
               'Voulez-vous vraiment supprimer "${entry.name}" de votre journal ?',
             ),
@@ -11552,38 +12420,60 @@ class FastingProgramService {
   }
 
   /// Génère un programme pour un mois spécifique.
+  /// [minStartDate] empêche de planifier des jeûnes avant la date de création du compte / aujourd'hui.
   MonthlyFastingProgram generateProgramForMonth({
     required DateTime targetMonth,
     double adherenceRate = 1.0,
+    DateTime? minStartDate,
   }) {
     final monthId = DateFormat('yyyy-MM').format(targetMonth);
     final daysInMonth =
         DateTime(targetMonth.year, targetMonth.month + 1, 0).day;
 
-    // Pour les VIP, on simule une génération par IA plus complexe
     return _generateSmartProgram(
       monthId,
       targetMonth,
       daysInMonth,
       adherenceRate,
+      minStartDate: minStartDate,
     );
   }
 
-  /// Génération intelligente pour tous les utilisateurs, avec plus de fonctionnalités pour les VIP.
+  /// Génération intelligente et structurée (sans jours ratés avant création du compte).
   MonthlyFastingProgram _generateSmartProgram(
     String monthId,
-    DateTime now,
+    DateTime targetMonth,
     int daysInMonth,
-    double adherenceRate,
-  ) {
+    double adherenceRate, {
+    DateTime? minStartDate,
+  }) {
     final List<FastingProgramEntry> entries = [];
-    final random = Random();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final effectiveMinDate =
+        minStartDate != null
+            ? DateTime(minStartDate.year, minStartDate.month, minStartDate.day)
+            : today;
 
-    // 1. Définir la difficulté de base selon l'expérience de l'utilisateur
+    // Ne jamais générer de jours dans un mois entièrement passé avant effectiveMinDate
+    final lastDayOfTargetMonth = DateTime(
+      targetMonth.year,
+      targetMonth.month,
+      daysInMonth,
+    );
+    if (lastDayOfTargetMonth.isBefore(effectiveMinDate)) {
+      return MonthlyFastingProgram(
+        id: monthId,
+        entries: const [],
+        generatedByAI: isVip,
+      );
+    }
+
+    // 1. Définir la progression de difficulté selon l'expérience de l'utilisateur
     List<String> allowedPlans;
     switch (userProfile.fastingExperience) {
       case 'expert':
-        allowedPlans = ['16-8', '18-6', '20-4', 'omad'];
+        allowedPlans = ['16-8', '18-6', '20-4'];
         break;
       case 'intermediate':
         allowedPlans = ['14-10', '16-8', '18-6'];
@@ -11594,7 +12484,7 @@ class FastingProgramService {
         break;
     }
 
-    // 2. Définir la fréquence de base selon l'objectif principal
+    // 2. Définir la fréquence hebdomadaire selon l'objectif principal
     int baseFastsPerWeek;
     switch (goals.weightGoalType) {
       case 'lose':
@@ -11602,9 +12492,7 @@ class FastingProgramService {
         break;
       case 'gain':
         baseFastsPerWeek = 2;
-        allowedPlans.removeWhere(
-          (p) => p == '20-4' || p == 'omad',
-        ); // Éviter les jeûnes longs pour la prise de masse
+        allowedPlans.removeWhere((p) => p == '20-4' || p == 'omad');
         break;
       case 'maintain':
       default:
@@ -11612,50 +12500,56 @@ class FastingProgramService {
         break;
     }
 
-    // 3. Ajuster la fréquence en fonction du taux de suivi (adherenceRate)
+    // 3. Ajuster selon le taux de suivi (adherenceRate)
     int adjustedFastsPerWeek = baseFastsPerWeek;
     if (adherenceRate < 0.5) {
-      // Si l'utilisateur a du mal à suivre
-      adjustedFastsPerWeek = (baseFastsPerWeek - 1).clamp(1, 7);
-      // On retire le plan le plus difficile pour ce cycle
+      adjustedFastsPerWeek = (baseFastsPerWeek - 1).clamp(1, 5);
       if (allowedPlans.length > 1) allowedPlans.removeLast();
-    } else if (adherenceRate > 0.85 && random.nextBool()) {
-      // Si l'utilisateur suit très bien
-      adjustedFastsPerWeek = (baseFastsPerWeek + 1).clamp(1, 7);
+    } else if (adherenceRate > 0.85) {
+      adjustedFastsPerWeek = (baseFastsPerWeek + 1).clamp(2, 5);
     }
 
-    // 4. Générer les entrées pour le mois
-    for (int day = 1; day <= daysInMonth; day++) {
-      if (random.nextInt(7) < adjustedFastsPerWeek) {
-        final date = DateTime(now.year, now.month, day);
-        final planId = allowedPlans[random.nextInt(allowedPlans.length)];
+    // 4. Jours de la semaine structurés et équilibrés (évite les enchaînements aléatoires)
+    final Map<int, Set<int>> weeklyPatterns = {
+      1: {DayOfWeek.wednesday},
+      2: {DayOfWeek.monday, DayOfWeek.thursday},
+      3: {DayOfWeek.monday, DayOfWeek.wednesday, DayOfWeek.friday},
+      4: {
+        DayOfWeek.monday,
+        DayOfWeek.tuesday,
+        DayOfWeek.thursday,
+        DayOfWeek.saturday,
+      },
+      5: {
+        DayOfWeek.monday,
+        DayOfWeek.tuesday,
+        DayOfWeek.wednesday,
+        DayOfWeek.friday,
+        DayOfWeek.saturday,
+      },
+    };
+    final activeWeekdays =
+        weeklyPatterns[adjustedFastsPerWeek.clamp(1, 5)] ?? weeklyPatterns[3]!;
+
+    // 5. Ne commencer qu'à partir de effectiveMinDate si c'est le mois courant
+    final int startDay =
+        (targetMonth.year == effectiveMinDate.year &&
+                targetMonth.month == effectiveMinDate.month)
+            ? effectiveMinDate.day
+            : 1;
+
+    for (int day = startDay; day <= daysInMonth; day++) {
+      final date = DateTime(targetMonth.year, targetMonth.month, day);
+      if (activeWeekdays.contains(date.weekday)) {
+        // Progression douce au fil des semaines du mois (semaine 1 plus douce, semaine 3-4 plus avancée)
+        final weekIndex = ((day - 1) ~/ 7).clamp(0, allowedPlans.length - 1);
+        final planId = allowedPlans[weekIndex];
         final plan = predefinedFastingPlans.firstWhere((p) => p.id == planId);
         entries.add(
           FastingProgramEntry(
             date: date,
             targetDuration: plan.fastingDuration,
             planId: plan.id,
-          ),
-        );
-      }
-    }
-
-    // Pour inciter au passage VIP, on ajoute un jeûne "premium" par mois si non-VIP
-    if (!isVip && entries.length < daysInMonth) {
-      final premiumPlan = predefinedFastingPlans.firstWhereOrNull(
-        (p) => p.isPremium,
-      );
-      if (premiumPlan != null) {
-        int randomDay;
-        do {
-          randomDay = 1 + random.nextInt(daysInMonth);
-        } while (entries.any((e) => e.date.day == randomDay));
-
-        entries.add(
-          FastingProgramEntry(
-            date: DateTime(now.year, now.month, randomDay),
-            targetDuration: premiumPlan.fastingDuration,
-            planId: premiumPlan.id,
           ),
         );
       }
@@ -11733,14 +12627,24 @@ class _FastingTabState extends State<FastingTab>
     _initializeFastingState();
   }
 
+  DateTime _getAccountCreationDay() {
+    final created = FirebaseAuth.instance.currentUser?.metadata.creationTime;
+    final dt = created?.toLocal() ?? DateTime.now();
+    return DateTime(dt.year, dt.month, dt.day);
+  }
+
   @override
   void didUpdateWidget(covariant FastingTab oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Si l'objectif change, on régénère tous les programmes futurs
+    // Si l'objectif ou l'expérience de jeûne évolue, on adapte intelligemment les jours futurs
     if (oldWidget.currentGoals.weightGoalType !=
             widget.currentGoals.weightGoalType ||
         oldWidget.currentGoals.targetWeight !=
-            widget.currentGoals.targetWeight) {
+            widget.currentGoals.targetWeight ||
+        oldWidget.currentGoals.targetCalories !=
+            widget.currentGoals.targetCalories ||
+        oldWidget.userProfile.fastingExperience !=
+            widget.userProfile.fastingExperience) {
       _regenerateAllPrograms();
     }
   }
@@ -11748,7 +12652,7 @@ class _FastingTabState extends State<FastingTab>
   Future<void> _regenerateAllPrograms() async {
     if (!mounted) return;
     setState(() => _isLoadingProgram = true);
-    // Supprimer les programmes existants et régénérer sur 3 mois
+    // Adapter les programmes futurs (en préservant les séances déjà accomplies ce mois-ci)
     await _generateProgramsForUpcomingMonths(
       numMonths: 3,
       forceRegenerate: true,
@@ -11757,13 +12661,18 @@ class _FastingTabState extends State<FastingTab>
     if (mounted) setState(() => _isLoadingProgram = false);
   }
 
-  /// Génère les programmes pour les N prochains mois (sans écraser si déjà existants).
+  /// Génère les programmes pour les N prochains mois (sans écraser si déjà existants,
+  /// et en préservant l'historique accompli en cas de mise à jour d'objectif).
   Future<void> _generateProgramsForUpcomingMonths({
     int numMonths = 3,
     bool forceRegenerate = false,
   }) async {
     if (widget.firestoreService.userId == null) return;
     final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final accountCreationDay = _getAccountCreationDay();
+    final minStart =
+        today.isAfter(accountCreationDay) ? today : accountCreationDay;
     final adherence = _calculateAdherenceRate();
     final programService = FastingProgramService(
       userProfile: widget.userProfile,
@@ -11788,13 +12697,44 @@ class _FastingTabState extends State<FastingTab>
           final newProgram = programService.generateProgramForMonth(
             targetMonth: targetMonth,
             adherenceRate: i == 0 ? adherence : (adherence * 0.9 + 0.1),
+            minStartDate: i == 0 ? minStart : null,
+          );
+          List<FastingProgramEntry> finalEntries = List.from(
+            newProgram.entries,
+          );
+
+          // Préserver les séances déjà enregistrées/terminées avant aujourd'hui (et après création du compte)
+          if (doc.exists && forceRegenerate && i == 0) {
+            final existing = MonthlyFastingProgram.fromFirestore(
+              doc.data()!,
+              doc.id,
+            );
+            final preservedPast =
+                existing.entries
+                    .where(
+                      (e) =>
+                          e.date.isBefore(today) &&
+                          !e.date.isBefore(accountCreationDay) &&
+                          (e.status == FastingStatus.completedSuccess ||
+                              e.status == FastingStatus.completedPartial ||
+                              e.status == FastingStatus.adhoc),
+                    )
+                    .toList();
+            finalEntries = [...preservedPast, ...finalEntries]
+              ..sort((a, b) => a.date.compareTo(b.date));
+          }
+
+          final mergedProgram = MonthlyFastingProgram(
+            id: monthId,
+            entries: finalEntries,
+            generatedByAI: newProgram.generatedByAI,
           );
           await FirebaseFirestore.instance
               .collection('users')
               .doc(widget.firestoreService.userId)
               .collection('fastingPrograms')
               .doc(monthId)
-              .set(newProgram.toFirestore());
+              .set(mergedProgram.toFirestore());
         }
       } catch (e) {
         print("Erreur génération mois $monthId: $e");
@@ -11879,6 +12819,7 @@ class _FastingTabState extends State<FastingTab>
         final newProgram = programService.generateProgramForMonth(
           targetMonth: _focusedDay,
           adherenceRate: adherence,
+          minStartDate: _getAccountCreationDay(),
         );
 
         if (widget.firestoreService.userId != null) {
@@ -11905,10 +12846,24 @@ class _FastingTabState extends State<FastingTab>
       DateTime.now().month,
       DateTime.now().day,
     );
+    final accountCreationDay = _getAccountCreationDay();
     bool needsUpdate = false;
+
+    // Nettoyer les jeûnes planifiés/ratés qui seraient antérieurs à la création du compte
+    final initialCount = _currentMonthProgram!.entries.length;
+    _currentMonthProgram!.entries.removeWhere(
+      (entry) =>
+          entry.date.isBefore(accountCreationDay) &&
+          (entry.status == FastingStatus.scheduled ||
+              entry.status == FastingStatus.skipped),
+    );
+    if (_currentMonthProgram!.entries.length != initialCount) {
+      needsUpdate = true;
+    }
 
     for (var entry in _currentMonthProgram!.entries) {
       if (entry.date.isBefore(today) &&
+          !entry.date.isBefore(accountCreationDay) &&
           entry.status == FastingStatus.scheduled) {
         entry.status = FastingStatus.skipped;
         needsUpdate = true;
@@ -12341,7 +13296,9 @@ class _FastingTabState extends State<FastingTab>
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
-                              AppLocalizations.of(context)!.fastingPremiumPlanOnly,
+                              AppLocalizations.of(
+                                context,
+                              )!.fastingPremiumPlanOnly,
                             ),
                             backgroundColor: Colors.amber,
                           ),
@@ -12433,14 +13390,18 @@ class _FastingTabState extends State<FastingTab>
                           context: context,
                           builder:
                               (ctx) => AlertDialog(
-                                title: Text('⚠️ ${AppLocalizations.of(context)!.fastingAddToDay}'),
+                                title: Text(
+                                  '⚠️ ${AppLocalizations.of(context)!.fastingAddToDay}',
+                                ),
                                 content: Text(
                                   'Vous êtes sur le point d\'ajouter un jeûne à votre programme le ${DateFormat('d MMMM yyyy', Localizations.maybeLocaleOf(context)?.toString()).format(_selectedDay)}.\n\nAssurez-vous d\'être en bonne santé et de vous hydrater suffisamment.',
                                 ),
                                 actions: [
                                   TextButton(
                                     onPressed: () => Navigator.pop(ctx, false),
-                                    child: Text(AppLocalizations.of(context)!.cancel),
+                                    child: Text(
+                                      AppLocalizations.of(context)!.cancel,
+                                    ),
                                   ),
                                   ElevatedButton(
                                     onPressed: () => Navigator.pop(ctx, true),
@@ -12448,7 +13409,11 @@ class _FastingTabState extends State<FastingTab>
                                       backgroundColor: Colors.teal,
                                       foregroundColor: Colors.white,
                                     ),
-                                    child: Text(AppLocalizations.of(context)!.commonContinue),
+                                    child: Text(
+                                      AppLocalizations.of(
+                                        context,
+                                      )!.commonContinue,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -12472,7 +13437,9 @@ class _FastingTabState extends State<FastingTab>
                         }
                       },
                       icon: const Icon(Icons.add_alarm),
-                      label: Text(AppLocalizations.of(context)!.fastingAddToDay),
+                      label: Text(
+                        AppLocalizations.of(context)!.fastingAddToDay,
+                      ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.teal,
                         foregroundColor: Colors.white,
@@ -12560,7 +13527,11 @@ class _FastingTabState extends State<FastingTab>
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              AppLocalizations.of(context)!.mainGoalWithDuration(_formatSessionDuration(totalDuration)),
+                              AppLocalizations.of(
+                                context,
+                              )!.mainGoalWithDuration(
+                                _formatSessionDuration(totalDuration),
+                              ),
                               style: const TextStyle(
                                 fontSize: 14,
                                 color: Colors.grey,
@@ -12592,7 +13563,9 @@ class _FastingTabState extends State<FastingTab>
                             SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                AppLocalizations.of(context)!.fastingProlongedWarning,
+                                AppLocalizations.of(
+                                  context,
+                                )!.fastingProlongedWarning,
                                 style: TextStyle(
                                   color: Colors.red,
                                   fontWeight: FontWeight.bold,
@@ -12621,7 +13594,9 @@ class _FastingTabState extends State<FastingTab>
                             );
                           },
                           icon: const Icon(Icons.favorite),
-                          label: Text(AppLocalizations.of(context)!.fastingNotFeelingWell),
+                          label: Text(
+                            AppLocalizations.of(context)!.fastingNotFeelingWell,
+                          ),
                         ),
                       ],
                     ),
@@ -12646,7 +13621,9 @@ class _FastingTabState extends State<FastingTab>
                       padding: const EdgeInsets.symmetric(vertical: 12),
                     ),
                     icon: const Icon(Icons.check_circle_outline),
-                    label: Text(AppLocalizations.of(context)!.fastingEndAndSave),
+                    label: Text(
+                      AppLocalizations.of(context)!.fastingEndAndSave,
+                    ),
                     onPressed: _showStopFastDialog,
                   ),
                 ),
@@ -12722,7 +13699,9 @@ class _FastingTabState extends State<FastingTab>
                   color: targetReached ? Colors.green : Colors.orange,
                 ),
                 title: Text(
-                  AppLocalizations.of(context)!.mainFastOfDuration(_formatSessionDuration(session.duration)),
+                  AppLocalizations.of(context)!.mainFastOfDuration(
+                    _formatSessionDuration(session.duration),
+                  ),
                 ),
                 subtitle: Text(
                   'Terminé le ${DateFormat('d MMM yyyy à HH:mm', Localizations.maybeLocaleOf(context)?.toString()).format(session.endTime)}',
@@ -12759,7 +13738,9 @@ class _FastingTabState extends State<FastingTab>
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              title: Text(AppLocalizations.of(context)!.fastingConfigureAndStart),
+              title: Text(
+                AppLocalizations.of(context)!.fastingConfigureAndStart,
+              ),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -12803,7 +13784,9 @@ class _FastingTabState extends State<FastingTab>
                     },
                   ),
                   ListTile(
-                    title: Text(AppLocalizations.of(context)!.fastingEstimatedEndTime),
+                    title: Text(
+                      AppLocalizations.of(context)!.fastingEstimatedEndTime,
+                    ),
                     subtitle: Text(
                       DateFormat('HH:mm').format(calculatedEndTime),
                       style: Theme.of(context).textTheme.titleLarge,
@@ -12841,9 +13824,7 @@ class _FastingTabState extends State<FastingTab>
       builder:
           (ctx) => AlertDialog(
             title: Text(AppLocalizations.of(context)!.fastingEndQuestion),
-            content: Text(
-              AppLocalizations.of(context)!.fastingEndConfirm,
-            ),
+            content: Text(AppLocalizations.of(context)!.fastingEndConfirm),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
@@ -12873,8 +13854,10 @@ class _FastingTabState extends State<FastingTab>
   }
 
   Color _getLevelColor(String level) {
-    if (level.contains(AppLocalizations.of(context)!.rankBeginner)) return Colors.green.shade600;
-    if (level.contains(AppLocalizations.of(context)!.fastingIntermediate)) return Colors.amber.shade700;
+    if (level.contains(AppLocalizations.of(context)!.rankBeginner))
+      return Colors.green.shade600;
+    if (level.contains(AppLocalizations.of(context)!.fastingIntermediate))
+      return Colors.amber.shade700;
     if (level.contains('Avancé')) return Colors.red.shade600;
     if (level.contains('Expert')) return Colors.purple.shade600;
     return Colors.grey;
@@ -12902,8 +13885,10 @@ class _FastingPlanSelectionScreenState
   FastingPlan? _selectedPlan;
 
   Color _getLevelColor(String level) {
-    if (level.contains(AppLocalizations.of(context)!.rankBeginner)) return Colors.green.shade600;
-    if (level.contains(AppLocalizations.of(context)!.fastingIntermediate)) return Colors.amber.shade700;
+    if (level.contains(AppLocalizations.of(context)!.rankBeginner))
+      return Colors.green.shade600;
+    if (level.contains(AppLocalizations.of(context)!.fastingIntermediate))
+      return Colors.amber.shade700;
     if (level.contains('Avancé')) return Colors.red.shade600;
     if (level.contains('Expert')) return Colors.purple.shade600;
     return Colors.grey;
@@ -12922,7 +13907,9 @@ class _FastingPlanSelectionScreenState
             .toList();
 
     return Scaffold(
-      appBar: AppBar(title: Text(AppLocalizations.of(context)!.fastingChoosePlan)),
+      appBar: AppBar(
+        title: Text(AppLocalizations.of(context)!.fastingChoosePlan),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16.0),
         children: [
@@ -12950,7 +13937,11 @@ class _FastingPlanSelectionScreenState
           _selectedPlan != null
               ? FloatingActionButton.extended(
                 onPressed: () => Navigator.pop(context, _selectedPlan),
-                label: Text(AppLocalizations.of(context)!.mainStartWithPlan(_selectedPlan!.name)),
+                label: Text(
+                  AppLocalizations.of(
+                    context,
+                  )!.mainStartWithPlan(_selectedPlan!.name),
+                ),
                 icon: const Icon(Icons.play_arrow),
               )
               : null,
@@ -13528,7 +14519,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(AppLocalizations.of(context)!.commonSaveError(e.toString())),
+            content: Text(
+              AppLocalizations.of(context)!.commonSaveError(e.toString()),
+            ),
             backgroundColor: Colors.red,
           ),
         );
@@ -13545,10 +14538,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
     // NOUVEAU: On construit dynamiquement la liste des objectifs possibles
     List<DropdownMenuItem<String>> goalTypeItems = [
-      DropdownMenuItem(
-        value: 'gain',
-        child: Text('Prendre du poids/muscle'),
-      ),
+      DropdownMenuItem(value: 'gain', child: Text('Prendre du poids/muscle')),
       DropdownMenuItem(
         value: 'maintain',
         child: Text(AppLocalizations.of(context)!.goalMaintain),
@@ -13557,12 +14547,17 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     // On ajoute l'option "perdre du poids" uniquement si l'utilisateur n'est pas en sous-poids
     if (!_editableProfile.isUnderweight) {
       goalTypeItems.add(
-        DropdownMenuItem(value: 'lose', child: Text(AppLocalizations.of(context)!.goalLose)),
+        DropdownMenuItem(
+          value: 'lose',
+          child: Text(AppLocalizations.of(context)!.goalLose),
+        ),
       );
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(AppLocalizations.of(context)!.profileMyProfileAndGoals)),
+      appBar: AppBar(
+        title: Text(AppLocalizations.of(context)!.profileMyProfileAndGoals),
+      ),
       body:
           _isLoading
               ? Center(child: CircularProgressIndicator())
@@ -13575,7 +14570,8 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                       title: 'Informations Personnelles',
                       children: [
                         _GoalTextField(
-                          label: AppLocalizations.of(context)!.onboardingFirstName,
+                          label:
+                              AppLocalizations.of(context)!.onboardingFirstName,
                           controller: _firstNameController,
                           onSaved:
                               (v) =>
@@ -13584,7 +14580,8 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                   ),
                         ),
                         _GoalTextField(
-                          label: AppLocalizations.of(context)!.onboardingLastName,
+                          label:
+                              AppLocalizations.of(context)!.onboardingLastName,
                           controller: _lastNameController,
                           onSaved:
                               (v) =>
@@ -13614,7 +14611,13 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                           Padding(
                             padding: const EdgeInsets.only(top: 8.0),
                             child: Text(
-                              AppLocalizations.of(context)!.mainEstimatedLeanMass(_editableProfile.leanBodyMass!.toStringAsFixed(1)),
+                              AppLocalizations.of(
+                                context,
+                              )!.mainEstimatedLeanMass(
+                                _editableProfile.leanBodyMass!.toStringAsFixed(
+                                  1,
+                                ),
+                              ),
                               style: const TextStyle(
                                 color: Colors.teal,
                                 fontWeight: FontWeight.bold,
@@ -13640,7 +14643,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  AppLocalizations.of(context)!.mainCountryAtSignup('${Countries.nameOf(_editableProfile.countryCode)} ${_editableProfile.countryCode.flagEmoji}'),
+                                  AppLocalizations.of(
+                                    context,
+                                  )!.mainCountryAtSignup(
+                                    '${Countries.nameOf(_editableProfile.countryCode)} ${_editableProfile.countryCode.flagEmoji}',
+                                  ),
                                   style: const TextStyle(
                                     color: Colors.grey,
                                     fontSize: 14,
@@ -13687,21 +14694,30 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                           isExpanded: true,
                           initialValue: _editableProfile.dietQuality,
                           decoration: InputDecoration(
-                            labelText: AppLocalizations.of(context)!.onboardingDietQualityQuestion,
+                            labelText:
+                                AppLocalizations.of(
+                                  context,
+                                )!.onboardingDietQualityQuestion,
                           ),
                           items: [
                             DropdownMenuItem(
                               value: 'saine',
-                              child: Text(AppLocalizations.of(context)!.dietHealthy),
+                              child: Text(
+                                AppLocalizations.of(context)!.dietHealthy,
+                              ),
                             ),
                             DropdownMenuItem(
                               value: 'moyenne',
-                              child: Text(AppLocalizations.of(context)!.dietMedium),
+                              child: Text(
+                                AppLocalizations.of(context)!.dietMedium,
+                              ),
                             ),
                             DropdownMenuItem(
                               value: 'peu_saine',
                               child: Text(
-                                AppLocalizations.of(context)!.mainDietPoorDetail,
+                                AppLocalizations.of(
+                                  context,
+                                )!.mainDietPoorDetail,
                               ),
                             ),
                           ],
@@ -13716,7 +14732,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                           },
                         ),
                         SwitchListTile(
-                          title: Text(AppLocalizations.of(context)!.profileTrainAtGym),
+                          title: Text(
+                            AppLocalizations.of(context)!.profileTrainAtGym,
+                          ),
                           value: _editableProfile.gymMode,
                           onChanged:
                               (v) => setState(
@@ -13727,10 +14745,17 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                         ),
                         if (!_editableProfile.gymMode)
                           _buildMultiSelectChip(
-                            label: AppLocalizations.of(context)!.profileMyHomeEquipment,
+                            label:
+                                AppLocalizations.of(
+                                  context,
+                                )!.profileMyHomeEquipment,
                             options: [
-                              AppLocalizations.of(context)!.onboardingEquipDumbbells,
-                              AppLocalizations.of(context)!.onboardingEquipResistanceBand,
+                              AppLocalizations.of(
+                                context,
+                              )!.onboardingEquipDumbbells,
+                              AppLocalizations.of(
+                                context,
+                              )!.onboardingEquipResistanceBand,
                               'Barre de traction',
                               'Kettlebell',
                               'Tapis de sol',
@@ -13747,7 +14772,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                 ),
                           ),
                         SwitchListTile(
-                          title: Text(AppLocalizations.of(context)!.mainEatTooSweetQuestion),
+                          title: Text(
+                            AppLocalizations.of(
+                              context,
+                            )!.mainEatTooSweetQuestion,
+                          ),
                           value: _editableProfile.tendsToEatSugary,
                           onChanged:
                               (v) => setState(
@@ -13757,7 +14786,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                               ),
                         ),
                         SwitchListTile(
-                          title: Text(AppLocalizations.of(context)!.mainEatTooSaltyQuestion),
+                          title: Text(
+                            AppLocalizations.of(
+                              context,
+                            )!.mainEatTooSaltyQuestion,
+                          ),
                           value: _editableProfile.tendsToEatSalty,
                           onChanged:
                               (v) => setState(
@@ -13809,7 +14842,10 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                           ),
                           const SizedBox(height: 12),
                           _GoalTextField(
-                            label: AppLocalizations.of(context)!.profileTargetWeightKg,
+                            label:
+                                AppLocalizations.of(
+                                  context,
+                                )!.profileTargetWeightKg,
                             controller: _targetWeightController,
                             keyboardType: TextInputType.number,
                             // CORRECTION: Ajout d'un validateur intelligent
@@ -13870,7 +14906,10 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                   case GoalStatus.failed:
                                     statusIcon = Icons.cancel;
                                     statusColor = Colors.red;
-                                    statusText = AppLocalizations.of(context)!.fastingGoalNotReached;
+                                    statusText =
+                                        AppLocalizations.of(
+                                          context,
+                                        )!.fastingGoalNotReached;
                                     break;
                                   case GoalStatus.inProgress:
                                     statusIcon = Icons.run_circle;
@@ -13938,7 +14977,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    AppLocalizations.of(context)!.profileMedicalWarning,
+                                    AppLocalizations.of(
+                                      context,
+                                    )!.profileMedicalWarning,
                                     style: Theme.of(context)
                                         .textTheme
                                         .titleMedium
@@ -13990,7 +15031,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                     size: 16,
                                   ),
                                   label: Text(
-                                    AppLocalizations.of(context)!.profilePrivacyGdpr,
+                                    AppLocalizations.of(
+                                      context,
+                                    )!.profilePrivacyGdpr,
                                     style: TextStyle(fontSize: 12),
                                   ),
                                 ),
@@ -14023,7 +15066,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    AppLocalizations.of(context)!.mainDeleteAccountPermanentTitle,
+                                    AppLocalizations.of(
+                                      context,
+                                    )!.mainDeleteAccountPermanentTitle,
                                     style: TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 16,
@@ -14035,7 +15080,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              AppLocalizations.of(context)!.mainDeleteAccountGdprNotice,
+                              AppLocalizations.of(
+                                context,
+                              )!.mainDeleteAccountGdprNotice,
                               style: TextStyle(
                                 fontSize: 12,
                                 color: Colors.red.shade900,
@@ -14050,7 +15097,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                   color: Colors.red,
                                 ),
                                 label: Text(
-                                  AppLocalizations.of(context)!.profileDeleteAccountBtn,
+                                  AppLocalizations.of(
+                                    context,
+                                  )!.profileDeleteAccountBtn,
                                   style: TextStyle(
                                     color: Colors.red,
                                     fontWeight: FontWeight.bold,
@@ -14103,7 +15152,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        AppLocalizations.of(context)!.profileDeleteAccountReauth,
+                        AppLocalizations.of(
+                          context,
+                        )!.profileDeleteAccountReauth,
                         style: TextStyle(fontSize: 13),
                       ),
                       const SizedBox(height: 16),
@@ -14194,12 +15245,16 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                                 e.code == 'invalid-credential'
                                             ? 'Mot de passe incorrect.'
                                             : (e.message ??
-                                                AppLocalizations.of(context)!.commonAuthError);
+                                                AppLocalizations.of(
+                                                  context,
+                                                )!.commonAuthError);
                                   });
                                 } catch (e) {
                                   setModalState(() {
                                     isReauthing = false;
-                                    reauthError = AppLocalizations.of(context)!.commonErrorWithDetails(e.toString());
+                                    reauthError = AppLocalizations.of(
+                                      context,
+                                    )!.commonErrorWithDetails(e.toString());
                                   });
                                 }
                               },
@@ -14217,7 +15272,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                   color: Colors.white,
                                 ),
                               )
-                              : Text(AppLocalizations.of(context)!.deleteAccount),
+                              : Text(
+                                AppLocalizations.of(context)!.deleteAccount,
+                              ),
                     ),
                   ],
                 ),
@@ -14234,7 +15291,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               children: [
                 Icon(Icons.warning_amber_rounded, color: Colors.red),
                 SizedBox(width: 8),
-                Expanded(child: Text(AppLocalizations.of(context)!.profileDeleteAccountTitle)),
+                Expanded(
+                  child: Text(
+                    AppLocalizations.of(context)!.profileDeleteAccountTitle,
+                  ),
+                ),
               ],
             ),
             content: Text(
@@ -14267,7 +15328,11 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                       } else {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text(AppLocalizations.of(context)!.commonDeleteError(e.toString())),
+                            content: Text(
+                              AppLocalizations.of(
+                                context,
+                              )!.commonDeleteError(e.toString()),
+                            ),
                             backgroundColor: Colors.red,
                           ),
                         );
@@ -14279,7 +15344,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   backgroundColor: Colors.red,
                   foregroundColor: Colors.white,
                 ),
-                child: Text(AppLocalizations.of(context)!.profileDeleteAccountConfirmBtn),
+                child: Text(
+                  AppLocalizations.of(context)!.profileDeleteAccountConfirmBtn,
+                ),
               ),
             ],
           ),
@@ -14446,10 +15513,12 @@ class _GoalsTabState extends State<GoalsTab> {
   }
 
   void _syncControllersFromGoals() {
-    _targetWeightController.text = _editableGoals.targetWeight.toStringAsFixed(1);
+    _targetWeightController.text = _editableGoals.targetWeight.toStringAsFixed(
+      1,
+    );
     _targetCaloriesController.text = _editableGoals.targetCalories.toString();
-    _targetProteinsController.text =
-        _editableGoals.targetProteins.toStringAsFixed(0);
+    _targetProteinsController.text = _editableGoals.targetProteins
+        .toStringAsFixed(0);
     _targetCarbsController.text = _editableGoals.targetCarbs.toStringAsFixed(0);
     _targetFatsController.text = _editableGoals.targetFats.toStringAsFixed(0);
     _targetWaterController.text = _editableGoals.targetWater.toStringAsFixed(1);
@@ -14474,9 +15543,7 @@ class _GoalsTabState extends State<GoalsTab> {
         if (mounted)
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                AppLocalizations.of(context)!.caloriesAiLimitFree,
-              ),
+              content: Text(AppLocalizations.of(context)!.caloriesAiLimitFree),
               backgroundColor: Colors.red,
             ),
           );
@@ -14599,9 +15666,7 @@ class _GoalsTabState extends State<GoalsTab> {
                   SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     value: _editableGoals.weightGoalType,
-                    decoration: InputDecoration(
-                      labelText: 'Type d\'objectif',
-                    ),
+                    decoration: InputDecoration(labelText: 'Type d\'objectif'),
                     items: [
                       DropdownMenuItem(
                         value: 'lose',
@@ -14898,7 +15963,9 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                         child: ElevatedButton.icon(
                           onPressed: () => _showRevenueCatPaywall(context),
                           icon: const Icon(Icons.star),
-                          label: Text(AppLocalizations.of(context)!.upgradePremium),
+                          label: Text(
+                            AppLocalizations.of(context)!.upgradePremium,
+                          ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: Colors.amber.shade600,
                             foregroundColor: Colors.white,
@@ -14914,7 +15981,9 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                         child: TextButton.icon(
                           onPressed: () => _restorePurchases(context),
                           icon: const Icon(Icons.restore, size: 18),
-                          label: Text(AppLocalizations.of(context)!.restorePurchases),
+                          label: Text(
+                            AppLocalizations.of(context)!.restorePurchases,
+                          ),
                         ),
                       ),
                     ],
@@ -15174,7 +16243,11 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(AppLocalizations.of(context)!.commonErrorWithDetails(e.toString())),
+            content: Text(
+              AppLocalizations.of(
+                context,
+              )!.commonErrorWithDetails(e.toString()),
+            ),
             backgroundColor: Colors.red,
           ),
         );
@@ -15925,7 +16998,8 @@ class NutrimentDetailsCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    if (unit == 'g') getNutrimentLevelPill(context, entry.key, value),
+                    if (unit == 'g')
+                      getNutrimentLevelPill(context, entry.key, value),
                   ],
                 ),
               );
@@ -16072,14 +17146,20 @@ class IngredientAnalysisCard extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            ing['name'] as String? ?? AppLocalizations.of(context)!.caloriesIngredient,
+                            ing['name'] as String? ??
+                                AppLocalizations.of(
+                                  context,
+                                )!.caloriesIngredient,
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),
-                        buildIngredientChip(context, ing['health_score'] as int?),
+                        buildIngredientChip(
+                          context,
+                          ing['health_score'] as int?,
+                        ),
                       ],
                     ),
                     if (ing['category'] != null)
@@ -16194,7 +17274,9 @@ class _ScannerPageState extends State<ScannerPage> {
               size: 18,
             ),
             label: Text(
-              _isMultiScanMode ? 'Scan unique' : AppLocalizations.of(context)!.scanMultiShopping,
+              _isMultiScanMode
+                  ? 'Scan unique'
+                  : AppLocalizations.of(context)!.scanMultiShopping,
               style: const TextStyle(color: Colors.white, fontSize: 12),
             ),
           ),
@@ -16245,7 +17327,11 @@ class _ScannerPageState extends State<ScannerPage> {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text(AppLocalizations.of(context)!.mainCodeAdded(barcodeValue)),
+                      content: Text(
+                        AppLocalizations.of(
+                          context,
+                        )!.mainCodeAdded(barcodeValue),
+                      ),
                       duration: const Duration(seconds: 1),
                     ),
                   );
@@ -16305,7 +17391,9 @@ class _ScannerPageState extends State<ScannerPage> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    AppLocalizations.of(context)!.mainScannedItemsPressFinish(_scannedCodes.length),
+                    AppLocalizations.of(
+                      context,
+                    )!.mainScannedItemsPressFinish(_scannedCodes.length),
                     style: const TextStyle(color: Colors.grey),
                   ),
                 ],
@@ -16490,7 +17578,9 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                   context: context,
                   builder:
                       (ctx) => AlertDialog(
-                        title: Text(AppLocalizations.of(context)!.caloriesAddIngredient),
+                        title: Text(
+                          AppLocalizations.of(context)!.caloriesAddIngredient,
+                        ),
                         content: SingleChildScrollView(
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
@@ -16505,7 +17595,8 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                                 onChanged: (v) => cal = int.tryParse(v) ?? 0,
                                 keyboardType: TextInputType.number,
                                 decoration: InputDecoration(
-                                  labelText: '${AppLocalizations.of(context)!.calories} (kcal)',
+                                  labelText:
+                                      '${AppLocalizations.of(context)!.calories} (kcal)',
                                 ),
                               ),
                               TextField(
@@ -16568,7 +17659,9 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                                 Navigator.pop(ctx);
                               }
                             },
-                            child: Text(AppLocalizations.of(context)!.commonAdd),
+                            child: Text(
+                              AppLocalizations.of(context)!.commonAdd,
+                            ),
                           ),
                         ],
                       ),
@@ -16792,9 +17885,7 @@ class _VipPaywallDialogState extends State<VipPaywallDialog> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              AppLocalizations.of(context)!.subOfferUnavailable,
-            ),
+            content: Text(AppLocalizations.of(context)!.subOfferUnavailable),
             backgroundColor: Colors.orange,
           ),
         );
@@ -16822,9 +17913,7 @@ class _VipPaywallDialogState extends State<VipPaywallDialog> {
           widget.onPurchaseSuccess();
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                AppLocalizations.of(context)!.subWelcomeVip,
-              ),
+              content: Text(AppLocalizations.of(context)!.subWelcomeVip),
               backgroundColor: Colors.green,
             ),
           );
@@ -16845,7 +17934,14 @@ class _VipPaywallDialogState extends State<VipPaywallDialog> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context)!.commonErrorWithDetails(e.toString())), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(
+                context,
+              )!.commonErrorWithDetails(e.toString()),
+            ),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     } finally {
@@ -16861,8 +17957,7 @@ class _VipPaywallDialogState extends State<VipPaywallDialog> {
 
     final String monthlyPrice =
         _monthlyPackage?.storeProduct.priceString ?? "--";
-    final String annualPrice =
-        _annualPackage?.storeProduct.priceString ?? "--";
+    final String annualPrice = _annualPackage?.storeProduct.priceString ?? "--";
     final Package? activeSelectedPackage =
         _selectedOption == 'yearly' ? _annualPackage : _monthlyPackage;
 
@@ -16950,7 +18045,8 @@ class _VipPaywallDialogState extends State<VipPaywallDialog> {
           _buildPlanOption(
             id: 'yearly',
             title: AppLocalizations.of(context)!.subAnnual,
-            price: _annualPackage != null ? "$annualPrice / an" : "Indisponible",
+            price:
+                _annualPackage != null ? "$annualPrice / an" : "Indisponible",
             subtitle: "Économisez jusqu'à 20% par rapport au mensuel",
             badge: AppLocalizations.of(context)!.subSave20,
             badgeColor: Colors.deepOrange,
@@ -16962,7 +18058,10 @@ class _VipPaywallDialogState extends State<VipPaywallDialog> {
           _buildPlanOption(
             id: 'monthly',
             title: AppLocalizations.of(context)!.subMonthly,
-            price: _monthlyPackage != null ? "$monthlyPrice / mois" : "Indisponible",
+            price:
+                _monthlyPackage != null
+                    ? "$monthlyPrice / mois"
+                    : "Indisponible",
             subtitle: AppLocalizations.of(context)!.subCancelAnytime,
             isSelected: _selectedOption == 'monthly',
           ),

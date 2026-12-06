@@ -30,13 +30,19 @@ class SocialFriend {
     return SocialFriend(
       uid: id,
       displayName: data['displayName'] ?? data['name'] ?? 'Ami NutriZen',
-      currentSteps: ((data['rank_steps'] ?? data['currentSteps']) ?? 0).toDouble(),
+      currentSteps:
+          ((data['rank_steps'] ?? data['currentSteps']) ?? 0).toDouble(),
       targetSteps: (data['targetSteps'] ?? 10000).toDouble(),
-      caloriesBurned: ((data['rank_weeklyKcal'] ?? data['caloriesBurned']) ?? 0).toDouble(),
-      currentWeight: ((data['rank_currentWeight'] ?? data['currentWeight']) ?? 70.0).toDouble(),
-      lastActive: (data['rank_lastActive'] ?? data['lastActive']) is Timestamp
-          ? ((data['rank_lastActive'] ?? data['lastActive']) as Timestamp).toDate()
-          : DateTime.now(),
+      caloriesBurned:
+          ((data['rank_weeklyKcal'] ?? data['caloriesBurned']) ?? 0).toDouble(),
+      currentWeight:
+          ((data['rank_currentWeight'] ?? data['currentWeight']) ?? 70.0)
+              .toDouble(),
+      lastActive:
+          (data['rank_lastActive'] ?? data['lastActive']) is Timestamp
+              ? ((data['rank_lastActive'] ?? data['lastActive']) as Timestamp)
+                  .toDate()
+              : DateTime.now(),
     );
   }
 }
@@ -180,13 +186,14 @@ class SocialService {
     required this.userId,
     required NotificationService notificationService,
     required LongTermMemoryService memoryService,
-  })  : _notificationService = notificationService,
-        _memoryService = memoryService;
+  }) : _notificationService = notificationService,
+       _memoryService = memoryService;
 
   Future<Set<String>> getBlockedUserIds() async {
     if (userId.isEmpty) return {};
     try {
-      final snap = await _db.collection('users').doc(userId).collection('blocked').get();
+      final snap =
+          await _db.collection('users').doc(userId).collection('blocked').get();
       return snap.docs.map((d) => d.id).toSet();
     } catch (_) {
       return {};
@@ -195,19 +202,28 @@ class SocialService {
 
   Future<void> blockUser(String targetUid) async {
     if (userId.isEmpty || targetUid.isEmpty) return;
-    await _db.collection('users').doc(userId).collection('blocked').doc(targetUid).set({
-      'blockedAt': FieldValue.serverTimestamp(),
-    });
+    await _db
+        .collection('users')
+        .doc(userId)
+        .collection('blocked')
+        .doc(targetUid)
+        .set({'blockedAt': FieldValue.serverTimestamp()});
     // Retirer également des amis
-    await _db.collection('users').doc(userId).collection('friends').doc(targetUid).delete();
+    await _db
+        .collection('users')
+        .doc(userId)
+        .collection('friends')
+        .doc(targetUid)
+        .delete();
   }
 
-  /// Ajoute un ami par e-mail ou UID via Cloud Function sécurisée (Points 63 & 65)
-  Future<bool> addFriend(String emailOrUid) async {
-    if (userId.isEmpty || emailOrUid.trim().isEmpty) return false;
+  /// Ajoute un ami par pseudo, e-mail ou UID via Cloud Function sécurisée (avec fallback public_profiles)
+  Future<bool> addFriend(String pseudoOrEmail) async {
+    final query = pseudoOrEmail.trim();
+    if (userId.isEmpty || query.isEmpty) return false;
     try {
       final res = await _functions.httpsCallable('findUserByEmailOrUid').call({
-        'query': emailOrUid.trim(),
+        'query': query,
         'clientBuildNumber': CURRENT_APP_BUILD_NUMBER,
       });
       final data = res.data;
@@ -222,18 +238,66 @@ class SocialService {
             .collection('friends')
             .doc(targetUid)
             .set({
-          'addedAt': FieldValue.serverTimestamp(),
-          'displayName': friendName,
-        }, SetOptions(merge: true));
+              'addedAt': FieldValue.serverTimestamp(),
+              'displayName': friendName,
+            }, SetOptions(merge: true));
 
         return true;
       }
-      return false;
     } catch (e) {
       GlobalSecurityHandler.handleFunctionsError(e);
-      debugPrint("Erreur ajout ami: $e");
-      return false;
+      debugPrint("Erreur ajout ami via Cloud Function: $e");
     }
+
+    // Fallback client : recherche par pseudo dans public_profiles (profils ouverts amis/monde)
+    if (!query.contains('@')) {
+      try {
+        final lower = query.toLowerCase();
+        final blocked = await getBlockedUserIds();
+        QuerySnapshot<Map<String, dynamic>> snap =
+            await _db
+                .collection('public_profiles')
+                .where('displayNameLower', isEqualTo: lower)
+                .where('privacyWorld', isEqualTo: true)
+                .limit(5)
+                .get();
+        if (snap.docs.isEmpty) {
+          snap =
+              await _db
+                  .collection('public_profiles')
+                  .where('displayName', isEqualTo: query)
+                  .where('privacyWorld', isEqualTo: true)
+                  .limit(5)
+                  .get();
+        }
+        if (snap.docs.isEmpty) {
+          snap =
+              await _db
+                  .collection('public_profiles')
+                  .where('displayNameLower', isEqualTo: lower)
+                  .where('privacyFriends', isEqualTo: true)
+                  .limit(5)
+                  .get();
+        }
+        for (final doc in snap.docs) {
+          if (doc.id == userId || blocked.contains(doc.id)) continue;
+          final friendName = (doc.data()['displayName'] ?? query).toString();
+          await _db
+              .collection('users')
+              .doc(userId)
+              .collection('friends')
+              .doc(doc.id)
+              .set({
+                'addedAt': FieldValue.serverTimestamp(),
+                'displayName': friendName,
+              }, SetOptions(merge: true));
+          return true;
+        }
+      } catch (e) {
+        debugPrint("Erreur fallback recherche pseudo: $e");
+      }
+    }
+    return false;
   }
 
   /// Récupère la liste des amis depuis public_profiles en filtrant les utilisateurs bloqués (Points 6, 64, 65)
@@ -241,12 +305,13 @@ class SocialService {
     if (userId.isEmpty) return [];
     try {
       final blocked = await getBlockedUserIds();
-      final snapshot = await _db.collection('users').doc(userId).collection('friends').get();
+      final snapshot =
+          await _db.collection('users').doc(userId).collection('friends').get();
       if (snapshot.docs.isEmpty) return [];
 
       final friendDocsMap = {
         for (var d in snapshot.docs)
-          if (!blocked.contains(d.id)) d.id: d.data()
+          if (!blocked.contains(d.id)) d.id: d.data(),
       };
       final friendIds = friendDocsMap.keys.toList();
       if (friendIds.isEmpty) return [];
@@ -257,10 +322,11 @@ class SocialService {
           i,
           i + 30 > friendIds.length ? friendIds.length : i + 30,
         );
-        final pubQuery = await _db
-            .collection('public_profiles')
-            .where(FieldPath.documentId, whereIn: chunk)
-            .get();
+        final pubQuery =
+            await _db
+                .collection('public_profiles')
+                .where(FieldPath.documentId, whereIn: chunk)
+                .get();
 
         final foundIds = <String>{};
         for (var doc in pubQuery.docs) {
@@ -270,29 +336,39 @@ class SocialService {
             friends.add(SocialFriend.fromFirestore(d, doc.id));
           } else {
             // L'ami n'a pas activé le partage de ses stats : n'afficher que son nom
-            friends.add(SocialFriend(
-              uid: doc.id,
-              displayName: (d['displayName'] ?? friendDocsMap[doc.id]?['displayName'] ?? 'Ami NutriZen').toString(),
-              currentSteps: 0,
-              targetSteps: 10000,
-              caloriesBurned: 0,
-              currentWeight: 70.0,
-              lastActive: DateTime.now(),
-            ));
+            friends.add(
+              SocialFriend(
+                uid: doc.id,
+                displayName:
+                    (d['displayName'] ??
+                            friendDocsMap[doc.id]?['displayName'] ??
+                            'Ami NutriZen')
+                        .toString(),
+                currentSteps: 0,
+                targetSteps: 10000,
+                caloriesBurned: 0,
+                currentWeight: 70.0,
+                lastActive: DateTime.now(),
+              ),
+            );
           }
         }
         // Fallback si l'ami n'a pas encore de public_profile
         for (final id in chunk) {
           if (!foundIds.contains(id)) {
-            friends.add(SocialFriend(
-              uid: id,
-              displayName: (friendDocsMap[id]?['displayName'] ?? 'Ami NutriZen').toString(),
-              currentSteps: 0,
-              targetSteps: 10000,
-              caloriesBurned: 0,
-              currentWeight: 70.0,
-              lastActive: DateTime.now(),
-            ));
+            friends.add(
+              SocialFriend(
+                uid: id,
+                displayName:
+                    (friendDocsMap[id]?['displayName'] ?? 'Ami NutriZen')
+                        .toString(),
+                currentSteps: 0,
+                targetSteps: 10000,
+                caloriesBurned: 0,
+                currentWeight: 70.0,
+                lastActive: DateTime.now(),
+              ),
+            );
           }
         }
       }
@@ -319,7 +395,8 @@ class SocialService {
 
       final pubDoc = await _db.collection('public_profiles').doc(userId).get();
       final userDoc = await _db.collection('users').doc(userId).get();
-      final creatorName = pubDoc.data()?['displayName'] ??
+      final creatorName =
+          pubDoc.data()?['displayName'] ??
           userDoc.data()?['displayName'] ??
           userDoc.data()?['firstName'] ??
           'Moi';
@@ -344,7 +421,8 @@ class SocialService {
       final notificationId = docRef.id.hashCode.abs() % 100000;
       final l10n = lookupAppLocalizations(
         AppLocalizations.supportedLocales.firstWhere(
-          (l) => l.languageCode == PlatformDispatcher.instance.locale.languageCode,
+          (l) =>
+              l.languageCode == PlatformDispatcher.instance.locale.languageCode,
           orElse: () => const Locale('fr'),
         ),
       );
@@ -369,7 +447,8 @@ class SocialService {
 
       final l10n = lookupAppLocalizations(
         AppLocalizations.supportedLocales.firstWhere(
-          (l) => l.languageCode == PlatformDispatcher.instance.locale.languageCode,
+          (l) =>
+              l.languageCode == PlatformDispatcher.instance.locale.languageCode,
           orElse: () => const Locale('fr'),
         ),
       );
@@ -398,14 +477,16 @@ class SocialService {
     if (userId.isEmpty) return [];
     try {
       final blocked = await getBlockedUserIds();
-      final snapCreator = await _db
-          .collection('challenges')
-          .where('creatorUid', isEqualTo: userId)
-          .get();
-      final snapOpponent = await _db
-          .collection('challenges')
-          .where('opponentUid', isEqualTo: userId)
-          .get();
+      final snapCreator =
+          await _db
+              .collection('challenges')
+              .where('creatorUid', isEqualTo: userId)
+              .get();
+      final snapOpponent =
+          await _db
+              .collection('challenges')
+              .where('opponentUid', isEqualTo: userId)
+              .get();
 
       final Map<String, DocumentSnapshot<Map<String, dynamic>>> allDocs = {};
       for (var doc in snapCreator.docs) {
@@ -417,9 +498,16 @@ class SocialService {
 
       final List<SocialChallenge> challenges = [];
       for (var entry in allDocs.entries) {
-        final challenge = SocialChallenge.fromFirestore(entry.value.data()!, entry.value.id);
-        final otherUid = challenge.creatorUid == userId ? challenge.opponentUid : challenge.creatorUid;
-        if (challenge.status != ChallengeStatus.declined && !blocked.contains(otherUid)) {
+        final challenge = SocialChallenge.fromFirestore(
+          entry.value.data()!,
+          entry.value.id,
+        );
+        final otherUid =
+            challenge.creatorUid == userId
+                ? challenge.opponentUid
+                : challenge.creatorUid;
+        if (challenge.status != ChallengeStatus.declined &&
+            !blocked.contains(otherUid)) {
           challenges.add(challenge);
         }
       }
@@ -434,8 +522,12 @@ class SocialService {
               });
               final data = res.data;
               if (data is Map) {
-                challenge.creatorScore = (data['creatorScore'] as num?)?.toDouble() ?? challenge.creatorScore;
-                challenge.opponentScore = (data['opponentScore'] as num?)?.toDouble() ?? challenge.opponentScore;
+                challenge.creatorScore =
+                    (data['creatorScore'] as num?)?.toDouble() ??
+                    challenge.creatorScore;
+                challenge.opponentScore =
+                    (data['opponentScore'] as num?)?.toDouble() ??
+                    challenge.opponentScore;
                 if (data['status'] == 'finished') {
                   challenge.status = ChallengeStatus.finished;
                   challenge.winnerUid = data['winnerUid']?.toString();
@@ -462,37 +554,47 @@ class SocialService {
     if (userId.isEmpty) return [];
     try {
       final blocked = await getBlockedUserIds();
-      final friendsSnap = await _db.collection('users').doc(userId).collection('friends').get();
-      final friendIds = friendsSnap.docs.map((d) => d.id).where((id) => !blocked.contains(id)).toList();
+      final friendsSnap =
+          await _db.collection('users').doc(userId).collection('friends').get();
+      final friendIds =
+          friendsSnap.docs
+              .map((d) => d.id)
+              .where((id) => !blocked.contains(id))
+              .toList();
 
       if (friendIds.isEmpty) return [];
 
-      final feedQuery = await _db
-          .collection('social_feed')
-          .where('userId', whereIn: friendIds.take(30).toList())
-          .orderBy('timestamp', descending: true)
-          .limit(20)
-          .get();
+      final feedQuery =
+          await _db
+              .collection('social_feed')
+              .where('userId', whereIn: friendIds.take(30).toList())
+              .orderBy('timestamp', descending: true)
+              .limit(20)
+              .get();
 
-      final items = await Future.wait(feedQuery.docs.map((doc) async {
-        final data = doc.data();
-        bool liked = false;
-        try {
-          final likeDoc = await doc.reference.collection('likes').doc(userId).get();
-          liked = likeDoc.exists;
-        } catch (_) {}
+      final items = await Future.wait(
+        feedQuery.docs.map((doc) async {
+          final data = doc.data();
+          bool liked = false;
+          try {
+            final likeDoc =
+                await doc.reference.collection('likes').doc(userId).get();
+            liked = likeDoc.exists;
+          } catch (_) {}
 
-        return FriendActivityFeed(
-          id: doc.id,
-          friendId: data['userId'] ?? '',
-          friendName: data['displayName'] ?? 'Ami',
-          badgeTitle: data['badgeTitle'] ?? 'Succès',
-          description: data['description'] ?? '',
-          timestamp: (data['timestamp'] as Timestamp?)?.toDate() ?? DateTime.now(),
-          likesCount: (data['likesCount'] as num?)?.toInt() ?? 0,
-          isLiked: liked,
-        );
-      }));
+          return FriendActivityFeed(
+            id: doc.id,
+            friendId: data['userId'] ?? '',
+            friendName: data['displayName'] ?? 'Ami',
+            badgeTitle: data['badgeTitle'] ?? 'Succès',
+            description: data['description'] ?? '',
+            timestamp:
+                (data['timestamp'] as Timestamp?)?.toDate() ?? DateTime.now(),
+            likesCount: (data['likesCount'] as num?)?.toInt() ?? 0,
+            isLiked: liked,
+          );
+        }),
+      );
 
       return items;
     } catch (e) {
@@ -501,12 +603,16 @@ class SocialService {
     }
   }
 
-  Future<void> publishSuccessActivity(String badgeTitle, String description) async {
+  Future<void> publishSuccessActivity(
+    String badgeTitle,
+    String description,
+  ) async {
     if (userId.isEmpty) return;
     try {
       final pubDoc = await _db.collection('public_profiles').doc(userId).get();
       final userDoc = await _db.collection('users').doc(userId).get();
-      final displayName = pubDoc.data()?['displayName'] ??
+      final displayName =
+          pubDoc.data()?['displayName'] ??
           userDoc.data()?['displayName'] ??
           userDoc.data()?['firstName'] ??
           'Moi';
@@ -530,16 +636,18 @@ class SocialService {
     for (var friend in friends) {
       final daysInactive = now.difference(friend.lastActive).inDays;
       if (daysInactive >= 3) {
-        final bool alreadyNotified = await _memoryService.hasReceivedAdviceRecently(
-          'friend_inactivity_${friend.uid}',
-          thresholdHours: 72,
-        );
+        final bool alreadyNotified = await _memoryService
+            .hasReceivedAdviceRecently(
+              'friend_inactivity_${friend.uid}',
+              thresholdHours: 72,
+            );
         if (!alreadyNotified) {
           final notificationId = 'friend_${friend.uid}'.hashCode.abs() % 100000;
           await _notificationService.showInstantNotification(
             id: notificationId,
             title: "Soutien Proactif 🤝",
-            body: "${friend.displayName} semble inactif depuis 3j. Envoyez-lui de la force !",
+            body:
+                "${friend.displayName} semble inactif depuis 3j. Envoyez-lui de la force !",
           );
           await _memoryService.recordAdvice('friend_inactivity_${friend.uid}');
         }
@@ -548,7 +656,10 @@ class SocialService {
   }
 
   /// Like/Unlike atomique par utilisateur via Cloud Function (Points 5 & 67)
-  Future<Map<String, dynamic>?> toggleLikeOnFeed(String feedId, bool isCurrentlyLiked) async {
+  Future<Map<String, dynamic>?> toggleLikeOnFeed(
+    String feedId,
+    bool isCurrentlyLiked,
+  ) async {
     try {
       final res = await _functions.httpsCallable('toggleFeedLike').call({
         'feedId': feedId,
@@ -577,10 +688,13 @@ class SocialService {
     }
 
     final notificationId =
-        'enc_${friendUid}_${DateTime.now().millisecondsSinceEpoch}'.hashCode.abs() % 100000;
+        'enc_${friendUid}_${DateTime.now().millisecondsSinceEpoch}'.hashCode
+            .abs() %
+        100000;
     final l10n = lookupAppLocalizations(
       AppLocalizations.supportedLocales.firstWhere(
-        (l) => l.languageCode == PlatformDispatcher.instance.locale.languageCode,
+        (l) =>
+            l.languageCode == PlatformDispatcher.instance.locale.languageCode,
         orElse: () => const Locale('fr'),
       ),
     );

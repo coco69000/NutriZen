@@ -17,6 +17,7 @@ class SocialTab extends StatefulWidget {
   final bool worldRankingVisible;
   final void Function(bool friends, bool world)? onRankingVisibilityChanged;
   final Future<void> Function()? onPublishRankingStats;
+  final Future<void> Function()? onSocialActionCompleted;
   final double userCurrentSteps;
   final double userTargetSteps;
   final double userCaloriesBurned;
@@ -32,6 +33,7 @@ class SocialTab extends StatefulWidget {
     this.worldRankingVisible = false,
     this.onRankingVisibilityChanged,
     this.onPublishRankingStats,
+    this.onSocialActionCompleted,
     required this.userCurrentSteps,
     required this.userTargetSteps,
     this.userCaloriesBurned = 0.0,
@@ -97,69 +99,77 @@ class _SocialTabState extends State<SocialTab>
     final l10n = AppLocalizations.of(context)!;
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
-          children: [
-            Icon(Icons.person_add, color: Theme.of(context).primaryColor),
-            const SizedBox(width: 10),
-            Text(l10n.socialAddFriend),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.socialAddFriendDesc,
-              style: const TextStyle(fontSize: 13, color: Colors.grey),
+      builder:
+          (ctx) => AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
             ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _emailController,
-              decoration: InputDecoration(
-                labelText: l10n.email,
-                prefixIcon: const Icon(Icons.alternate_email),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
+            title: Row(
+              children: [
+                Icon(Icons.person_add, color: Theme.of(context).primaryColor),
+                const SizedBox(width: 10),
+                Text(l10n.socialAddFriend),
+              ],
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  "Entrez le pseudo NutriZen de votre ami pour l'ajouter et lancer des défis.",
+                  style: TextStyle(fontSize: 13, color: Colors.grey),
                 ),
-              ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _emailController,
+                  decoration: InputDecoration(
+                    labelText: 'Pseudo (ou e-mail)',
+                    hintText: 'Ex: AlexFit',
+                    prefixIcon: const Icon(Icons.person_search),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(l10n.cancel),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final email = _emailController.text.trim();
-              if (email.isNotEmpty) {
-                final success = await widget.socialService.addFriend(email);
-                if (ctx.mounted) {
-                  Navigator.pop(ctx);
-                  _emailController.clear();
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          success
-                              ? l10n.socialFriendAdded
-                              : l10n.socialDuelLaunchError,
-                        ),
-                        backgroundColor: success ? Colors.green : Colors.red,
-                      ),
-                    );
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(l10n.cancel),
+              ),
+              ElevatedButton(
+                onPressed: () async {
+                  final query = _emailController.text.trim();
+                  if (query.isNotEmpty) {
+                    final success = await widget.socialService.addFriend(query);
+                    if (ctx.mounted) {
+                      Navigator.pop(ctx);
+                      _emailController.clear();
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              success
+                                  ? l10n.socialFriendAdded
+                                  : "Aucun utilisateur trouvé avec ce pseudo.",
+                            ),
+                            backgroundColor:
+                                success ? Colors.green : Colors.red,
+                          ),
+                        );
+                      }
+                      if (success) {
+                        widget.onSocialActionCompleted?.call();
+                      }
+                      _loadSocialData();
+                    }
                   }
-                  _loadSocialData();
-                }
-              }
-            },
-            child: Text(l10n.commonAdd),
+                },
+                child: Text(l10n.commonAdd),
+              ),
+            ],
           ),
-        ],
-      ),
     );
   }
 
@@ -179,184 +189,224 @@ class _SocialTabState extends State<SocialTab>
     ChallengeType selectedType = ChallengeType.steps;
     int durationDays = 3;
     final targetController = TextEditingController(text: '10000');
-    final wagerController =
-        TextEditingController(text: l10n.duelLoserPaysCoffee);
+    final wagerController = TextEditingController(
+      text: l10n.duelLoserPaysCoffee,
+    );
 
     showDialog(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setDialogState) {
-          return AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            title: Row(
-              children: [
-                const Icon(Icons.sports_kabaddi, color: Colors.deepOrange),
-                const SizedBox(width: 10),
-                Text(l10n.newDuel),
-              ],
-            ),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('${l10n.duelOpponent} :', style: const TextStyle(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 6),
-                  DropdownButtonFormField<SocialFriend>(
-                    initialValue: selectedFriend,
-                    decoration: InputDecoration(
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    ),
-                    items: _friends.map((f) {
-                      return DropdownMenuItem(
-                        value: f,
-                        child: Text(f.displayName),
-                      );
-                    }).toList(),
-                    onChanged: (val) {
-                      if (val != null) setDialogState(() => selectedFriend = val);
-                    },
-                  ),
-                  const SizedBox(height: 14),
-                  Text(l10n.socialDuelTypeLabel, style: const TextStyle(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 6),
-                  DropdownButtonFormField<ChallengeType>(
-                    initialValue: selectedType,
-                    decoration: InputDecoration(
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    ),
-                    items: [
-                      DropdownMenuItem(
-                        value: ChallengeType.steps,
-                        child: Text('${l10n.publicProfileStepsDay} 🚶'),
+      builder:
+          (ctx) => StatefulBuilder(
+            builder: (context, setDialogState) {
+              return AlertDialog(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                title: Row(
+                  children: [
+                    const Icon(Icons.sports_kabaddi, color: Colors.deepOrange),
+                    const SizedBox(width: 10),
+                    Text(l10n.newDuel),
+                  ],
+                ),
+                content: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${l10n.duelOpponent} :',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
-                      DropdownMenuItem(
-                        value: ChallengeType.calories,
-                        child: Text(l10n.socialDuelTypeSport),
+                      const SizedBox(height: 6),
+                      DropdownButtonFormField<SocialFriend>(
+                        initialValue: selectedFriend,
+                        decoration: InputDecoration(
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                        ),
+                        items:
+                            _friends.map((f) {
+                              return DropdownMenuItem(
+                                value: f,
+                                child: Text(f.displayName),
+                              );
+                            }).toList(),
+                        onChanged: (val) {
+                          if (val != null)
+                            setDialogState(() => selectedFriend = val);
+                        },
                       ),
-                      DropdownMenuItem(
-                        value: ChallengeType.water,
-                        child: Text(l10n.socialDuelTypeHydration),
+                      const SizedBox(height: 14),
+                      Text(
+                        l10n.socialDuelTypeLabel,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
-                      DropdownMenuItem(
-                        value: ChallengeType.fasting,
-                        child: Text(l10n.socialDuelTypeFasting),
-                      ),
-                    ],
-                    onChanged: (val) {
-                      if (val != null) {
-                        setDialogState(() {
-                          selectedType = val;
-                          if (val == ChallengeType.steps) {
-                            targetController.text = '10000';
-                          } else if (val == ChallengeType.calories) {
-                            targetController.text = '500';
-                          } else if (val == ChallengeType.water) {
-                            targetController.text = '2000';
-                          } else if (val == ChallengeType.fasting) {
-                            targetController.text = '16';
-                          }
-                        });
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    l10n.socialDuelGoalLabel(selectedType.unit),
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 6),
-                  TextField(
-                    controller: targetController,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      suffixText: selectedType.unit,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(l10n.socialDuelDurationLabel, style: const TextStyle(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 6),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [1, 3, 7].map((days) {
-                      final isSelected = durationDays == days;
-                      return ChoiceChip(
-                        label: Text(l10n.publicProfileDaysCount(days)),
-                        selected: isSelected,
-                        onSelected: (selected) {
-                          if (selected) {
-                            setDialogState(() => durationDays = days);
+                      const SizedBox(height: 6),
+                      DropdownButtonFormField<ChallengeType>(
+                        initialValue: selectedType,
+                        decoration: InputDecoration(
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                        ),
+                        items: [
+                          DropdownMenuItem(
+                            value: ChallengeType.steps,
+                            child: Text('${l10n.publicProfileStepsDay} 🚶'),
+                          ),
+                          DropdownMenuItem(
+                            value: ChallengeType.calories,
+                            child: Text(l10n.socialDuelTypeSport),
+                          ),
+                          DropdownMenuItem(
+                            value: ChallengeType.water,
+                            child: Text(l10n.socialDuelTypeHydration),
+                          ),
+                          DropdownMenuItem(
+                            value: ChallengeType.fasting,
+                            child: Text(l10n.socialDuelTypeFasting),
+                          ),
+                        ],
+                        onChanged: (val) {
+                          if (val != null) {
+                            setDialogState(() {
+                              selectedType = val;
+                              if (val == ChallengeType.steps) {
+                                targetController.text = '10000';
+                              } else if (val == ChallengeType.calories) {
+                                targetController.text = '500';
+                              } else if (val == ChallengeType.water) {
+                                targetController.text = '2000';
+                              } else if (val == ChallengeType.fasting) {
+                                targetController.text = '16';
+                              }
+                            });
                           }
                         },
-                      );
-                    }).toList(),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        l10n.socialDuelGoalLabel(selectedType.unit),
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 6),
+                      TextField(
+                        controller: targetController,
+                        keyboardType: TextInputType.number,
+                        decoration: InputDecoration(
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          suffixText: selectedType.unit,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        l10n.socialDuelDurationLabel,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children:
+                            [1, 3, 7].map((days) {
+                              final isSelected = durationDays == days;
+                              return ChoiceChip(
+                                label: Text(l10n.publicProfileDaysCount(days)),
+                                selected: isSelected,
+                                onSelected: (selected) {
+                                  if (selected) {
+                                    setDialogState(() => durationDays = days);
+                                  }
+                                },
+                              );
+                            }).toList(),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        '${l10n.duelWager} 🏆 :',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 6),
+                      TextField(
+                        controller: wagerController,
+                        decoration: InputDecoration(
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          hintText: l10n.duelLoserPaysCoffee,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 14),
-                  Text('${l10n.duelWager} 🏆 :', style: const TextStyle(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 6),
-                  TextField(
-                    controller: wagerController,
-                    decoration: InputDecoration(
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      hintText: l10n.duelLoserPaysCoffee,
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: Text(l10n.cancel),
+                  ),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.deepOrange,
+                      foregroundColor: Colors.white,
                     ),
+                    onPressed: () async {
+                      final targetVal =
+                          double.tryParse(targetController.text.trim()) ??
+                          10000;
+                      final startDate = DateTime.now();
+                      final endDate = startDate.add(
+                        Duration(days: durationDays),
+                      );
+
+                      final challengeId = await widget.socialService.createDuel(
+                        opponentUid: selectedFriend.uid,
+                        opponentName: selectedFriend.displayName,
+                        type: selectedType,
+                        targetValue: targetVal,
+                        startDate: startDate,
+                        endDate: endDate,
+                        wager: wagerController.text.trim(),
+                      );
+
+                      if (ctx.mounted) {
+                        Navigator.pop(ctx);
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                challengeId != null
+                                    ? l10n.socialDuelLaunched(
+                                      selectedFriend.displayName,
+                                    )
+                                    : l10n.socialDuelLaunchError,
+                              ),
+                              backgroundColor:
+                                  challengeId != null
+                                      ? Colors.green
+                                      : Colors.red,
+                            ),
+                          );
+                        }
+                        _loadSocialData();
+                      }
+                    },
+                    child: Text(l10n.socialLaunchDuel),
                   ),
                 ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: Text(l10n.cancel),
-              ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.deepOrange,
-                  foregroundColor: Colors.white,
-                ),
-                onPressed: () async {
-                  final targetVal =
-                      double.tryParse(targetController.text.trim()) ?? 10000;
-                  final startDate = DateTime.now();
-                  final endDate = startDate.add(Duration(days: durationDays));
-
-                  final challengeId = await widget.socialService.createDuel(
-                    opponentUid: selectedFriend.uid,
-                    opponentName: selectedFriend.displayName,
-                    type: selectedType,
-                    targetValue: targetVal,
-                    startDate: startDate,
-                    endDate: endDate,
-                    wager: wagerController.text.trim(),
-                  );
-
-                  if (ctx.mounted) {
-                    Navigator.pop(ctx);
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            challengeId != null
-                                ? l10n.socialDuelLaunched(selectedFriend.displayName)
-                                : l10n.socialDuelLaunchError,
-                          ),
-                          backgroundColor:
-                              challengeId != null ? Colors.green : Colors.red,
-                        ),
-                      );
-                    }
-                    _loadSocialData();
-                  }
-                },
-                child: Text(l10n.socialLaunchDuel),
-              ),
-            ],
-          );
-        },
-      ),
+              );
+            },
+          ),
     );
   }
 
@@ -364,9 +414,10 @@ class _SocialTabState extends State<SocialTab>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    double userProgressPercent = widget.userTargetSteps > 0
-        ? (widget.userCurrentSteps / widget.userTargetSteps) * 100
-        : 0;
+    double userProgressPercent =
+        widget.userTargetSteps > 0
+            ? (widget.userCurrentSteps / widget.userTargetSteps) * 100
+            : 0;
 
     return Scaffold(
       body: Column(
@@ -378,7 +429,8 @@ class _SocialTabState extends State<SocialTab>
               color: isDark ? const Color(0xFF141414) : Colors.white,
               border: Border(
                 bottom: BorderSide(
-                  color: isDark ? const Color(0xFF262626) : Colors.grey.shade200,
+                  color:
+                      isDark ? const Color(0xFF262626) : Colors.grey.shade200,
                 ),
               ),
             ),
@@ -395,13 +447,18 @@ class _SocialTabState extends State<SocialTab>
                             borderRadius: BorderRadius.circular(12),
                           ),
                           side: BorderSide(
-                            color: Theme.of(context).primaryColor.withValues(alpha: 0.5),
+                            color: Theme.of(
+                              context,
+                            ).primaryColor.withValues(alpha: 0.5),
                           ),
                         ),
                         icon: const Icon(Icons.person_add, size: 18),
                         label: Text(
                           l10n.socialAddFriend,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          ),
                         ),
                         onPressed: _showAddFriendDialog,
                       ),
@@ -421,7 +478,10 @@ class _SocialTabState extends State<SocialTab>
                         icon: const Icon(Icons.sports_kabaddi, size: 18),
                         label: Text(
                           l10n.newDuel,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          ),
                         ),
                         onPressed: () => _showCreateDuelDialog(),
                       ),
@@ -435,7 +495,8 @@ class _SocialTabState extends State<SocialTab>
                   height: 42,
                   padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF222222) : Colors.grey.shade100,
+                    color:
+                        isDark ? const Color(0xFF222222) : Colors.grey.shade100,
                     borderRadius: BorderRadius.circular(24),
                   ),
                   child: TabBar(
@@ -447,15 +508,21 @@ class _SocialTabState extends State<SocialTab>
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
-                          color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
+                          color: Theme.of(
+                            context,
+                          ).primaryColor.withValues(alpha: 0.3),
                           blurRadius: 4,
                           offset: const Offset(0, 2),
-                        )
+                        ),
                       ],
                     ),
                     labelColor: Colors.white,
-                    unselectedLabelColor: isDark ? Colors.grey.shade400 : Colors.grey.shade700,
-                    labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                    unselectedLabelColor:
+                        isDark ? Colors.grey.shade400 : Colors.grey.shade700,
+                    labelStyle: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                    ),
                     unselectedLabelStyle: const TextStyle(fontSize: 12),
                     tabs: [
                       Tab(text: l10n.rankingFriends),
@@ -471,33 +538,35 @@ class _SocialTabState extends State<SocialTab>
 
           // ── CONTENU DES ONGLETS ──
           Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : TabBarView(
-                    controller: _tabController,
-                    children: [
-                      // 1. TABLEAU DE BORD COMPARATIF
-                      _buildComparativeDashboard(userProgressPercent),
+            child:
+                _isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : TabBarView(
+                      controller: _tabController,
+                      children: [
+                        // 1. TABLEAU DE BORD COMPARATIF
+                        _buildComparativeDashboard(userProgressPercent),
 
-                      // 2. DUELS PRIVÉS
-                      _buildDuelsList(),
+                        // 2. DUELS PRIVÉS
+                        _buildDuelsList(),
 
-                      // 3. CLASSEMENT
-                      RankingTab(
-                        rankingService: widget.rankingService,
-                        myUid: widget.myUid,
-                        myCountryCode: widget.myCountryCode,
-                        friendIds: _friends.map((f) => f.uid).toList(),
-                        initialFriendsVisible: widget.friendsRankingVisible,
-                        initialWorldVisible: widget.worldRankingVisible,
-                        onVisibilityChanged: widget.onRankingVisibilityChanged,
-                        onStatsPublished: widget.onPublishRankingStats,
-                      ),
+                        // 3. CLASSEMENT
+                        RankingTab(
+                          rankingService: widget.rankingService,
+                          myUid: widget.myUid,
+                          myCountryCode: widget.myCountryCode,
+                          friendIds: _friends.map((f) => f.uid).toList(),
+                          initialFriendsVisible: widget.friendsRankingVisible,
+                          initialWorldVisible: widget.worldRankingVisible,
+                          onVisibilityChanged:
+                              widget.onRankingVisibilityChanged,
+                          onStatsPublished: widget.onPublishRankingStats,
+                        ),
 
-                      // 4. FIL D'ACTUALITÉ & SUCCÈS
-                      _buildFriendActivityFeedList(),
-                    ],
-                  ),
+                        // 4. FIL D'ACTUALITÉ & SUCCÈS
+                        _buildFriendActivityFeedList(),
+                      ],
+                    ),
           ),
         ],
       ),
@@ -518,7 +587,9 @@ class _SocialTabState extends State<SocialTab>
             // Carte Mon Résumé
             Card(
               elevation: 2,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
               color: Theme.of(context).primaryColor,
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
@@ -529,7 +600,11 @@ class _SocialTabState extends State<SocialTab>
                         const CircleAvatar(
                           radius: 26,
                           backgroundColor: Colors.white24,
-                          child: Icon(Icons.person, size: 30, color: Colors.white),
+                          child: Icon(
+                            Icons.person,
+                            size: 30,
+                            color: Colors.white,
+                          ),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
@@ -547,7 +622,10 @@ class _SocialTabState extends State<SocialTab>
                               const SizedBox(height: 2),
                               Text(
                                 '${widget.userCurrentSteps.toInt()} • ${widget.userCaloriesBurned.toInt()} kcal • ${widget.userWeight} kg',
-                                style: const TextStyle(color: Colors.white70, fontSize: 13),
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 13,
+                                ),
                               ),
                             ],
                           ),
@@ -575,7 +653,10 @@ class _SocialTabState extends State<SocialTab>
               children: [
                 Text(
                   l10n.socialCompareFriends,
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 Text(
                   '${_friends.length} ${l10n.rankingFriends.toLowerCase()}',
@@ -588,7 +669,9 @@ class _SocialTabState extends State<SocialTab>
             if (_friends.isEmpty)
               Card(
                 elevation: 0,
-                color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+                color: Theme.of(
+                  context,
+                ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                   side: BorderSide(color: Colors.grey.withValues(alpha: 0.2)),
@@ -597,17 +680,27 @@ class _SocialTabState extends State<SocialTab>
                   padding: const EdgeInsets.all(28.0),
                   child: Column(
                     children: [
-                      const Icon(Icons.group_add_outlined, size: 54, color: Colors.grey),
+                      const Icon(
+                        Icons.group_add_outlined,
+                        size: 54,
+                        color: Colors.grey,
+                      ),
                       const SizedBox(height: 12),
                       Text(
                         l10n.socialNoFriendsTitle,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
                       ),
                       const SizedBox(height: 6),
                       Text(
                         l10n.socialNoFriendsDesc,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: Colors.grey, fontSize: 13),
+                        style: const TextStyle(
+                          color: Colors.grey,
+                          fontSize: 13,
+                        ),
                       ),
                       const SizedBox(height: 16),
                       ElevatedButton.icon(
@@ -651,16 +744,18 @@ class _SocialTabState extends State<SocialTab>
                           Row(
                             children: [
                               CircleAvatar(
-                                backgroundColor: isAhead
-                                    ? Colors.amber.shade100
-                                    : Colors.grey.shade200,
+                                backgroundColor:
+                                    isAhead
+                                        ? Colors.amber.shade100
+                                        : Colors.grey.shade200,
                                 child: Icon(
                                   isAhead
                                       ? Icons.emoji_events
                                       : Icons.directions_walk,
-                                  color: isAhead
-                                      ? Colors.amber.shade800
-                                      : Colors.grey.shade700,
+                                  color:
+                                      isAhead
+                                          ? Colors.amber.shade800
+                                          : Colors.grey.shade700,
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -670,42 +765,54 @@ class _SocialTabState extends State<SocialTab>
                                     Navigator.push(
                                       context,
                                       MaterialPageRoute(
-                                        builder: (_) => PublicUserProfileScreen(
-                                          uid: friend.uid,
-                                          myUid: widget.myUid,
-                                          rankingService: widget.rankingService,
-                                        ),
+                                        builder:
+                                            (_) => PublicUserProfileScreen(
+                                              uid: friend.uid,
+                                              myUid: widget.myUid,
+                                              rankingService:
+                                                  widget.rankingService,
+                                            ),
                                       ),
                                     );
                                   },
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         friend.displayName,
                                         style: const TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 15),
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 15,
+                                        ),
                                       ),
                                       Text(
                                         '${friend.currentSteps.toInt()} pas • ${friend.caloriesBurned.toInt()} kcal',
                                         style: TextStyle(
-                                            fontSize: 12,
-                                            color: Colors.grey.shade600),
+                                          fontSize: 12,
+                                          color: Colors.grey.shade600,
+                                        ),
                                       ),
                                     ],
                                   ),
                                 ),
                               ),
                               IconButton(
-                                icon: const Icon(Icons.sports_kabaddi,
-                                    color: Colors.deepOrange),
+                                icon: const Icon(
+                                  Icons.sports_kabaddi,
+                                  color: Colors.deepOrange,
+                                ),
                                 tooltip: l10n.socialChallengeFriend,
-                                onPressed: () => _showCreateDuelDialog(
-                                    preselectedFriend: friend),
+                                onPressed:
+                                    () => _showCreateDuelDialog(
+                                      preselectedFriend: friend,
+                                    ),
                               ),
                               IconButton(
-                                icon: const Icon(Icons.bolt, color: Colors.amber),
+                                icon: const Icon(
+                                  Icons.bolt,
+                                  color: Colors.amber,
+                                ),
                                 tooltip: l10n.socialSendStrength,
                                 onPressed: () {
                                   widget.socialService.sendEncouragement(
@@ -715,7 +822,10 @@ class _SocialTabState extends State<SocialTab>
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
                                       content: Text(
-                                          l10n.socialStrengthSent(friend.displayName)),
+                                        l10n.socialStrengthSent(
+                                          friend.displayName,
+                                        ),
+                                      ),
                                     ),
                                   );
                                 },
@@ -727,20 +837,23 @@ class _SocialTabState extends State<SocialTab>
                             mainAxisAlignment: MainAxisAlignment.spaceAround,
                             children: [
                               _buildMetricColumn(
-                                  l10n.publicProfileStepsDay,
-                                  '${friend.currentSteps.toInt()} / ${friend.targetSteps.toInt()}',
-                                  Icons.directions_walk,
-                                  Colors.blue),
+                                l10n.publicProfileStepsDay,
+                                '${friend.currentSteps.toInt()} / ${friend.targetSteps.toInt()}',
+                                Icons.directions_walk,
+                                Colors.blue,
+                              ),
                               _buildMetricColumn(
-                                  l10n.calories,
-                                  '${friend.caloriesBurned.toInt()} kcal',
-                                  Icons.local_fire_department,
-                                  Colors.orange),
+                                l10n.calories,
+                                '${friend.caloriesBurned.toInt()} kcal',
+                                Icons.local_fire_department,
+                                Colors.orange,
+                              ),
                               _buildMetricColumn(
-                                  l10n.weight,
-                                  '${friend.currentWeight} kg',
-                                  Icons.monitor_weight,
-                                  Colors.purple),
+                                l10n.weight,
+                                '${friend.currentWeight} kg',
+                                Icons.monitor_weight,
+                                Colors.purple,
+                              ),
                             ],
                           ),
                         ],
@@ -756,7 +869,11 @@ class _SocialTabState extends State<SocialTab>
   }
 
   Widget _buildMetricColumn(
-      String label, String value, IconData icon, Color color) {
+    String label,
+    String value,
+    IconData icon,
+    Color color,
+  ) {
     return Column(
       children: [
         Row(
@@ -764,11 +881,17 @@ class _SocialTabState extends State<SocialTab>
           children: [
             Icon(icon, size: 15, color: color),
             const SizedBox(width: 4),
-            Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+            Text(
+              label,
+              style: const TextStyle(fontSize: 12, color: Colors.grey),
+            ),
           ],
         ),
         const SizedBox(height: 2),
-        Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+        Text(
+          value,
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+        ),
       ],
     );
   }
@@ -794,7 +917,10 @@ class _SocialTabState extends State<SocialTab>
             if (pendingDuels.isNotEmpty) ...[
               Text(
                 '📨 ${l10n.socialTabDuels}',
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 10),
               ...pendingDuels.map((duel) {
@@ -802,9 +928,10 @@ class _SocialTabState extends State<SocialTab>
                     duel.creatorUid == widget.socialService.userId;
                 final isDark = Theme.of(context).brightness == Brightness.dark;
                 return Card(
-                  color: isDark
-                      ? Colors.amber.shade900.withValues(alpha: 0.28)
-                      : Colors.amber.shade50,
+                  color:
+                      isDark
+                          ? Colors.amber.shade900.withValues(alpha: 0.28)
+                          : Colors.amber.shade50,
                   margin: const EdgeInsets.only(bottom: 12),
                   child: Padding(
                     padding: const EdgeInsets.all(14.0),
@@ -813,15 +940,24 @@ class _SocialTabState extends State<SocialTab>
                       children: [
                         Row(
                           children: [
-                            const Icon(Icons.mark_email_unread, color: Colors.amber),
+                            const Icon(
+                              Icons.mark_email_unread,
+                              color: Colors.amber,
+                            ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 isMyInvitation
-                                    ? l10n.socialInvitationSent(duel.opponentName)
-                                    : l10n.socialChallengesYou(duel.creatorName),
+                                    ? l10n.socialInvitationSent(
+                                      duel.opponentName,
+                                    )
+                                    : l10n.socialChallengesYou(
+                                      duel.creatorName,
+                                    ),
                                 style: const TextStyle(
-                                    fontWeight: FontWeight.bold, fontSize: 15),
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                ),
                               ),
                             ),
                             if (!isMyInvitation)
@@ -834,7 +970,8 @@ class _SocialTabState extends State<SocialTab>
                                       reportedUid: duel.creatorUid,
                                       reportedName: duel.creatorName,
                                       contentType: 'duel_wager',
-                                      contentDetails: '${duel.targetValue} ${duel.unit}, ${duel.wager}',
+                                      contentDetails:
+                                          '${duel.targetValue} ${duel.unit}, ${duel.wager}',
                                     );
                                   } else if (val == 'block') {
                                     _showBlockUserDialog(
@@ -843,24 +980,35 @@ class _SocialTabState extends State<SocialTab>
                                     );
                                   }
                                 },
-                                itemBuilder: (ctx) => [
-                                  PopupMenuItem(
-                                    value: 'report',
-                                    child: ListTile(
-                                      leading: const Icon(Icons.flag_outlined, color: Colors.orange),
-                                      title: Text(l10n.moderationReportDuelTitle),
-                                      contentPadding: EdgeInsets.zero,
-                                    ),
-                                  ),
-                                  PopupMenuItem(
-                                    value: 'block',
-                                    child: ListTile(
-                                      leading: const Icon(Icons.block, color: Colors.red),
-                                      title: Text(l10n.moderationBlockUserAction),
-                                      contentPadding: EdgeInsets.zero,
-                                    ),
-                                  ),
-                                ],
+                                itemBuilder:
+                                    (ctx) => [
+                                      PopupMenuItem(
+                                        value: 'report',
+                                        child: ListTile(
+                                          leading: const Icon(
+                                            Icons.flag_outlined,
+                                            color: Colors.orange,
+                                          ),
+                                          title: Text(
+                                            l10n.moderationReportDuelTitle,
+                                          ),
+                                          contentPadding: EdgeInsets.zero,
+                                        ),
+                                      ),
+                                      PopupMenuItem(
+                                        value: 'block',
+                                        child: ListTile(
+                                          leading: const Icon(
+                                            Icons.block,
+                                            color: Colors.red,
+                                          ),
+                                          title: Text(
+                                            l10n.moderationBlockUserAction,
+                                          ),
+                                          contentPadding: EdgeInsets.zero,
+                                        ),
+                                      ),
+                                    ],
                               ),
                           ],
                         ),
@@ -868,15 +1016,21 @@ class _SocialTabState extends State<SocialTab>
                         Text(
                           '${duel.targetValue.toInt()} ${duel.unit} (${duel.typeLabel})',
                           style: TextStyle(
-                            color: isDark ? Colors.grey.shade200 : Colors.grey.shade800,
+                            color:
+                                isDark
+                                    ? Colors.grey.shade200
+                                    : Colors.grey.shade800,
                           ),
                         ),
                         if (duel.wager.isNotEmpty) ...[
                           const SizedBox(height: 4),
-                          Text('${l10n.duelWager} 🏆 : ${duel.wager}',
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.deepOrange)),
+                          Text(
+                            '${l10n.duelWager} 🏆 : ${duel.wager}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Colors.deepOrange,
+                            ),
+                          ),
                         ],
                         const SizedBox(height: 10),
                         if (!isMyInvitation)
@@ -885,9 +1039,12 @@ class _SocialTabState extends State<SocialTab>
                               Expanded(
                                 child: ElevatedButton(
                                   style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.green),
+                                    backgroundColor: Colors.green,
+                                  ),
                                   onPressed: () async {
-                                    await widget.socialService.acceptDuel(duel.id);
+                                    await widget.socialService.acceptDuel(
+                                      duel.id,
+                                    );
                                     _loadSocialData();
                                   },
                                   child: Text(l10n.socialAcceptDuel),
@@ -897,7 +1054,9 @@ class _SocialTabState extends State<SocialTab>
                               Expanded(
                                 child: OutlinedButton(
                                   onPressed: () async {
-                                    await widget.socialService.declineDuel(duel.id);
+                                    await widget.socialService.declineDuel(
+                                      duel.id,
+                                    );
                                     _loadSocialData();
                                   },
                                   child: Text(l10n.decline),
@@ -906,9 +1065,13 @@ class _SocialTabState extends State<SocialTab>
                             ],
                           )
                         else
-                          Text(l10n.socialWaitingFriend,
-                              style: const TextStyle(
-                                  fontStyle: FontStyle.italic, color: Colors.grey)),
+                          Text(
+                            l10n.socialWaitingFriend,
+                            style: const TextStyle(
+                              fontStyle: FontStyle.italic,
+                              color: Colors.grey,
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -926,7 +1089,9 @@ class _SocialTabState extends State<SocialTab>
             if (activeDuels.isEmpty)
               Card(
                 elevation: 0,
-                color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+                color: Theme.of(
+                  context,
+                ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                   side: BorderSide(color: Colors.grey.withValues(alpha: 0.2)),
@@ -944,23 +1109,31 @@ class _SocialTabState extends State<SocialTab>
               )
             else
               ...activeDuels.map((duel) {
-                final isCreator = duel.creatorUid == widget.socialService.userId;
-                final myScore = isCreator ? duel.creatorScore : duel.opponentScore;
-                final opponentScore = isCreator ? duel.opponentScore : duel.creatorScore;
-                final opponentName = isCreator ? duel.opponentName : duel.creatorName;
+                final isCreator =
+                    duel.creatorUid == widget.socialService.userId;
+                final myScore =
+                    isCreator ? duel.creatorScore : duel.opponentScore;
+                final opponentScore =
+                    isCreator ? duel.opponentScore : duel.creatorScore;
+                final opponentName =
+                    isCreator ? duel.opponentName : duel.creatorName;
 
-                final myPercent = duel.targetValue > 0
-                    ? (myScore / duel.targetValue).clamp(0.0, 1.0)
-                    : 0.0;
-                final opponentPercent = duel.targetValue > 0
-                    ? (opponentScore / duel.targetValue).clamp(0.0, 1.0)
-                    : 0.0;
+                final myPercent =
+                    duel.targetValue > 0
+                        ? (myScore / duel.targetValue).clamp(0.0, 1.0)
+                        : 0.0;
+                final opponentPercent =
+                    duel.targetValue > 0
+                        ? (opponentScore / duel.targetValue).clamp(0.0, 1.0)
+                        : 0.0;
 
                 final bool iAmLeading = myScore >= opponentScore;
 
                 return Card(
                   margin: const EdgeInsets.only(bottom: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.all(16.0),
                     child: Column(
@@ -971,30 +1144,48 @@ class _SocialTabState extends State<SocialTab>
                           children: [
                             Text(
                               duel.typeLabel,
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Chip(
-                                  label: Text(iAmLeading ? l10n.socialYouLead : '👑 $opponentName'),
-                                  backgroundColor: iAmLeading ? Colors.green.shade50 : Colors.orange.shade50,
+                                  label: Text(
+                                    iAmLeading
+                                        ? l10n.socialYouLead
+                                        : '👑 $opponentName',
+                                  ),
+                                  backgroundColor:
+                                      iAmLeading
+                                          ? Colors.green.shade50
+                                          : Colors.orange.shade50,
                                   labelStyle: TextStyle(
-                                      color: iAmLeading ? Colors.green.shade800 : Colors.orange.shade800,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold),
+                                    color:
+                                        iAmLeading
+                                            ? Colors.green.shade800
+                                            : Colors.orange.shade800,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                                 PopupMenuButton<String>(
                                   icon: const Icon(Icons.more_vert, size: 20),
                                   tooltip: l10n.publicProfileModeration,
                                   onSelected: (val) {
-                                    final targetUid = duel.creatorUid == widget.myUid ? duel.opponentUid : duel.creatorUid;
+                                    final targetUid =
+                                        duel.creatorUid == widget.myUid
+                                            ? duel.opponentUid
+                                            : duel.creatorUid;
                                     if (val == 'report') {
                                       _showReportContentDialog(
                                         reportedUid: targetUid,
                                         reportedName: opponentName,
                                         contentType: 'duel_wager',
-                                        contentDetails: '${duel.targetValue} ${duel.unit}, ${duel.wager}',
+                                        contentDetails:
+                                            '${duel.targetValue} ${duel.unit}, ${duel.wager}',
                                       );
                                     } else if (val == 'block') {
                                       _showBlockUserDialog(
@@ -1003,24 +1194,35 @@ class _SocialTabState extends State<SocialTab>
                                       );
                                     }
                                   },
-                                  itemBuilder: (ctx) => [
-                                    PopupMenuItem(
-                                      value: 'report',
-                                      child: ListTile(
-                                        leading: const Icon(Icons.flag_outlined, color: Colors.orange),
-                                        title: Text(l10n.moderationReportDuelTitle),
-                                        contentPadding: EdgeInsets.zero,
-                                      ),
-                                    ),
-                                    PopupMenuItem(
-                                      value: 'block',
-                                      child: ListTile(
-                                        leading: const Icon(Icons.block, color: Colors.red),
-                                        title: Text(l10n.moderationBlockUserAction),
-                                        contentPadding: EdgeInsets.zero,
-                                      ),
-                                    ),
-                                  ],
+                                  itemBuilder:
+                                      (ctx) => [
+                                        PopupMenuItem(
+                                          value: 'report',
+                                          child: ListTile(
+                                            leading: const Icon(
+                                              Icons.flag_outlined,
+                                              color: Colors.orange,
+                                            ),
+                                            title: Text(
+                                              l10n.moderationReportDuelTitle,
+                                            ),
+                                            contentPadding: EdgeInsets.zero,
+                                          ),
+                                        ),
+                                        PopupMenuItem(
+                                          value: 'block',
+                                          child: ListTile(
+                                            leading: const Icon(
+                                              Icons.block,
+                                              color: Colors.red,
+                                            ),
+                                            title: Text(
+                                              l10n.moderationBlockUserAction,
+                                            ),
+                                            contentPadding: EdgeInsets.zero,
+                                          ),
+                                        ),
+                                      ],
                                 ),
                               ],
                             ),
@@ -1028,11 +1230,14 @@ class _SocialTabState extends State<SocialTab>
                         ),
                         if (duel.wager.isNotEmpty) ...[
                           const SizedBox(height: 4),
-                          Text('${l10n.duelWager} 🏆 : ${duel.wager}',
-                              style: const TextStyle(
-                                  color: Colors.deepOrange,
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 13)),
+                          Text(
+                            '${l10n.duelWager} 🏆 : ${duel.wager}',
+                            style: const TextStyle(
+                              color: Colors.deepOrange,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                            ),
+                          ),
                         ],
                         const SizedBox(height: 14),
                         Row(
@@ -1041,8 +1246,12 @@ class _SocialTabState extends State<SocialTab>
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text('${l10n.commonMe} : ${myScore.toInt()} ${duel.unit}',
-                                      style: const TextStyle(fontWeight: FontWeight.bold)),
+                                  Text(
+                                    '${l10n.commonMe} : ${myScore.toInt()} ${duel.unit}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
                                   const SizedBox(height: 4),
                                   LinearProgressIndicator(
                                     value: myPercent,
@@ -1055,18 +1264,25 @@ class _SocialTabState extends State<SocialTab>
                             ),
                             const Padding(
                               padding: EdgeInsets.symmetric(horizontal: 12.0),
-                              child: Text('VS',
-                                  style: TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 16,
-                                      color: Colors.red)),
+                              child: Text(
+                                'VS',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 16,
+                                  color: Colors.red,
+                                ),
+                              ),
                             ),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
-                                  Text('$opponentName : ${opponentScore.toInt()} ${duel.unit}',
-                                      style: const TextStyle(fontWeight: FontWeight.bold)),
+                                  Text(
+                                    '$opponentName : ${opponentScore.toInt()} ${duel.unit}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
                                   const SizedBox(height: 4),
                                   LinearProgressIndicator(
                                     value: opponentPercent,
@@ -1082,10 +1298,19 @@ class _SocialTabState extends State<SocialTab>
                         const SizedBox(height: 10),
                         Builder(
                           builder: (context) {
-                            final locale = Localizations.maybeLocaleOf(context)?.toString();
+                            final locale =
+                                Localizations.maybeLocaleOf(
+                                  context,
+                                )?.toString();
                             return Text(
-                              DateFormat('d MMM HH:mm', locale).format(duel.endDate),
-                              style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                              DateFormat(
+                                'd MMM HH:mm',
+                                locale,
+                              ).format(duel.endDate),
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Colors.grey.shade600,
+                              ),
                             );
                           },
                         ),
@@ -1099,33 +1324,43 @@ class _SocialTabState extends State<SocialTab>
               const SizedBox(height: 20),
               Text(
                 l10n.socialFinishedDuels,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 10),
               ...finishedDuels.map((duel) {
                 final bool isDraw = duel.winnerUid == 'draw';
-                final bool iWon = !isDraw && duel.winnerUid == widget.socialService.userId;
-                final String otherName = duel.creatorUid == widget.socialService.userId
-                    ? duel.opponentName
-                    : duel.creatorName;
+                final bool iWon =
+                    !isDraw && duel.winnerUid == widget.socialService.userId;
+                final String otherName =
+                    duel.creatorUid == widget.socialService.userId
+                        ? duel.opponentName
+                        : duel.creatorName;
                 return Card(
                   margin: const EdgeInsets.only(bottom: 10),
                   child: ListTile(
                     leading: CircleAvatar(
-                      backgroundColor: isDraw
-                          ? Colors.blueGrey
-                          : (iWon ? Colors.amber : Colors.grey.shade400),
+                      backgroundColor:
+                          isDraw
+                              ? Colors.blueGrey
+                              : (iWon ? Colors.amber : Colors.grey.shade400),
                       child: Icon(
                         isDraw
                             ? Icons.handshake
-                            : (iWon ? Icons.emoji_events : Icons.sentiment_dissatisfied),
+                            : (iWon
+                                ? Icons.emoji_events
+                                : Icons.sentiment_dissatisfied),
                         color: Colors.white,
                       ),
                     ),
                     title: Text(
                       isDraw
                           ? '🤝 $otherName'
-                          : (iWon ? '🎉 $otherName' : l10n.socialDefeatAgainst(otherName)),
+                          : (iWon
+                              ? '🎉 $otherName'
+                              : l10n.socialDefeatAgainst(otherName)),
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                     subtitle: Text(
@@ -1152,11 +1387,18 @@ class _SocialTabState extends State<SocialTab>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.notifications_none, size: 50, color: Colors.grey),
+              const Icon(
+                Icons.notifications_none,
+                size: 50,
+                color: Colors.grey,
+              ),
               const SizedBox(height: 12),
               Text(
                 l10n.socialNoRecentActivityTitle,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 6),
               Text(
@@ -1183,14 +1425,20 @@ class _SocialTabState extends State<SocialTab>
               child: Icon(Icons.workspace_premium, color: Colors.white),
             ),
             title: Text(
-              l10n.socialFriendUnlockedBadge(activity.friendName, activity.badgeTitle),
+              l10n.socialFriendUnlockedBadge(
+                activity.friendName,
+                activity.badgeTitle,
+              ),
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
             ),
             subtitle: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 4),
-                Text(activity.description, style: const TextStyle(fontSize: 13)),
+                Text(
+                  activity.description,
+                  style: const TextStyle(fontSize: 13),
+                ),
                 const SizedBox(height: 4),
                 Text(
                   _getTimeAgo(activity.timestamp),
@@ -1212,15 +1460,20 @@ class _SocialTabState extends State<SocialTab>
                     final int prevCount = activity.likesCount;
                     setState(() {
                       activity.isLiked = !wasLiked;
-                      activity.likesCount = (prevCount + (activity.isLiked ? 1 : -1)).clamp(0, 1000000);
+                      activity.likesCount = (prevCount +
+                              (activity.isLiked ? 1 : -1))
+                          .clamp(0, 1000000);
                     });
 
-                    final serverRes = await widget.socialService.toggleLikeOnFeed(activity.id, wasLiked);
+                    final serverRes = await widget.socialService
+                        .toggleLikeOnFeed(activity.id, wasLiked);
                     if (mounted) {
                       if (serverRes != null) {
                         setState(() {
                           activity.isLiked = serverRes['isLiked'] == true;
-                          activity.likesCount = (serverRes['likesCount'] as num?)?.toInt() ?? activity.likesCount;
+                          activity.likesCount =
+                              (serverRes['likesCount'] as num?)?.toInt() ??
+                              activity.likesCount;
                         });
                       } else {
                         setState(() {
@@ -1232,9 +1485,11 @@ class _SocialTabState extends State<SocialTab>
 
                     messenger.showSnackBar(
                       SnackBar(
-                        content: Text(activity.isLiked
-                            ? l10n.socialCongratsSent(activity.friendName)
-                            : l10n.socialLikeRemoved),
+                        content: Text(
+                          activity.isLiked
+                              ? l10n.socialCongratsSent(activity.friendName)
+                              : l10n.socialLikeRemoved,
+                        ),
                       ),
                     );
                   },
@@ -1248,7 +1503,8 @@ class _SocialTabState extends State<SocialTab>
                         reportedUid: activity.friendId,
                         reportedName: activity.friendName,
                         contentType: 'feed_activity',
-                        contentDetails: '${activity.badgeTitle} - ${activity.description}',
+                        contentDetails:
+                            '${activity.badgeTitle} - ${activity.description}',
                       );
                     } else if (val == 'block') {
                       _showBlockUserDialog(
@@ -1257,24 +1513,28 @@ class _SocialTabState extends State<SocialTab>
                       );
                     }
                   },
-                  itemBuilder: (ctx) => [
-                    PopupMenuItem(
-                      value: 'report',
-                      child: ListTile(
-                        leading: const Icon(Icons.flag_outlined, color: Colors.orange),
-                        title: Text(l10n.report),
-                        contentPadding: EdgeInsets.zero,
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'block',
-                      child: ListTile(
-                        leading: const Icon(Icons.block, color: Colors.red),
-                        title: Text(l10n.block),
-                        contentPadding: EdgeInsets.zero,
-                      ),
-                    ),
-                  ],
+                  itemBuilder:
+                      (ctx) => [
+                        PopupMenuItem(
+                          value: 'report',
+                          child: ListTile(
+                            leading: const Icon(
+                              Icons.flag_outlined,
+                              color: Colors.orange,
+                            ),
+                            title: Text(l10n.report),
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                        ),
+                        PopupMenuItem(
+                          value: 'block',
+                          child: ListTile(
+                            leading: const Icon(Icons.block, color: Colors.red),
+                            title: Text(l10n.block),
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                        ),
+                      ],
                 ),
               ],
             ),
@@ -1302,78 +1562,108 @@ class _SocialTabState extends State<SocialTab>
 
     showDialog(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: Row(
-            children: [
-              const Icon(Icons.flag, color: Colors.orange),
-              const SizedBox(width: 8),
-              Expanded(child: Text(l10n.moderationReportContentTitle)),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.moderationEulaNotice,
-                style: const TextStyle(fontSize: 12, color: Colors.grey),
-              ),
-              const SizedBox(height: 12),
-              Text(l10n.moderationReasonLabel, style: const TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
-                initialValue: selectedReason,
-                isExpanded: true,
-                items: reasons.map((r) => DropdownMenuItem(value: r, child: Text(r, style: const TextStyle(fontSize: 13)))).toList(),
-                onChanged: (val) {
-                  if (val != null) setDialogState(() => selectedReason = val);
-                },
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(l10n.cancel),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                final messenger = ScaffoldMessenger.of(this.context);
-                Navigator.pop(ctx);
-                try {
-                  await FirebaseFirestore.instance.collection('reports').add({
-                    'reportedUid': reportedUid,
-                    'reporterUid': widget.myUid,
-                    'contentType': contentType,
-                    'contentDetails': contentDetails ?? '',
-                    'reason': selectedReason,
-                    'reportedName': reportedName,
-                    'timestamp': FieldValue.serverTimestamp(),
-                    'status': 'pending',
-                  });
-                  if (mounted) {
-                    messenger.showSnackBar(
-                      SnackBar(
-                        content: Text(l10n.moderationReportSent),
-                        backgroundColor: Colors.green,
+      builder:
+          (ctx) => StatefulBuilder(
+            builder:
+                (context, setDialogState) => AlertDialog(
+                  title: Row(
+                    children: [
+                      const Icon(Icons.flag, color: Colors.orange),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(l10n.moderationReportContentTitle)),
+                    ],
+                  ),
+                  content: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.moderationEulaNotice,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey,
+                        ),
                       ),
-                    );
-                  }
-                } catch (e) {
-                  if (mounted) {
-                    messenger.showSnackBar(
-                      SnackBar(content: Text(l10n.commonErrorWithDetails(e.toString())), backgroundColor: Colors.red),
-                    );
-                  }
-                }
-              },
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.orange, foregroundColor: Colors.white),
-              child: Text(l10n.moderationSendReport),
-            ),
-          ],
-        ),
-      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        l10n.moderationReasonLabel,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 8),
+                      DropdownButtonFormField<String>(
+                        initialValue: selectedReason,
+                        isExpanded: true,
+                        items:
+                            reasons
+                                .map(
+                                  (r) => DropdownMenuItem(
+                                    value: r,
+                                    child: Text(
+                                      r,
+                                      style: const TextStyle(fontSize: 13),
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                        onChanged: (val) {
+                          if (val != null)
+                            setDialogState(() => selectedReason = val);
+                        },
+                      ),
+                    ],
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: Text(l10n.cancel),
+                    ),
+                    ElevatedButton(
+                      onPressed: () async {
+                        final messenger = ScaffoldMessenger.of(this.context);
+                        Navigator.pop(ctx);
+                        try {
+                          await FirebaseFirestore.instance
+                              .collection('reports')
+                              .add({
+                                'reportedUid': reportedUid,
+                                'reporterUid': widget.myUid,
+                                'contentType': contentType,
+                                'contentDetails': contentDetails ?? '',
+                                'reason': selectedReason,
+                                'reportedName': reportedName,
+                                'timestamp': FieldValue.serverTimestamp(),
+                                'status': 'pending',
+                              });
+                          if (mounted) {
+                            messenger.showSnackBar(
+                              SnackBar(
+                                content: Text(l10n.moderationReportSent),
+                                backgroundColor: Colors.green,
+                              ),
+                            );
+                          }
+                        } catch (e) {
+                          if (mounted) {
+                            messenger.showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  l10n.commonErrorWithDetails(e.toString()),
+                                ),
+                                backgroundColor: Colors.red,
+                              ),
+                            );
+                          }
+                        }
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.orange,
+                        foregroundColor: Colors.white,
+                      ),
+                      child: Text(l10n.moderationSendReport),
+                    ),
+                  ],
+                ),
+          ),
     );
   }
 
@@ -1384,52 +1674,61 @@ class _SocialTabState extends State<SocialTab>
     final l10n = AppLocalizations.of(context)!;
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Row(
-          children: [
-            const Icon(Icons.block, color: Colors.red),
-            const SizedBox(width: 8),
-            Expanded(child: Text(l10n.moderationBlockUserTitle)),
-          ],
-        ),
-        content: Text(
-          l10n.moderationBlockNamedDesc(targetName),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(l10n.cancel),
+      builder:
+          (ctx) => AlertDialog(
+            title: Row(
+              children: [
+                const Icon(Icons.block, color: Colors.red),
+                const SizedBox(width: 8),
+                Expanded(child: Text(l10n.moderationBlockUserTitle)),
+              ],
+            ),
+            content: Text(l10n.moderationBlockNamedDesc(targetName)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(l10n.cancel),
+              ),
+              ElevatedButton(
+                onPressed: () async {
+                  final messenger = ScaffoldMessenger.of(this.context);
+                  Navigator.pop(ctx);
+                  try {
+                    if (targetUid.isNotEmpty) {
+                      await widget.socialService.blockUser(targetUid);
+                    }
+                    if (mounted) {
+                      messenger.showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            l10n.moderationNamedBlocked(targetName),
+                          ),
+                          backgroundColor: Colors.grey,
+                        ),
+                      );
+                      _loadSocialData();
+                    }
+                  } catch (e) {
+                    if (mounted) {
+                      messenger.showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            l10n.commonErrorWithDetails(e.toString()),
+                          ),
+                          backgroundColor: Colors.red,
+                        ),
+                      );
+                    }
+                  }
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red,
+                  foregroundColor: Colors.white,
+                ),
+                child: Text(l10n.block),
+              ),
+            ],
           ),
-          ElevatedButton(
-            onPressed: () async {
-              final messenger = ScaffoldMessenger.of(this.context);
-              Navigator.pop(ctx);
-              try {
-                if (targetUid.isNotEmpty) {
-                  await widget.socialService.blockUser(targetUid);
-                }
-                if (mounted) {
-                  messenger.showSnackBar(
-                    SnackBar(
-                      content: Text(l10n.moderationNamedBlocked(targetName)),
-                      backgroundColor: Colors.grey,
-                    ),
-                  );
-                  _loadSocialData();
-                }
-              } catch (e) {
-                if (mounted) {
-                  messenger.showSnackBar(
-                    SnackBar(content: Text(l10n.commonErrorWithDetails(e.toString())), backgroundColor: Colors.red),
-                  );
-                }
-              }
-            },
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
-            child: Text(l10n.block),
-          ),
-        ],
-      ),
     );
   }
 }

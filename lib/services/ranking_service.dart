@@ -166,6 +166,7 @@ class RankingService {
       // Publication dans public_profiles (séparé des données privées users/{uid})
       await _db.collection('public_profiles').doc(userId).set({
         'displayName': stats.displayName,
+        'displayNameLower': stats.displayName.trim().toLowerCase(),
         'countryCode': stats.countryCode,
         if (privacyFriends != null) 'privacyFriends': privacyFriends,
         if (privacyWorld != null) 'privacyWorld': privacyWorld,
