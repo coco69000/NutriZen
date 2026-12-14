@@ -4113,6 +4113,318 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Vous avez envoyé de la force à {name} !'**
   String notifEncouragementSentBody(String name);
+
+  /// No description provided for @walkthroughMenuLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Visite guidée'**
+  String get walkthroughMenuLabel;
+
+  /// No description provided for @walkthroughSkip.
+  ///
+  /// In fr, this message translates to:
+  /// **'Passer'**
+  String get walkthroughSkip;
+
+  /// No description provided for @walkthroughNext.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suivant'**
+  String get walkthroughNext;
+
+  /// No description provided for @walkthroughBack.
+  ///
+  /// In fr, this message translates to:
+  /// **'Précédent'**
+  String get walkthroughBack;
+
+  /// No description provided for @walkthroughFinish.
+  ///
+  /// In fr, this message translates to:
+  /// **'Commencer'**
+  String get walkthroughFinish;
+
+  /// No description provided for @walkthroughStepCounter.
+  ///
+  /// In fr, this message translates to:
+  /// **'Étape {current} sur {total}'**
+  String walkthroughStepCounter(int current, int total);
+
+  /// No description provided for @walkthroughWelcomeTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bienvenue sur NutriZen !'**
+  String get walkthroughWelcomeTitle;
+
+  /// No description provided for @walkthroughWelcomeDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre tableau de bord centralise calories, macros, hydratation, activité et série quotidienne en un coup d\'œil.'**
+  String get walkthroughWelcomeDesc;
+
+  /// No description provided for @walkthroughWelcomeTip1.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suivez vos objectifs nutritionnels et votre hydratation chaque jour.'**
+  String get walkthroughWelcomeTip1;
+
+  /// No description provided for @walkthroughWelcomeTip2.
+  ///
+  /// In fr, this message translates to:
+  /// **'Maintenez votre série quotidienne pour débloquer des récompenses.'**
+  String get walkthroughWelcomeTip2;
+
+  /// No description provided for @walkthroughMealsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suivi des Repas & Scanner'**
+  String get walkthroughMealsTitle;
+
+  /// No description provided for @walkthroughMealsDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrez vos repas rapidement, scannez vos produits alimentaires et créez vos propres recettes équilibrées.'**
+  String get walkthroughMealsDesc;
+
+  /// No description provided for @walkthroughMealsTip1.
+  ///
+  /// In fr, this message translates to:
+  /// **'Scannez un code-barres pour voir Nutri-Score, additifs et impact écologique.'**
+  String get walkthroughMealsTip1;
+
+  /// No description provided for @walkthroughMealsTip2.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créez des recettes personnalisées avec calcul automatique des macros.'**
+  String get walkthroughMealsTip2;
+
+  /// No description provided for @walkthroughMenusTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Menus & Coaching IA'**
+  String get walkthroughMenusTitle;
+
+  /// No description provided for @walkthroughMenusDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Planifiez votre semaine alimentaire et recevez des suggestions de repas adaptées à vos objectifs et préférences.'**
+  String get walkthroughMenusDesc;
+
+  /// No description provided for @walkthroughMenusTip1.
+  ///
+  /// In fr, this message translates to:
+  /// **'Générez des idées de menus équilibrés en un clic grâce à l\'IA.'**
+  String get walkthroughMenusTip1;
+
+  /// No description provided for @walkthroughMenusTip2.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajoutez directement un repas planifié à votre journal du jour.'**
+  String get walkthroughMenusTip2;
+
+  /// No description provided for @walkthroughActivitiesTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Activités, Pas & Exercices'**
+  String get walkthroughActivitiesTitle;
+
+  /// No description provided for @walkthroughActivitiesDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suivez vos pas quotidiens, vos entraînements et les calories brûlées pour équilibrer votre dépense énergétique.'**
+  String get walkthroughActivitiesDesc;
+
+  /// No description provided for @walkthroughActivitiesTip1.
+  ///
+  /// In fr, this message translates to:
+  /// **'Explorez la bibliothèque d\'exercices pour enregistrer vos séances.'**
+  String get walkthroughActivitiesTip1;
+
+  /// No description provided for @walkthroughActivitiesTip2.
+  ///
+  /// In fr, this message translates to:
+  /// **'Synchronisez vos données santé pour un suivi automatique.'**
+  String get walkthroughActivitiesTip2;
+
+  /// No description provided for @walkthroughFastingTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jeûne Intermittent'**
+  String get walkthroughFastingTitle;
+
+  /// No description provided for @walkthroughFastingDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez votre protocole (16:8, 18:6, 20:4...) et suivez votre chronomètre ainsi que vos phases métaboliques.'**
+  String get walkthroughFastingDesc;
+
+  /// No description provided for @walkthroughFastingTip1.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lancez et terminez vos sessions de jeûne en un geste.'**
+  String get walkthroughFastingTip1;
+
+  /// No description provided for @walkthroughFastingTip2.
+  ///
+  /// In fr, this message translates to:
+  /// **'Consultez l\'historique et suivez un programme mensuel adapté.'**
+  String get walkthroughFastingTip2;
+
+  /// No description provided for @walkthroughProgressTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Évolution, Badges & Communauté'**
+  String get walkthroughProgressTitle;
+
+  /// No description provided for @walkthroughProgressDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Visualisez vos courbes de poids et calories, débloquez des badges et motivez-vous avec vos amis.'**
+  String get walkthroughProgressDesc;
+
+  /// No description provided for @walkthroughProgressTip1.
+  ///
+  /// In fr, this message translates to:
+  /// **'Personnalisez vos onglets et votre thème à tout moment dans le menu.'**
+  String get walkthroughProgressTip1;
+
+  /// No description provided for @walkthroughProgressTip2.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous pouvez relancer cette visite guidée quand vous le souhaitez dans les paramètres.'**
+  String get walkthroughProgressTip2;
+
+  /// No description provided for @settingsAppAndSupportTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Application & Support'**
+  String get settingsAppAndSupportTitle;
+
+  /// No description provided for @settingsRateAppTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Noter NutriZen'**
+  String get settingsRateAppTitle;
+
+  /// No description provided for @settingsRateAppSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Soutenez-nous en laissant une note sur le Play Store'**
+  String get settingsRateAppSubtitle;
+
+  /// No description provided for @settingsShareAppTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Partager l\'application'**
+  String get settingsShareAppTitle;
+
+  /// No description provided for @settingsShareAppSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Recommandez NutriZen à vos amis et proches'**
+  String get settingsShareAppSubtitle;
+
+  /// No description provided for @settingsWalkthroughTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Visite guidée'**
+  String get settingsWalkthroughTitle;
+
+  /// No description provided for @settingsWalkthroughSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Revoir le tutoriel de découverte des fonctionnalités'**
+  String get settingsWalkthroughSubtitle;
+
+  /// No description provided for @settingsFeedbackTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer un avis'**
+  String get settingsFeedbackTitle;
+
+  /// No description provided for @settingsFeedbackSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Partagez vos suggestions ou signalez un problème'**
+  String get settingsFeedbackSubtitle;
+
+  /// No description provided for @settingsCustomizeTabs.
+  ///
+  /// In fr, this message translates to:
+  /// **'Personnaliser les onglets'**
+  String get settingsCustomizeTabs;
+
+  /// No description provided for @shareAppMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Découvre NutriZen, l\'application complète pour suivre ta nutrition, tes repas, tes activités et ton jeûne intermittent ! Télécharge-la ici : {url}'**
+  String shareAppMessage(String url);
+
+  /// No description provided for @shareAppSubject.
+  ///
+  /// In fr, this message translates to:
+  /// **'Découvre NutriZen !'**
+  String get shareAppSubject;
+
+  /// No description provided for @feedbackDialogTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre avis compte'**
+  String get feedbackDialogTitle;
+
+  /// No description provided for @feedbackDialogSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aidez-nous à améliorer NutriZen en partageant vos idées ou remarques.'**
+  String get feedbackDialogSubtitle;
+
+  /// No description provided for @feedbackCategorySuggestion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suggestion'**
+  String get feedbackCategorySuggestion;
+
+  /// No description provided for @feedbackCategoryBug.
+  ///
+  /// In fr, this message translates to:
+  /// **'Problème'**
+  String get feedbackCategoryBug;
+
+  /// No description provided for @feedbackCategoryQuestion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Question'**
+  String get feedbackCategoryQuestion;
+
+  /// No description provided for @feedbackCategoryOther.
+  ///
+  /// In fr, this message translates to:
+  /// **'Autre'**
+  String get feedbackCategoryOther;
+
+  /// No description provided for @feedbackMessageHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Décrivez votre suggestion ou remarque...'**
+  String get feedbackMessageHint;
+
+  /// No description provided for @feedbackEmptyError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Veuillez saisir un message avant d\'envoyer.'**
+  String get feedbackEmptyError;
+
+  /// No description provided for @feedbackSentSuccess.
+  ///
+  /// In fr, this message translates to:
+  /// **'Merci ! Votre retour a bien été envoyé.'**
+  String get feedbackSentSuccess;
+
+  /// No description provided for @feedbackSentError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d\'envoyer le retour pour le moment. Réessayez plus tard.'**
+  String get feedbackSentError;
 }
 
 class _AppLocalizationsDelegate

@@ -2246,4 +2246,188 @@ class AppLocalizationsEs extends AppLocalizations {
   String notifEncouragementSentBody(String name) {
     return '¡Has enviado ánimos a $name!';
   }
+
+  @override
+  String get walkthroughMenuLabel => 'Visita guiada';
+
+  @override
+  String get walkthroughSkip => 'Omitir';
+
+  @override
+  String get walkthroughNext => 'Siguiente';
+
+  @override
+  String get walkthroughBack => 'Anterior';
+
+  @override
+  String get walkthroughFinish => 'Empezar';
+
+  @override
+  String walkthroughStepCounter(int current, int total) {
+    return 'Paso $current de $total';
+  }
+
+  @override
+  String get walkthroughWelcomeTitle => '¡Bienvenido a NutriZen!';
+
+  @override
+  String get walkthroughWelcomeDesc =>
+      'Tu panel centraliza calorías, macros, hidratación, actividad y racha diaria de un vistazo.';
+
+  @override
+  String get walkthroughWelcomeTip1 =>
+      'Controla tus objetivos nutricionales y tu hidratación cada día.';
+
+  @override
+  String get walkthroughWelcomeTip2 =>
+      'Mantén tu racha diaria para desbloquear recompensas.';
+
+  @override
+  String get walkthroughMealsTitle => 'Seguimiento de Comidas y Escáner';
+
+  @override
+  String get walkthroughMealsDesc =>
+      'Registra tus comidas rápidamente, escanea códigos de barras y crea tus propias recetas equilibradas.';
+
+  @override
+  String get walkthroughMealsTip1 =>
+      'Escanea un código de barras para ver Nutri-Score, aditivos e impacto ecológico.';
+
+  @override
+  String get walkthroughMealsTip2 =>
+      'Crea recetas personalizadas con cálculo automático de macros.';
+
+  @override
+  String get walkthroughMenusTitle => 'Menús y Coaching IA';
+
+  @override
+  String get walkthroughMenusDesc =>
+      'Planifica tu semana alimentaria y recibe sugerencias de comidas adaptadas a tus objetivos.';
+
+  @override
+  String get walkthroughMenusTip1 =>
+      'Genera ideas de menús equilibrados en un toque con la IA.';
+
+  @override
+  String get walkthroughMenusTip2 =>
+      'Añade cualquier comida planificada directamente a tu diario.';
+
+  @override
+  String get walkthroughActivitiesTitle => 'Actividades, Pasos y Ejercicios';
+
+  @override
+  String get walkthroughActivitiesDesc =>
+      'Registra tus pasos diarios, entrenamientos y calorías quemadas para equilibrar tu gasto energético.';
+
+  @override
+  String get walkthroughActivitiesTip1 =>
+      'Explora la biblioteca de ejercicios para registrar tus sesiones.';
+
+  @override
+  String get walkthroughActivitiesTip2 =>
+      'Sincroniza tus datos de salud para un seguimiento automático.';
+
+  @override
+  String get walkthroughFastingTitle => 'Ayuno Intermitente';
+
+  @override
+  String get walkthroughFastingDesc =>
+      'Elige tu protocolo (16:8, 18:6, 20:4...) y sigue tu temporizador y fases metabólicas en tiempo real.';
+
+  @override
+  String get walkthroughFastingTip1 =>
+      'Inicia y finaliza tus sesiones de ayuno con un solo toque.';
+
+  @override
+  String get walkthroughFastingTip2 =>
+      'Consulta tu historial y sigue un programa mensual adaptado.';
+
+  @override
+  String get walkthroughProgressTitle => 'Evolución, Insignias y Comunidad';
+
+  @override
+  String get walkthroughProgressDesc =>
+      'Visualiza tus gráficos de peso y calorías, desbloquea insignias y motívate con tus amigos.';
+
+  @override
+  String get walkthroughProgressTip1 =>
+      'Personaliza tus pestañas y tema cuando quieras desde el menú.';
+
+  @override
+  String get walkthroughProgressTip2 =>
+      'Puedes volver a ver esta visita guiada en cualquier momento desde Ajustes.';
+
+  @override
+  String get settingsAppAndSupportTitle => 'Aplicación y Soporte';
+
+  @override
+  String get settingsRateAppTitle => 'Valorar NutriZen';
+
+  @override
+  String get settingsRateAppSubtitle =>
+      'Apóyanos dejando una reseña en Google Play';
+
+  @override
+  String get settingsShareAppTitle => 'Compartir la app';
+
+  @override
+  String get settingsShareAppSubtitle =>
+      'Recomienda NutriZen a tus amigos y familiares';
+
+  @override
+  String get settingsWalkthroughTitle => 'Visita guiada';
+
+  @override
+  String get settingsWalkthroughSubtitle =>
+      'Volver a ver el tutorial interactivo de funciones';
+
+  @override
+  String get settingsFeedbackTitle => 'Enviar comentarios';
+
+  @override
+  String get settingsFeedbackSubtitle =>
+      'Comparte tus sugerencias o informa de un problema';
+
+  @override
+  String get settingsCustomizeTabs => 'Personalizar pestañas';
+
+  @override
+  String shareAppMessage(String url) {
+    return '¡Descubre NutriZen, la app completa para seguir tu nutrición, comidas, actividades y ayuno intermitente! Descárgala aquí: $url';
+  }
+
+  @override
+  String get shareAppSubject => '¡Descubre NutriZen!';
+
+  @override
+  String get feedbackDialogTitle => 'Tu opinión cuenta';
+
+  @override
+  String get feedbackDialogSubtitle =>
+      'Ayúdanos a mejorar NutriZen compartiendo tus ideas o comentarios.';
+
+  @override
+  String get feedbackCategorySuggestion => 'Sugerencia';
+
+  @override
+  String get feedbackCategoryBug => 'Problema';
+
+  @override
+  String get feedbackCategoryQuestion => 'Pregunta';
+
+  @override
+  String get feedbackCategoryOther => 'Otro';
+
+  @override
+  String get feedbackMessageHint => 'Describe tu sugerencia o comentario...';
+
+  @override
+  String get feedbackEmptyError => 'Escribe un mensaje antes de enviar.';
+
+  @override
+  String get feedbackSentSuccess => '¡Gracias! Tus comentarios se han enviado.';
+
+  @override
+  String get feedbackSentError =>
+      'No se pudieron enviar los comentarios ahora. Inténtalo más tarde.';
 }

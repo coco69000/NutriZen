@@ -2262,4 +2262,189 @@ class AppLocalizationsEl extends AppLocalizations {
   String notifEncouragementSentBody(String name) {
     return 'Στείλατε δύναμη στον/στην $name!';
   }
+
+  @override
+  String get walkthroughMenuLabel => 'Ξενάγηση εφαρμογής';
+
+  @override
+  String get walkthroughSkip => 'Παράλειψη';
+
+  @override
+  String get walkthroughNext => 'Επόμενο';
+
+  @override
+  String get walkthroughBack => 'Πίσω';
+
+  @override
+  String get walkthroughFinish => 'Έναρξη';
+
+  @override
+  String walkthroughStepCounter(int current, int total) {
+    return 'Βήμα $current από $total';
+  }
+
+  @override
+  String get walkthroughWelcomeTitle => 'Καλώς ήρθατε στο NutriZen!';
+
+  @override
+  String get walkthroughWelcomeDesc =>
+      'Ο πίνακας ελέγχου συγκεντρώνει θερμίδες, μακροθρεπτικά, ενυδάτωση, δραστηριότητα και το καθημερινό σας σερί με μια ματιά.';
+
+  @override
+  String get walkthroughWelcomeTip1 =>
+      'Παρακολουθήστε καθημερινά τους στόχους διατροφής και νερού.';
+
+  @override
+  String get walkthroughWelcomeTip2 =>
+      'Διατηρήστε το καθημερινό σας σερί για να ξεκλειδώσετε ανταμοιβές.';
+
+  @override
+  String get walkthroughMealsTitle => 'Καταγραφή Γευμάτων & Σαρωτής';
+
+  @override
+  String get walkthroughMealsDesc =>
+      'Καταγράψτε γεύματα σε δευτερόλεπτα, σαρώστε barcodes προϊόντων και δημιουργήστε δικές σας ισορροπημένες συνταγές.';
+
+  @override
+  String get walkthroughMealsTip1 =>
+      'Σαρώστε ένα barcode για Nutri-Score, πρόσθετα και οικολογικό αποτύπωμα.';
+
+  @override
+  String get walkthroughMealsTip2 =>
+      'Δημιουργήστε προσαρμοσμένες συνταγές με αυτόματο υπολογισμό μακροθρεπτικών.';
+
+  @override
+  String get walkthroughMenusTitle => 'Πλάνο Γευμάτων & AI Coach';
+
+  @override
+  String get walkthroughMenusDesc =>
+      'Οργανώστε το εβδομαδιαίο μενού σας και λάβετε προτάσεις γευμάτων προσαρμοσμένες στους στόχους σας.';
+
+  @override
+  String get walkthroughMenusTip1 =>
+      'Δημιουργήστε ισορροπημένες ιδέες μενού με ένα πάτημα μέσω AI.';
+
+  @override
+  String get walkthroughMenusTip2 =>
+      'Προσθέστε ένα προγραμματισμένο γεύμα απευθείας στο ημερολόγιο της ημέρας.';
+
+  @override
+  String get walkthroughActivitiesTitle => 'Δραστηριότητες, Βήματα & Ασκήσεις';
+
+  @override
+  String get walkthroughActivitiesDesc =>
+      'Παρακολουθήστε καθημερινά βήματα, προπονήσεις και θερμίδες που καίτε για τέλεια ενεργειακή ισορροπία.';
+
+  @override
+  String get walkthroughActivitiesTip1 =>
+      'Εξερευνήστε τη βιβλιοθήκη ασκήσεων για να καταγράψετε τις προπονήσεις σας.';
+
+  @override
+  String get walkthroughActivitiesTip2 =>
+      'Συγχρονίστε δεδομένα υγείας για αυτόματη παρακολούθηση.';
+
+  @override
+  String get walkthroughFastingTitle => 'Διαλειμματική Νηστεία';
+
+  @override
+  String get walkthroughFastingDesc =>
+      'Επιλέξτε το πρόγραμμά σας (16:8, 18:6, 20:4...) και παρακολουθήστε το χρονόμετρο και τις μεταβολικές φάσεις.';
+
+  @override
+  String get walkthroughFastingTip1 =>
+      'Ξεκινήστε και ολοκληρώστε συνεδρίες νηστείας με ένα άγγιγμα.';
+
+  @override
+  String get walkthroughFastingTip2 =>
+      'Δείτε το ιστορικό σας και ακολουθήστε ένα μηνιαίο πρόγραμμα.';
+
+  @override
+  String get walkthroughProgressTitle => 'Πρόοδος, Εμβλήματα & Κοινότητα';
+
+  @override
+  String get walkthroughProgressDesc =>
+      'Δείτε γραφήματα βάρους και θερμίδων, ξεκλειδώστε εμβλήματα και κινητοποιηθείτε με φίλους.';
+
+  @override
+  String get walkthroughProgressTip1 =>
+      'Προσαρμόστε καρτέλες και θέμα ανά πάσα στιγμή από το μενού.';
+
+  @override
+  String get walkthroughProgressTip2 =>
+      'Μπορείτε να επαναλάβετε αυτή την ξενάγηση όποτε θέλετε από τις Ρυθμίσεις.';
+
+  @override
+  String get settingsAppAndSupportTitle => 'Εφαρμογή & Υποστήριξη';
+
+  @override
+  String get settingsRateAppTitle => 'Αξιολογήστε το NutriZen';
+
+  @override
+  String get settingsRateAppSubtitle =>
+      'Υποστηρίξτε μας αφήνοντας μια αξιολόγηση στο Play Store';
+
+  @override
+  String get settingsShareAppTitle => 'Κοινοποίηση εφαρμογής';
+
+  @override
+  String get settingsShareAppSubtitle =>
+      'Προτείνετε το NutriZen σε φίλους και οικογένεια';
+
+  @override
+  String get settingsWalkthroughTitle => 'Ξενάγηση εφαρμογής';
+
+  @override
+  String get settingsWalkthroughSubtitle =>
+      'Δείτε ξανά τον διαδραστικό οδηγό λειτουργιών';
+
+  @override
+  String get settingsFeedbackTitle => 'Αποστολή σχολίων';
+
+  @override
+  String get settingsFeedbackSubtitle =>
+      'Μοιραστείτε προτάσεις ή αναφέρετε ένα πρόβλημα';
+
+  @override
+  String get settingsCustomizeTabs => 'Προσαρμογή καρτελών';
+
+  @override
+  String shareAppMessage(String url) {
+    return 'Ανακάλυψε το NutriZen, την ολοκληρωμένη εφαρμογή για διατροφή, γεύματα, προπονήσεις και διαλειμματική νηστεία! Κατέβασέ την εδώ: $url';
+  }
+
+  @override
+  String get shareAppSubject => 'Ανακάλυψε το NutriZen!';
+
+  @override
+  String get feedbackDialogTitle => 'Η γνώμη σας μετράει';
+
+  @override
+  String get feedbackDialogSubtitle =>
+      'Βοηθήστε μας να βελτιώσουμε το NutriZen μοιραζόμενοι τις ιδέες σας.';
+
+  @override
+  String get feedbackCategorySuggestion => 'Πρόταση';
+
+  @override
+  String get feedbackCategoryBug => 'Πρόβλημα';
+
+  @override
+  String get feedbackCategoryQuestion => 'Ερώτηση';
+
+  @override
+  String get feedbackCategoryOther => 'Άλλο';
+
+  @override
+  String get feedbackMessageHint => 'Περιγράψτε την πρόταση ή το σχόλιό σας...';
+
+  @override
+  String get feedbackEmptyError =>
+      'Παρακαλούμε γράψτε ένα μήνυμα πριν την αποστολή.';
+
+  @override
+  String get feedbackSentSuccess => 'Ευχαριστούμε! Τα σχόλιά σας στάλθηκαν.';
+
+  @override
+  String get feedbackSentError =>
+      'Δεν ήταν δυνατή η αποστολή σχολίων τώρα. Δοκιμάστε ξανά αργότερα.';
 }

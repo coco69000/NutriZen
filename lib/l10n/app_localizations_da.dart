@@ -2228,4 +2228,189 @@ class AppLocalizationsDa extends AppLocalizations {
   String notifEncouragementSentBody(String name) {
     return 'Du sendte styrke til $name!';
   }
+
+  @override
+  String get walkthroughMenuLabel => 'Guidet tur';
+
+  @override
+  String get walkthroughSkip => 'Spring over';
+
+  @override
+  String get walkthroughNext => 'Næste';
+
+  @override
+  String get walkthroughBack => 'Tilbage';
+
+  @override
+  String get walkthroughFinish => 'Kom i gang';
+
+  @override
+  String walkthroughStepCounter(int current, int total) {
+    return 'Trin $current af $total';
+  }
+
+  @override
+  String get walkthroughWelcomeTitle => 'Velkommen til NutriZen!';
+
+  @override
+  String get walkthroughWelcomeDesc =>
+      'Dit dashboard samler kalorier, makroer, væske, aktivitet og din daglige stime ét sted.';
+
+  @override
+  String get walkthroughWelcomeTip1 =>
+      'Følg nemt dine daglige ernærings- og vandmål.';
+
+  @override
+  String get walkthroughWelcomeTip2 =>
+      'Hold din daglige stime i gang for at låse belønninger op.';
+
+  @override
+  String get walkthroughMealsTitle => 'Måltider & Stregkodescanner';
+
+  @override
+  String get walkthroughMealsDesc =>
+      'Registrer måltider på sekunder, scan stregkoder og lav dine egne afbalancerede opskrifter.';
+
+  @override
+  String get walkthroughMealsTip1 =>
+      'Scan en stregkode for at se Nutri-Score, tilsætningsstoffer og miljøpåvirkning.';
+
+  @override
+  String get walkthroughMealsTip2 =>
+      'Opret egne opskrifter med automatisk beregning af makroer.';
+
+  @override
+  String get walkthroughMenusTitle => 'Madplaner & AI-coach';
+
+  @override
+  String get walkthroughMenusDesc =>
+      'Planlæg ugens måltider og få personlige forslag tilpasset dine mål.';
+
+  @override
+  String get walkthroughMenusTip1 =>
+      'Få afbalancerede menuideer med ét tryk ved hjælp af AI.';
+
+  @override
+  String get walkthroughMenusTip2 =>
+      'Tilføj et planlagt måltid direkte til dagens madlog.';
+
+  @override
+  String get walkthroughActivitiesTitle => 'Aktiviteter, Skridt & Træning';
+
+  @override
+  String get walkthroughActivitiesDesc =>
+      'Følg daglige skridt, træningspas og forbrændte kalorier for at styre din energibalance.';
+
+  @override
+  String get walkthroughActivitiesTip1 =>
+      'Udforsk øvelsesbiblioteket for at logge dine træninger.';
+
+  @override
+  String get walkthroughActivitiesTip2 =>
+      'Synkroniser sundhedsdata for automatisk sporing.';
+
+  @override
+  String get walkthroughFastingTitle => 'Intermitterende Faste';
+
+  @override
+  String get walkthroughFastingDesc =>
+      'Vælg din plan (16:8, 18:6, 20:4...) og følg din timer samt metaboliske faser live.';
+
+  @override
+  String get walkthroughFastingTip1 =>
+      'Start og afslut fasteperioder med ét tryk.';
+
+  @override
+  String get walkthroughFastingTip2 =>
+      'Se din historik og følg en tilpasset månedsplan.';
+
+  @override
+  String get walkthroughProgressTitle => 'Fremskridt, Badges & Fællesskab';
+
+  @override
+  String get walkthroughProgressDesc =>
+      'Se vægt- og kaloriegrafer, optjen badges og hold motivationen oppe med venner.';
+
+  @override
+  String get walkthroughProgressTip1 =>
+      'Tilpas faner og tema når som helst fra menuen.';
+
+  @override
+  String get walkthroughProgressTip2 =>
+      'Du kan altid genafspille denne guide i Indstillinger.';
+
+  @override
+  String get settingsAppAndSupportTitle => 'App & Support';
+
+  @override
+  String get settingsRateAppTitle => 'Bedøm NutriZen';
+
+  @override
+  String get settingsRateAppSubtitle =>
+      'Støt os ved at give en bedømmelse på Google Play';
+
+  @override
+  String get settingsShareAppTitle => 'Del appen';
+
+  @override
+  String get settingsShareAppSubtitle =>
+      'Anbefal NutriZen til venner og familie';
+
+  @override
+  String get settingsWalkthroughTitle => 'Guidet tur';
+
+  @override
+  String get settingsWalkthroughSubtitle =>
+      'Gense den interaktive gennemgang af funktioner';
+
+  @override
+  String get settingsFeedbackTitle => 'Send feedback';
+
+  @override
+  String get settingsFeedbackSubtitle =>
+      'Del dine forslag eller rapportér et problem';
+
+  @override
+  String get settingsCustomizeTabs => 'Tilpas faner';
+
+  @override
+  String shareAppMessage(String url) {
+    return 'Prøv NutriZen, alt-i-én-appen til ernæring, måltider, træning og intermitterende faste! Hent den her: $url';
+  }
+
+  @override
+  String get shareAppSubject => 'Prøv NutriZen!';
+
+  @override
+  String get feedbackDialogTitle => 'Din feedback betyder noget';
+
+  @override
+  String get feedbackDialogSubtitle =>
+      'Hjælp os med at gøre NutriZen endnu bedre med dine ideer.';
+
+  @override
+  String get feedbackCategorySuggestion => 'Forslag';
+
+  @override
+  String get feedbackCategoryBug => 'Problem';
+
+  @override
+  String get feedbackCategoryQuestion => 'Spørgsmål';
+
+  @override
+  String get feedbackCategoryOther => 'Andet';
+
+  @override
+  String get feedbackMessageHint =>
+      'Beskriv dit forslag eller din kommentar...';
+
+  @override
+  String get feedbackEmptyError => 'Indtast venligst en besked før afsendelse.';
+
+  @override
+  String get feedbackSentSuccess => 'Tak! Din feedback er blevet sendt.';
+
+  @override
+  String get feedbackSentError =>
+      'Kunne ikke sende feedback lige nu. Prøv igen senere.';
 }

@@ -53,9 +53,11 @@ import 'models/meal_type.dart';
 import 'models/meal_plan_entry.dart';
 import 'models/user_profile.dart';
 import 'services/app_rating_service.dart';
+import 'services/app_share_service.dart';
 import 'services/usage_tracker_service.dart';
 import 'theme/app_theme.dart';
 import 'ui/modern_components.dart';
+import 'widgets/app_walkthrough.dart';
 
 export 'models/food_entry.dart';
 export 'models/meal_type.dart';
@@ -3384,6 +3386,14 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) _proposeNewGoal();
           });
+        } else {
+          WidgetsBinding.instance.addPostFrameCallback((_) async {
+            if (!mounted) return;
+            if (await AppWalkthroughService.shouldShowWalkthrough() &&
+                mounted) {
+              _launchWalkthrough();
+            }
+          });
         }
       }
     }
@@ -3671,6 +3681,20 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
     });
   }
 
+  void _focusTabById(String tabId) {
+    if (!mounted || _tabController == null) return;
+    final visibleTabs = _userTabs.where((tab) => tab.isVisible).toList();
+    final idx = visibleTabs.indexWhere((tab) => tab.id == tabId);
+    if (idx != -1 && idx < _tabController!.length) {
+      _tabController!.animateTo(idx);
+    }
+  }
+
+  void _launchWalkthrough() {
+    if (!mounted) return;
+    showAppWalkthrough(context, onFocusTab: _focusTabById);
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_tabsLoading || _tabController == null) {
@@ -3703,6 +3727,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
                         allWeightEntries: _allWeightEntries,
                         isPremiumUser: _isPremium,
                         usageTrackerService: _usageTrackerService,
+                        onReplayWalkthrough: _launchWalkthrough,
                       ),
                 ),
               );
@@ -3787,6 +3812,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
                         allWeightEntries: _allWeightEntries,
                         isPremiumUser: _isPremium,
                         usageTrackerService: _usageTrackerService,
+                        onReplayWalkthrough: _launchWalkthrough,
                       ),
                 ),
               );
@@ -3867,6 +3893,25 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
                     _updateUserTabs(result);
                   }
                   break;
+                case 'walkthrough':
+                  _launchWalkthrough();
+                  break;
+                case 'rate':
+                  await AppRatingService.openPlayStoreListing();
+                  break;
+                case 'share':
+                  if (context.mounted) {
+                    await AppShareService.shareApp(context);
+                  }
+                  break;
+                case 'feedback':
+                  if (context.mounted) {
+                    await AppShareService.showFeedbackDialog(
+                      context,
+                      userId: widget.userId,
+                    );
+                  }
+                  break;
                 case 'logout':
                   await AuthService().signOut();
                   break;
@@ -3874,29 +3919,84 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
             },
             itemBuilder:
                 (context) => [
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'tabs',
                     child: ListTile(
-                      leading: Icon(Icons.tune_rounded),
-                      title: Text('Personnaliser les onglets'),
+                      leading: const Icon(Icons.tune_rounded),
+                      title: Text(
+                        AppLocalizations.of(context)!.settingsCustomizeTabs,
+                      ),
                       contentPadding: EdgeInsets.zero,
                     ),
                   ),
                   PopupMenuItem(
                     value: 'theme',
                     child: ListTile(
-                      leading: Icon(Icons.brightness_6_rounded),
+                      leading: const Icon(Icons.brightness_6_rounded),
                       title: Text(AppLocalizations.of(context)!.profileTheme),
                       contentPadding: EdgeInsets.zero,
                     ),
                   ),
                   PopupMenuItem(
+                    value: 'walkthrough',
+                    child: ListTile(
+                      leading: const Icon(Icons.explore_outlined),
+                      title: Text(
+                        AppLocalizations.of(context)!.walkthroughMenuLabel,
+                      ),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'rate',
+                    child: ListTile(
+                      leading: Icon(
+                        Icons.star_rounded,
+                        color: Colors.amber.shade600,
+                      ),
+                      title: Text(
+                        AppLocalizations.of(context)!.settingsRateAppTitle,
+                      ),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'share',
+                    child: ListTile(
+                      leading: const Icon(
+                        Icons.share_rounded,
+                        color: AppTheme.primaryLight,
+                      ),
+                      title: Text(
+                        AppLocalizations.of(context)!.settingsShareAppTitle,
+                      ),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'feedback',
+                    child: ListTile(
+                      leading: const Icon(
+                        Icons.feedback_outlined,
+                        color: AppTheme.secondaryLight,
+                      ),
+                      title: Text(
+                        AppLocalizations.of(context)!.settingsFeedbackTitle,
+                      ),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
+                  const PopupMenuDivider(),
+                  PopupMenuItem(
                     value: 'logout',
                     child: ListTile(
-                      leading: Icon(Icons.logout_rounded, color: Colors.red),
+                      leading: const Icon(
+                        Icons.logout_rounded,
+                        color: Colors.red,
+                      ),
                       title: Text(
                         AppLocalizations.of(context)!.logout,
-                        style: TextStyle(color: Colors.red),
+                        style: const TextStyle(color: Colors.red),
                       ),
                       contentPadding: EdgeInsets.zero,
                     ),
@@ -14234,6 +14334,7 @@ class UserProfileScreen extends StatefulWidget {
   final List<WeightEntry> allWeightEntries;
   final bool isPremiumUser;
   final UsageTrackerService usageTrackerService;
+  final VoidCallback? onReplayWalkthrough;
 
   const UserProfileScreen({
     super.key,
@@ -14245,6 +14346,7 @@ class UserProfileScreen extends StatefulWidget {
     required this.allWeightEntries,
     required this.isPremiumUser,
     required this.usageTrackerService,
+    this.onReplayWalkthrough,
   });
 
   @override
@@ -14957,6 +15059,168 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                       ),
                     ),
                     const SizedBox(height: 32),
+                    // ================== APPLICATION & SUPPORT ==================
+                    Card(
+                      elevation: 2.0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.tune_rounded,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    AppLocalizations.of(
+                                      context,
+                                    )!.settingsAppAndSupportTitle,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(fontWeight: FontWeight.bold),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const Divider(height: 20),
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: CircleAvatar(
+                                backgroundColor: AppTheme.primaryLight
+                                    .withValues(alpha: 0.14),
+                                child: const Icon(
+                                  Icons.explore_outlined,
+                                  color: AppTheme.primaryLight,
+                                ),
+                              ),
+                              title: Text(
+                                AppLocalizations.of(
+                                  context,
+                                )!.settingsWalkthroughTitle,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              subtitle: Text(
+                                AppLocalizations.of(
+                                  context,
+                                )!.settingsWalkthroughSubtitle,
+                              ),
+                              trailing: const Icon(Icons.chevron_right_rounded),
+                              onTap: () {
+                                if (widget.onReplayWalkthrough != null) {
+                                  Navigator.of(context).pop();
+                                  widget.onReplayWalkthrough!();
+                                } else {
+                                  showAppWalkthrough(context);
+                                }
+                              },
+                            ),
+                            const Divider(height: 1),
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: CircleAvatar(
+                                backgroundColor: Colors.amber.withValues(
+                                  alpha: 0.16,
+                                ),
+                                child: Icon(
+                                  Icons.star_rounded,
+                                  color: Colors.amber.shade700,
+                                ),
+                              ),
+                              title: Text(
+                                AppLocalizations.of(
+                                  context,
+                                )!.settingsRateAppTitle,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              subtitle: Text(
+                                AppLocalizations.of(
+                                  context,
+                                )!.settingsRateAppSubtitle,
+                              ),
+                              trailing: const Icon(Icons.open_in_new_rounded),
+                              onTap: () async {
+                                await AppRatingService.openPlayStoreListing();
+                              },
+                            ),
+                            const Divider(height: 1),
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: CircleAvatar(
+                                backgroundColor: AppTheme.ecoColor.withValues(
+                                  alpha: 0.15,
+                                ),
+                                child: const Icon(
+                                  Icons.share_rounded,
+                                  color: AppTheme.ecoColor,
+                                ),
+                              ),
+                              title: Text(
+                                AppLocalizations.of(
+                                  context,
+                                )!.settingsShareAppTitle,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              subtitle: Text(
+                                AppLocalizations.of(
+                                  context,
+                                )!.settingsShareAppSubtitle,
+                              ),
+                              trailing: const Icon(Icons.chevron_right_rounded),
+                              onTap: () async {
+                                await AppShareService.shareApp(context);
+                              },
+                            ),
+                            const Divider(height: 1),
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: CircleAvatar(
+                                backgroundColor: AppTheme.secondaryLight
+                                    .withValues(alpha: 0.14),
+                                child: const Icon(
+                                  Icons.feedback_outlined,
+                                  color: AppTheme.secondaryLight,
+                                ),
+                              ),
+                              title: Text(
+                                AppLocalizations.of(
+                                  context,
+                                )!.settingsFeedbackTitle,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              subtitle: Text(
+                                AppLocalizations.of(
+                                  context,
+                                )!.settingsFeedbackSubtitle,
+                              ),
+                              trailing: const Icon(Icons.chevron_right_rounded),
+                              onTap: () async {
+                                await AppShareService.showFeedbackDialog(
+                                  context,
+                                  userId: widget.userId,
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
                     // ================== AVERTISSEMENT MÉDICAL & MENTIONS LÉGALES ==================
                     Card(
                       elevation: 2.0,

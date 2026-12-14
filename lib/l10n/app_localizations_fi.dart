@@ -2241,4 +2241,188 @@ class AppLocalizationsFi extends AppLocalizations {
   String notifEncouragementSentBody(String name) {
     return 'Lähetit tsemppiä käyttäjälle $name!';
   }
+
+  @override
+  String get walkthroughMenuLabel => 'Opastettu kierros';
+
+  @override
+  String get walkthroughSkip => 'Ohita';
+
+  @override
+  String get walkthroughNext => 'Seuraava';
+
+  @override
+  String get walkthroughBack => 'Takaisin';
+
+  @override
+  String get walkthroughFinish => 'Aloita';
+
+  @override
+  String walkthroughStepCounter(int current, int total) {
+    return 'Vaihe $current / $total';
+  }
+
+  @override
+  String get walkthroughWelcomeTitle => 'Tervetuloa NutriZeniin!';
+
+  @override
+  String get walkthroughWelcomeDesc =>
+      'Kojelautasi kokoaa kalorit, makrot, nesteytyksen, aktiivisuuden ja päivittäisen putkesi yhteen näkymään.';
+
+  @override
+  String get walkthroughWelcomeTip1 =>
+      'Seuraa päivittäisiä ravitsemus- ja vesitavoitteitasi helposti.';
+
+  @override
+  String get walkthroughWelcomeTip2 =>
+      'Pidä päivittäinen putkesi käynnissä ja avaa palkintoja.';
+
+  @override
+  String get walkthroughMealsTitle => 'Ateriaseuranta & Viivakoodilukija';
+
+  @override
+  String get walkthroughMealsDesc =>
+      'Kirjaa ateriat sekunneissa, skannaa tuotteiden viivakoodit ja luo omia tasapainoisia reseptejä.';
+
+  @override
+  String get walkthroughMealsTip1 =>
+      'Skannaa viivakoodi nähdäksesi Nutri-Scoren, lisäaineet ja ympäristövaikutukset.';
+
+  @override
+  String get walkthroughMealsTip2 =>
+      'Luo omia reseptejä automaattisella makrolaskennalla.';
+
+  @override
+  String get walkthroughMenusTitle => 'Ateriasuunnittelu & AI-valmentaja';
+
+  @override
+  String get walkthroughMenusDesc =>
+      'Suunnittele viikon ateriat ja saa tavoitteisiisi räätälöityjä ateriaehdotuksia.';
+
+  @override
+  String get walkthroughMenusTip1 =>
+      'Luo tasapainoisia menuideoita yhdellä napautuksella tekoälyn avulla.';
+
+  @override
+  String get walkthroughMenusTip2 =>
+      'Lisää suunniteltu ateria suoraan päivän ruokapäiväkirjaan.';
+
+  @override
+  String get walkthroughActivitiesTitle => 'Aktiivisuus, Askeleet & Treenit';
+
+  @override
+  String get walkthroughActivitiesDesc =>
+      'Seuraa päivittäisiä askeleita, harjoituksia ja kulutettuja kaloreita energiatasapainon hallintaan.';
+
+  @override
+  String get walkthroughActivitiesTip1 =>
+      'Selaa harjoituskirjastoa ja kirjaa treenisi.';
+
+  @override
+  String get walkthroughActivitiesTip2 =>
+      'Synkronoi terveystiedot automaattista seurantaa varten.';
+
+  @override
+  String get walkthroughFastingTitle => 'Pätkäpaasto';
+
+  @override
+  String get walkthroughFastingDesc =>
+      'Valitse paasto-ohjelmasi (16:8, 18:6, 20:4...) ja seuraa ajastinta sekä aineenvaihdunnan vaiheita.';
+
+  @override
+  String get walkthroughFastingTip1 =>
+      'Aloita ja lopeta paastojaksot yhdellä napautuksella.';
+
+  @override
+  String get walkthroughFastingTip2 =>
+      'Tarkastele historiaa ja noudata kuukausiohjelmaa.';
+
+  @override
+  String get walkthroughProgressTitle => 'Kehitys, Merkit & Yhteisö';
+
+  @override
+  String get walkthroughProgressDesc =>
+      'Tarkastele paino- ja kalorikäyriä, ansaitse saavutusmerkkejä ja motivoidu ystävien kanssa.';
+
+  @override
+  String get walkthroughProgressTip1 =>
+      'Mukauta välilehtiä ja teemaa milloin tahansa valikosta.';
+
+  @override
+  String get walkthroughProgressTip2 =>
+      'Voit katsoa tämän oppaan uudelleen milloin vain Asetuksista.';
+
+  @override
+  String get settingsAppAndSupportTitle => 'Sovellus & Tuki';
+
+  @override
+  String get settingsRateAppTitle => 'Arvostele NutriZen';
+
+  @override
+  String get settingsRateAppSubtitle =>
+      'Tue meitä jättämällä arvostelu Play Kaupassa';
+
+  @override
+  String get settingsShareAppTitle => 'Jaa sovellus';
+
+  @override
+  String get settingsShareAppSubtitle =>
+      'Suosittele NutriZeniä ystäville ja perheelle';
+
+  @override
+  String get settingsWalkthroughTitle => 'Opastettu kierros';
+
+  @override
+  String get settingsWalkthroughSubtitle =>
+      'Katso interaktiivinen toimintoesittely uudelleen';
+
+  @override
+  String get settingsFeedbackTitle => 'Lähetä palautetta';
+
+  @override
+  String get settingsFeedbackSubtitle =>
+      'Jaa ehdotuksesi tai ilmoita ongelmasta';
+
+  @override
+  String get settingsCustomizeTabs => 'Mukauta välilehtiä';
+
+  @override
+  String shareAppMessage(String url) {
+    return 'Tutustu NutriZeniin – monipuoliseen sovellukseen ravitsemuksen, aterioiden, treenien ja pätkäpaaston seurantaan! Lataa täältä: $url';
+  }
+
+  @override
+  String get shareAppSubject => 'Tutustu NutriZeniin!';
+
+  @override
+  String get feedbackDialogTitle => 'Palautteesi on tärkeää';
+
+  @override
+  String get feedbackDialogSubtitle =>
+      'Auta meitä parantamaan NutriZeniä jakamalla ideasi tai kommenttisi.';
+
+  @override
+  String get feedbackCategorySuggestion => 'Ehdotus';
+
+  @override
+  String get feedbackCategoryBug => 'Ongelma';
+
+  @override
+  String get feedbackCategoryQuestion => 'Kysymys';
+
+  @override
+  String get feedbackCategoryOther => 'Muu';
+
+  @override
+  String get feedbackMessageHint => 'Kuvaile ehdotuksesi tai palautteesi...';
+
+  @override
+  String get feedbackEmptyError => 'Kirjoita viesti ennen lähettämistä.';
+
+  @override
+  String get feedbackSentSuccess => 'Kiitos! Palautteesi on lähetetty.';
+
+  @override
+  String get feedbackSentError =>
+      'Palautetta ei voitu lähettää juuri nyt. Yritä myöhemmin uudelleen.';
 }

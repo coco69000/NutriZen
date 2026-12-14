@@ -1100,5 +1100,74 @@
         "type": "String"
       }
     }
+  },
+  "walkthroughMenuLabel": "Visite guidée",
+  "walkthroughSkip": "Passer",
+  "walkthroughNext": "Suivant",
+  "walkthroughBack": "Précédent",
+  "walkthroughFinish": "Commencer",
+  "walkthroughStepCounter": "Étape {current} sur {total}",
+  "walkthroughWelcomeTitle": "Bienvenue sur NutriZen !",
+  "walkthroughWelcomeDesc": "Votre tableau de bord centralise calories, macros, hydratation, activité et série quotidienne en un coup d'œil.",
+  "walkthroughWelcomeTip1": "Suivez vos objectifs nutritionnels et votre hydratation chaque jour.",
+  "walkthroughWelcomeTip2": "Maintenez votre série quotidienne pour débloquer des récompenses.",
+  "walkthroughMealsTitle": "Suivi des Repas & Scanner",
+  "walkthroughMealsDesc": "Enregistrez vos repas rapidement, scannez vos produits alimentaires et créez vos propres recettes équilibrées.",
+  "walkthroughMealsTip1": "Scannez un code-barres pour voir Nutri-Score, additifs et impact écologique.",
+  "walkthroughMealsTip2": "Créez des recettes personnalisées avec calcul automatique des macros.",
+  "walkthroughMenusTitle": "Menus & Coaching IA",
+  "walkthroughMenusDesc": "Planifiez votre semaine alimentaire et recevez des suggestions de repas adaptées à vos objectifs et préférences.",
+  "walkthroughMenusTip1": "Générez des idées de menus équilibrés en un clic grâce à l'IA.",
+  "walkthroughMenusTip2": "Ajoutez directement un repas planifié à votre journal du jour.",
+  "walkthroughActivitiesTitle": "Activités, Pas & Exercices",
+  "walkthroughActivitiesDesc": "Suivez vos pas quotidiens, vos entraînements et les calories brûlées pour équilibrer votre dépense énergétique.",
+  "walkthroughActivitiesTip1": "Explorez la bibliothèque d'exercices pour enregistrer vos séances.",
+  "walkthroughActivitiesTip2": "Synchronisez vos données santé pour un suivi automatique.",
+  "walkthroughFastingTitle": "Jeûne Intermittent",
+  "walkthroughFastingDesc": "Choisissez votre protocole (16:8, 18:6, 20:4...) et suivez votre chronomètre ainsi que vos phases métaboliques.",
+  "walkthroughFastingTip1": "Lancez et terminez vos sessions de jeûne en un geste.",
+  "walkthroughFastingTip2": "Consultez l'historique et suivez un programme mensuel adapté.",
+  "walkthroughProgressTitle": "Évolution, Badges & Communauté",
+  "walkthroughProgressDesc": "Visualisez vos courbes de poids et calories, débloquez des badges et motivez-vous avec vos amis.",
+  "walkthroughProgressTip1": "Personnalisez vos onglets et votre thème à tout moment dans le menu.",
+  "walkthroughProgressTip2": "Vous pouvez relancer cette visite guidée quand vous le souhaitez dans les paramètres.",
+  "settingsAppAndSupportTitle": "Application & Support",
+  "settingsRateAppTitle": "Noter NutriZen",
+  "settingsRateAppSubtitle": "Soutenez-nous en laissant une note sur le Play Store",
+  "settingsShareAppTitle": "Partager l'application",
+  "settingsShareAppSubtitle": "Recommandez NutriZen à vos amis et proches",
+  "settingsWalkthroughTitle": "Visite guidée",
+  "settingsWalkthroughSubtitle": "Revoir le tutoriel de découverte des fonctionnalités",
+  "settingsFeedbackTitle": "Envoyer un avis",
+  "settingsFeedbackSubtitle": "Partagez vos suggestions ou signalez un problème",
+  "settingsCustomizeTabs": "Personnaliser les onglets",
+  "shareAppMessage": "Découvre NutriZen, l'application complète pour suivre ta nutrition, tes repas, tes activités et ton jeûne intermittent ! Télécharge-la ici : {url}",
+  "shareAppSubject": "Découvre NutriZen !",
+  "feedbackDialogTitle": "Votre avis compte",
+  "feedbackDialogSubtitle": "Aidez-nous à améliorer NutriZen en partageant vos idées ou remarques.",
+  "feedbackCategorySuggestion": "Suggestion",
+  "feedbackCategoryBug": "Problème",
+  "feedbackCategoryQuestion": "Question",
+  "feedbackCategoryOther": "Autre",
+  "feedbackMessageHint": "Décrivez votre suggestion ou remarque...",
+  "feedbackEmptyError": "Veuillez saisir un message avant d'envoyer.",
+  "feedbackSentSuccess": "Merci ! Votre retour a bien été envoyé.",
+  "feedbackSentError": "Impossible d'envoyer le retour pour le moment. Réessayez plus tard.",
+  "@walkthroughStepCounter": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@shareAppMessage": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
   }
 }

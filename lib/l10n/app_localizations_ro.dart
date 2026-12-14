@@ -2242,4 +2242,189 @@ class AppLocalizationsRo extends AppLocalizations {
   String notifEncouragementSentBody(String name) {
     return 'Ai trimis putere către $name!';
   }
+
+  @override
+  String get walkthroughMenuLabel => 'Tur ghidat';
+
+  @override
+  String get walkthroughSkip => 'Sari peste';
+
+  @override
+  String get walkthroughNext => 'Următorul';
+
+  @override
+  String get walkthroughBack => 'Înapoi';
+
+  @override
+  String get walkthroughFinish => 'Începe';
+
+  @override
+  String walkthroughStepCounter(int current, int total) {
+    return 'Pasul $current din $total';
+  }
+
+  @override
+  String get walkthroughWelcomeTitle => 'Bine ai venit la NutriZen!';
+
+  @override
+  String get walkthroughWelcomeDesc =>
+      'Tabloul tău de bord reunește caloriile, macronutrienții, hidratarea, activitatea și seria zilnică dintr-o privire.';
+
+  @override
+  String get walkthroughWelcomeTip1 =>
+      'Urmărește zilnic obiectivele de nutriție și consumul de apă.';
+
+  @override
+  String get walkthroughWelcomeTip2 =>
+      'Menține seria zilnică pentru a debloca recompense.';
+
+  @override
+  String get walkthroughMealsTitle => 'Jurnal Mese și Scanner';
+
+  @override
+  String get walkthroughMealsDesc =>
+      'Înregistrează mesele rapid, scanează coduri de bare și creează propriile rețete echilibrate.';
+
+  @override
+  String get walkthroughMealsTip1 =>
+      'Scanează un cod de bare pentru Nutri-Score, aditivi și impact ecologic.';
+
+  @override
+  String get walkthroughMealsTip2 =>
+      'Creează rețete personalizate cu calcul automat al macronutrienților.';
+
+  @override
+  String get walkthroughMenusTitle => 'Planificare Meniuri și AI';
+
+  @override
+  String get walkthroughMenusDesc =>
+      'Planifică-ți săptămâna alimentară și primește sugestii adaptate obiectivelor tale.';
+
+  @override
+  String get walkthroughMenusTip1 =>
+      'Generează idei de meniuri echilibrate dintr-un singur tap cu AI.';
+
+  @override
+  String get walkthroughMenusTip2 =>
+      'Adaugă orice masă planificată direct în jurnalul zilei.';
+
+  @override
+  String get walkthroughActivitiesTitle => 'Activități, Pași și Antrenamente';
+
+  @override
+  String get walkthroughActivitiesDesc =>
+      'Monitorizează pașii zilnici, antrenamentele și caloriile arse pentru un echilibru energetic optim.';
+
+  @override
+  String get walkthroughActivitiesTip1 =>
+      'Explorează biblioteca de exerciții pentru a-ți înregistra antrenamentele.';
+
+  @override
+  String get walkthroughActivitiesTip2 =>
+      'Sincronizează datele de sănătate pentru urmărire automată.';
+
+  @override
+  String get walkthroughFastingTitle => 'Post Intermitent';
+
+  @override
+  String get walkthroughFastingDesc =>
+      'Alege protocolul dorit (16:8, 18:6, 20:4...) și urmărește cronometrul și fazele metabolice.';
+
+  @override
+  String get walkthroughFastingTip1 =>
+      'Pornește și oprește sesiunile de post cu o singură atingere.';
+
+  @override
+  String get walkthroughFastingTip2 =>
+      'Consultă istoricul și urmează un program lunar personalizat.';
+
+  @override
+  String get walkthroughProgressTitle => 'Evoluție, Insigne și Comunitate';
+
+  @override
+  String get walkthroughProgressDesc =>
+      'Vizualizează graficele de greutate și calorii, deblochează insigne și motivează-te cu prietenii.';
+
+  @override
+  String get walkthroughProgressTip1 =>
+      'Personalizează filele și tema oricând din meniu.';
+
+  @override
+  String get walkthroughProgressTip2 =>
+      'Poți revedea acest tur ghidat oricând din Setări.';
+
+  @override
+  String get settingsAppAndSupportTitle => 'Aplicație și Suport';
+
+  @override
+  String get settingsRateAppTitle => 'Evaluează NutriZen';
+
+  @override
+  String get settingsRateAppSubtitle =>
+      'Susține-ne lăsând o evaluare pe Google Play';
+
+  @override
+  String get settingsShareAppTitle => 'Distribuie aplicația';
+
+  @override
+  String get settingsShareAppSubtitle =>
+      'Recomandă NutriZen prietenilor și familiei';
+
+  @override
+  String get settingsWalkthroughTitle => 'Tur ghidat';
+
+  @override
+  String get settingsWalkthroughSubtitle =>
+      'Revezi tutorialul interactiv al funcțiilor';
+
+  @override
+  String get settingsFeedbackTitle => 'Trimite feedback';
+
+  @override
+  String get settingsFeedbackSubtitle =>
+      'Trimite sugestii sau raportează o problemă';
+
+  @override
+  String get settingsCustomizeTabs => 'Personalizează filele';
+
+  @override
+  String shareAppMessage(String url) {
+    return 'Descoperă NutriZen, aplicația completă pentru nutriție, mese, antrenamente și post intermitent! Descarcă aici: $url';
+  }
+
+  @override
+  String get shareAppSubject => 'Descoperă NutriZen!';
+
+  @override
+  String get feedbackDialogTitle => 'Părerea ta contează';
+
+  @override
+  String get feedbackDialogSubtitle =>
+      'Ajută-ne să îmbunătățim NutriZen trimițând ideile sau observațiile tale.';
+
+  @override
+  String get feedbackCategorySuggestion => 'Sugestie';
+
+  @override
+  String get feedbackCategoryBug => 'Problemă';
+
+  @override
+  String get feedbackCategoryQuestion => 'Întrebare';
+
+  @override
+  String get feedbackCategoryOther => 'Altele';
+
+  @override
+  String get feedbackMessageHint => 'Descrie sugestia sau observația ta...';
+
+  @override
+  String get feedbackEmptyError =>
+      'Te rugăm să introduci un mesaj înainte de trimitere.';
+
+  @override
+  String get feedbackSentSuccess => 'Mulțumim! Feedback-ul tău a fost trimis.';
+
+  @override
+  String get feedbackSentError =>
+      'Nu s-a putut trimite feedback-ul acum. Încearcă mai târziu.';
 }

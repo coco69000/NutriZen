@@ -2228,4 +2228,188 @@ class AppLocalizationsCs extends AppLocalizations {
   String notifEncouragementSentBody(String name) {
     return 'Poslali jste sílu uživateli $name!';
   }
+
+  @override
+  String get walkthroughMenuLabel => 'Průvodce aplikací';
+
+  @override
+  String get walkthroughSkip => 'Přeskočit';
+
+  @override
+  String get walkthroughNext => 'Další';
+
+  @override
+  String get walkthroughBack => 'Zpět';
+
+  @override
+  String get walkthroughFinish => 'Začít';
+
+  @override
+  String walkthroughStepCounter(int current, int total) {
+    return 'Krok $current z $total';
+  }
+
+  @override
+  String get walkthroughWelcomeTitle => 'Vítejte v NutriZen!';
+
+  @override
+  String get walkthroughWelcomeDesc =>
+      'Váš přehled spojuje kalorie, makra, pitný režim, aktivitu a denní sérii na jednom místě.';
+
+  @override
+  String get walkthroughWelcomeTip1 =>
+      'Sledujte své denní výživové cíle a hydrataci každý den.';
+
+  @override
+  String get walkthroughWelcomeTip2 =>
+      'Udržujte denní sérii a odemykejte bonusové odměny.';
+
+  @override
+  String get walkthroughMealsTitle => 'Sledování Jídel a Skener';
+
+  @override
+  String get walkthroughMealsDesc =>
+      'Zapisujte jídla během pár sekund, skenujte čárové kódy a vytvářejte vlastní vyvážené recepty.';
+
+  @override
+  String get walkthroughMealsTip1 =>
+      'Naskenujte čárový kód a zjistěte Nutri-Score, aditiva a ekologický dopad.';
+
+  @override
+  String get walkthroughMealsTip2 =>
+      'Vytvářejte vlastní recepty s automatickým výpočtem maker.';
+
+  @override
+  String get walkthroughMenusTitle => 'Jídelníček a AI Kouč';
+
+  @override
+  String get walkthroughMenusDesc =>
+      'Naplánujte si týdenní jídelníček a získejte návrhy jídel přesně podle svých cílů.';
+
+  @override
+  String get walkthroughMenusTip1 =>
+      'Vygenerujte vyvážené nápady na jídla jedním klepnutím s AI.';
+
+  @override
+  String get walkthroughMenusTip2 =>
+      'Přidejte naplánované jídlo rovnou do denního deníku.';
+
+  @override
+  String get walkthroughActivitiesTitle => 'Aktivity, Kroky a Cvičení';
+
+  @override
+  String get walkthroughActivitiesDesc =>
+      'Sledujte denní kroky, tréninky a spálené kalorie pro vyvážený energetický výdej.';
+
+  @override
+  String get walkthroughActivitiesTip1 =>
+      'Prozkoumejte knihovnu cviků a zaznamenávejte své tréninky.';
+
+  @override
+  String get walkthroughActivitiesTip2 =>
+      'Synchronizujte zdravotní data pro automatické sledování.';
+
+  @override
+  String get walkthroughFastingTitle => 'Přerušovaný Půst';
+
+  @override
+  String get walkthroughFastingDesc =>
+      'Vyberte si režim (16:8, 18:6, 20:4...) a sledujte živý časovač i metabolické fáze.';
+
+  @override
+  String get walkthroughFastingTip1 =>
+      'Spusťte a ukončete půst jediným klepnutím.';
+
+  @override
+  String get walkthroughFastingTip2 =>
+      'Prohlížejte historii a sledujte měsíční program půstu.';
+
+  @override
+  String get walkthroughProgressTitle => 'Vývoj, Odznaky a Komunita';
+
+  @override
+  String get walkthroughProgressDesc =>
+      'Sledujte grafy hmotnosti a kalorií, získávejte odznaky a motivujte se s přáteli.';
+
+  @override
+  String get walkthroughProgressTip1 =>
+      'Přizpůsobte si záložky a motiv kdykoli v menu.';
+
+  @override
+  String get walkthroughProgressTip2 =>
+      'Tohoto průvodce si můžete kdykoli znovu spustit v Nastavení.';
+
+  @override
+  String get settingsAppAndSupportTitle => 'Aplikace a Podpora';
+
+  @override
+  String get settingsRateAppTitle => 'Ohodnotit NutriZen';
+
+  @override
+  String get settingsRateAppSubtitle =>
+      'Podpořte nás hodnocením v obchodě Google Play';
+
+  @override
+  String get settingsShareAppTitle => 'Sdílet aplikaci';
+
+  @override
+  String get settingsShareAppSubtitle => 'Doporučte NutriZen přátelům a rodině';
+
+  @override
+  String get settingsWalkthroughTitle => 'Průvodce aplikací';
+
+  @override
+  String get settingsWalkthroughSubtitle =>
+      'Znovu spustit interaktivní ukázku funkcí';
+
+  @override
+  String get settingsFeedbackTitle => 'Odeslat zpětnou vazbu';
+
+  @override
+  String get settingsFeedbackSubtitle =>
+      'Podělte se o návrhy nebo nahlaste problém';
+
+  @override
+  String get settingsCustomizeTabs => 'Přizpůsobit záložky';
+
+  @override
+  String shareAppMessage(String url) {
+    return 'Vyzkoušej NutriZen – chytrou aplikaci pro sledování výživy, jídel, cvičení a přerušovaného půstu! Stáhni si ji zde: $url';
+  }
+
+  @override
+  String get shareAppSubject => 'Vyzkoušej NutriZen!';
+
+  @override
+  String get feedbackDialogTitle => 'Váš názor je důležitý';
+
+  @override
+  String get feedbackDialogSubtitle =>
+      'Pomozte nám vylepšit NutriZen svými nápady nebo připomínkami.';
+
+  @override
+  String get feedbackCategorySuggestion => 'Návrh';
+
+  @override
+  String get feedbackCategoryBug => 'Problém';
+
+  @override
+  String get feedbackCategoryQuestion => 'Dotaz';
+
+  @override
+  String get feedbackCategoryOther => 'Jiné';
+
+  @override
+  String get feedbackMessageHint => 'Popište svůj návrh nebo připomínku...';
+
+  @override
+  String get feedbackEmptyError => 'Před odesláním prosím napište zprávu.';
+
+  @override
+  String get feedbackSentSuccess =>
+      'Děkujeme! Vaše zpětná vazba byla odeslána.';
+
+  @override
+  String get feedbackSentError =>
+      'Zpětnou vazbu se nyní nepodařilo odeslat. Zkuste to později.';
 }
