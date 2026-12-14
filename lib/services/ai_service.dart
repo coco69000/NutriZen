@@ -64,7 +64,26 @@ class AIService {
       final currentLocale = PlatformDispatcher.instance.locale.languageCode.toLowerCase();
       String localizedPrompt = prompt;
       if (currentLocale != 'fr') {
-        localizedPrompt = "$prompt\n\n[SYSTEM LOCALIZATION DIRECTIVE: The user's device language is '$currentLocale'. You MUST write all titles, meal names, descriptions, coaching advice, and human-readable text strictly in '$currentLocale'. Retain all strict JSON keys as originally specified.]";
+        const localeNames = {
+          'en': 'English',
+          'es': 'Spanish (Español)',
+          'de': 'German (Deutsch)',
+          'it': 'Italian (Italiano)',
+          'pt': 'Portuguese (Português)',
+          'nl': 'Dutch (Nederlands)',
+          'pl': 'Polish (Polski)',
+          'ro': 'Romanian (Română)',
+          'cs': 'Czech (Čeština)',
+          'da': 'Danish (Dansk)',
+          'el': 'Greek (Ελληνικά)',
+          'fi': 'Finnish (Suomi)',
+          'no': 'Norwegian (Norsk)',
+          'sv': 'Swedish (Svenska)',
+          'ja': 'Japanese (日本語)',
+          'ko': 'Korean (한국어)',
+        };
+        final langLabel = localeNames[currentLocale] ?? currentLocale;
+        localizedPrompt = "$prompt\n\n[SYSTEM LOCALIZATION DIRECTIVE: The user's device language is $langLabel (code: '$currentLocale'). You MUST write all titles, meal names, descriptions, coaching advice, and human-readable text strictly in $langLabel. Retain all strict JSON keys as originally specified.]";
       }
 
       final HttpsCallable callable = _functions.httpsCallable(

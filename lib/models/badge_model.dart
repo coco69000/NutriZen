@@ -103,6 +103,20 @@ class BadgeItem {
         return l10n.badgeSocialChallengeJoinTitle;
       case 'social_podium':
         return l10n.badgeSocialPodiumTitle;
+      case 'social_duel_win':
+        return l10n.badgeSocialDuelWinTitle;
+      case 'meal_planner_5':
+        return l10n.badgeMealPlanner5Title;
+      case 'fridge_chef':
+        return l10n.badgeFridgeChefTitle;
+      case 'fasting_master_10':
+        return l10n.badgeFastingMaster10Title;
+      case 'workout_streak_5':
+        return l10n.badgeWorkoutStreak5Title;
+      case 'scan_master_20':
+        return l10n.badgeScanMaster20Title;
+      case 'weight_tracker_5':
+        return l10n.badgeWeightTracker5Title;
       default:
         return title;
     }
@@ -150,6 +164,20 @@ class BadgeItem {
         return l10n.badgeSocialChallengeJoinDesc;
       case 'social_podium':
         return l10n.badgeSocialPodiumDesc;
+      case 'social_duel_win':
+        return l10n.badgeSocialDuelWinDesc;
+      case 'meal_planner_5':
+        return l10n.badgeMealPlanner5Desc;
+      case 'fridge_chef':
+        return l10n.badgeFridgeChefDesc;
+      case 'fasting_master_10':
+        return l10n.badgeFastingMaster10Desc;
+      case 'workout_streak_5':
+        return l10n.badgeWorkoutStreak5Desc;
+      case 'scan_master_20':
+        return l10n.badgeScanMaster20Desc;
+      case 'weight_tracker_5':
+        return l10n.badgeWeightTracker5Desc;
       default:
         return description;
     }

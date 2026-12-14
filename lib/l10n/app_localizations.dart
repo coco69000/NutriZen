@@ -14,6 +14,8 @@ import 'app_localizations_es.dart';
 import 'app_localizations_fi.dart';
 import 'app_localizations_fr.dart';
 import 'app_localizations_it.dart';
+import 'app_localizations_ja.dart';
+import 'app_localizations_ko.dart';
 import 'app_localizations_nl.dart';
 import 'app_localizations_no.dart';
 import 'app_localizations_pl.dart';
@@ -116,6 +118,8 @@ abstract class AppLocalizations {
     Locale('fi'),
     Locale('fr'),
     Locale('it'),
+    Locale('ja'),
+    Locale('ko'),
     Locale('nl'),
     Locale('no'),
     Locale('pl'),
@@ -4425,6 +4429,888 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Impossible d\'envoyer le retour pour le moment. Réessayez plus tard.'**
   String get feedbackSentError;
+
+  /// No description provided for @badgeSocialDuelWinTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Champion de Duel'**
+  String get badgeSocialDuelWinTitle;
+
+  /// No description provided for @badgeSocialDuelWinDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Remporter un duel face à un ami.'**
+  String get badgeSocialDuelWinDesc;
+
+  /// No description provided for @badgeMealPlanner5Title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Organisateur Culinaire'**
+  String get badgeMealPlanner5Title;
+
+  /// No description provided for @badgeMealPlanner5Desc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Planifier 5 repas dans votre calendrier Menus & IA.'**
+  String get badgeMealPlanner5Desc;
+
+  /// No description provided for @badgeFridgeChefTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chef Anti-Gaspi'**
+  String get badgeFridgeChefTitle;
+
+  /// No description provided for @badgeFridgeChefDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créer une recette avec le mode Vide-Frigo IA.'**
+  String get badgeFridgeChefDesc;
+
+  /// No description provided for @badgeFastingMaster10Title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Maître du Jeûne'**
+  String get badgeFastingMaster10Title;
+
+  /// No description provided for @badgeFastingMaster10Desc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compléter 10 sessions de jeûne au total.'**
+  String get badgeFastingMaster10Desc;
+
+  /// No description provided for @badgeWorkoutStreak5Title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Athlète Régulier'**
+  String get badgeWorkoutStreak5Title;
+
+  /// No description provided for @badgeWorkoutStreak5Desc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer 5 séances d\'activité physique.'**
+  String get badgeWorkoutStreak5Desc;
+
+  /// No description provided for @badgeScanMaster20Title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Scanner Pro'**
+  String get badgeScanMaster20Title;
+
+  /// No description provided for @badgeScanMaster20Desc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Scanner 20 produits alimentaires différents.'**
+  String get badgeScanMaster20Desc;
+
+  /// No description provided for @badgeWeightTracker5Title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suivi Rigoureux'**
+  String get badgeWeightTracker5Title;
+
+  /// No description provided for @badgeWeightTracker5Desc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer 5 pesées dans l\'onglet Évolution.'**
+  String get badgeWeightTracker5Desc;
+
+  /// No description provided for @notifChannelHealthName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Santé & Métabolisme'**
+  String get notifChannelHealthName;
+
+  /// No description provided for @notifChannelHealthDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Conseils nutritionnels et prévention'**
+  String get notifChannelHealthDesc;
+
+  /// No description provided for @notifChannelFastingName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suivi du Jeûne'**
+  String get notifChannelFastingName;
+
+  /// No description provided for @notifChannelFastingDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Alertes de début, fin et étapes métaboliques du jeûne'**
+  String get notifChannelFastingDesc;
+
+  /// No description provided for @notifChannelFastingOngoingName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jeûne en cours (silencieux)'**
+  String get notifChannelFastingOngoingName;
+
+  /// No description provided for @notifChannelFastingOngoingDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Notification persistante avec compte à rebours du jeûne'**
+  String get notifChannelFastingOngoingDesc;
+
+  /// No description provided for @notifChannelSocialName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Social & Duels'**
+  String get notifChannelSocialName;
+
+  /// No description provided for @notifChannelSocialDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Défis reçus, encouragements et victoires entre amis'**
+  String get notifChannelSocialDesc;
+
+  /// No description provided for @notifFastingGoalReachedTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jeûne terminé 🎉'**
+  String get notifFastingGoalReachedTitle;
+
+  /// No description provided for @notifFastingOngoingTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jeûne en cours ⏱️'**
+  String get notifFastingOngoingTitle;
+
+  /// No description provided for @notifFastingGoalReachedBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Objectif atteint ({time}) • Vous pouvez rompre le jeûne'**
+  String notifFastingGoalReachedBody(String time);
+
+  /// No description provided for @notifFastingOngoingBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fin prévue à {time} • Progression : {percent}%'**
+  String notifFastingOngoingBody(String time, String percent);
+
+  /// No description provided for @timeAgoJustNow.
+  ///
+  /// In fr, this message translates to:
+  /// **'À l\'instant'**
+  String get timeAgoJustNow;
+
+  /// No description provided for @timeAgoMinutes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il y a {count} min'**
+  String timeAgoMinutes(String count);
+
+  /// No description provided for @timeAgoHours.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il y a {count}h'**
+  String timeAgoHours(String count);
+
+  /// No description provided for @timeAgoDays.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il y a {count}j'**
+  String timeAgoDays(String count);
+
+  /// No description provided for @socialUsernameLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pseudo (ou e-mail)'**
+  String get socialUsernameLabel;
+
+  /// No description provided for @socialUsernameHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ex: AlexFit'**
+  String get socialUsernameHint;
+
+  /// No description provided for @socialUserNotFound.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun utilisateur trouvé avec ce pseudo.'**
+  String get socialUserNotFound;
+
+  /// No description provided for @unitHours.
+  ///
+  /// In fr, this message translates to:
+  /// **'heures'**
+  String get unitHours;
+
+  /// No description provided for @unitSteps.
+  ///
+  /// In fr, this message translates to:
+  /// **'pas'**
+  String get unitSteps;
+
+  /// No description provided for @onboardingAthleteGoalHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'En tant que sportif/ve, choisissez l\'objectif qui correspond à votre phase actuelle (prise de masse, maintien, sèche).'**
+  String get onboardingAthleteGoalHint;
+
+  /// No description provided for @onboardingNormalWeightGoalHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre poids est dans la norme. Choisissez l\'objectif qui correspond le mieux à vos attentes.'**
+  String get onboardingNormalWeightGoalHint;
+
+  /// No description provided for @onboardingMeasurementsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisissez vos mensurations en cm :'**
+  String get onboardingMeasurementsTitle;
+
+  /// No description provided for @onboardingNeckLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tour de cou (cm)'**
+  String get onboardingNeckLabel;
+
+  /// No description provided for @onboardingWaistLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tour de taille (cm) - au nombril'**
+  String get onboardingWaistLabel;
+
+  /// No description provided for @onboardingHipsLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tour de hanches (cm) - au plus large'**
+  String get onboardingHipsLabel;
+
+  /// No description provided for @commonCalculate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Calculer'**
+  String get commonCalculate;
+
+  /// No description provided for @onboardingHealthHypertension.
+  ///
+  /// In fr, this message translates to:
+  /// **'Hypertension'**
+  String get onboardingHealthHypertension;
+
+  /// No description provided for @onboardingHealthCeliac.
+  ///
+  /// In fr, this message translates to:
+  /// **'Maladie Cœliaque'**
+  String get onboardingHealthCeliac;
+
+  /// No description provided for @onboardingHealthAllergies.
+  ///
+  /// In fr, this message translates to:
+  /// **'Allergies'**
+  String get onboardingHealthAllergies;
+
+  /// No description provided for @onboardingMedicalDisclaimer.
+  ///
+  /// In fr, this message translates to:
+  /// **'NutriZen ne dispense pas d\'avis médical. Consultez un professionnel de santé avant tout changement diététique ou jeûne prolongé.'**
+  String get onboardingMedicalDisclaimer;
+
+  /// No description provided for @onboardingAcceptTermsPrefix.
+  ///
+  /// In fr, this message translates to:
+  /// **'J\'accepte sans réserve les '**
+  String get onboardingAcceptTermsPrefix;
+
+  /// No description provided for @menuScheduleMealTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Planifier : {name}'**
+  String menuScheduleMealTitle(String name);
+
+  /// No description provided for @menuDateLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Date'**
+  String get menuDateLabel;
+
+  /// No description provided for @menuMealTypeLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Type de repas'**
+  String get menuMealTypeLabel;
+
+  /// No description provided for @menuCategoryMain.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plat'**
+  String get menuCategoryMain;
+
+  /// No description provided for @menuCategorySeafood.
+  ///
+  /// In fr, this message translates to:
+  /// **'Poisson'**
+  String get menuCategorySeafood;
+
+  /// No description provided for @menuCategoryDessert.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dessert'**
+  String get menuCategoryDessert;
+
+  /// No description provided for @menuFridgeOtherLeftovers.
+  ///
+  /// In fr, this message translates to:
+  /// **'Autres restes (optionnel)'**
+  String get menuFridgeOtherLeftovers;
+
+  /// No description provided for @menuFridgeOtherLeftoversHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ex: courgette, reste de saumon, mozzarella'**
+  String get menuFridgeOtherLeftoversHint;
+
+  /// No description provided for @menuFridgePlanFor.
+  ///
+  /// In fr, this message translates to:
+  /// **'Planifier pour'**
+  String get menuFridgePlanFor;
+
+  /// No description provided for @menuFridgeBannerTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'J\'ai ces ingrédients dans mon frigo...'**
+  String get menuFridgeBannerTitle;
+
+  /// No description provided for @menuRecipeAddedToPlan.
+  ///
+  /// In fr, this message translates to:
+  /// **'Recette \"{name}\" ajoutée à votre Plan du {date} !'**
+  String menuRecipeAddedToPlan(String name, String date);
+
+  /// No description provided for @menuAddedToCalories.
+  ///
+  /// In fr, this message translates to:
+  /// **'\"{name}\" ({calories} kcal) ajouté à l\'onglet Calories !'**
+  String menuAddedToCalories(String name, String calories);
+
+  /// No description provided for @menuAddedOneMoreToCalories.
+  ///
+  /// In fr, this message translates to:
+  /// **'+1 \"{name}\" ajouté aux Calories (×{count})'**
+  String menuAddedOneMoreToCalories(String name, String count);
+
+  /// No description provided for @menuAddToCaloriesBtn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter aux Calories'**
+  String get menuAddToCaloriesBtn;
+
+  /// No description provided for @menuViewRecipeBtn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir la recette'**
+  String get menuViewRecipeBtn;
+
+  /// No description provided for @menuPlanThisMealBtn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Planifier ce repas'**
+  String get menuPlanThisMealBtn;
+
+  /// No description provided for @menuRemoveFromPlanTooltip.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer du plan'**
+  String get menuRemoveFromPlanTooltip;
+
+  /// No description provided for @menuNoSuggestionsToday.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune suggestion aujourd\'hui, vérifiez votre connexion.'**
+  String get menuNoSuggestionsToday;
+
+  /// No description provided for @exerciseForceLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Force : {force}'**
+  String exerciseForceLabel(String force);
+
+  /// No description provided for @activityTypeRunning.
+  ///
+  /// In fr, this message translates to:
+  /// **'Course'**
+  String get activityTypeRunning;
+
+  /// No description provided for @activityTypeWalking.
+  ///
+  /// In fr, this message translates to:
+  /// **'Marche'**
+  String get activityTypeWalking;
+
+  /// No description provided for @activityTypeStrength.
+  ///
+  /// In fr, this message translates to:
+  /// **'Musculation'**
+  String get activityTypeStrength;
+
+  /// No description provided for @activityTypeCycling.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vélo'**
+  String get activityTypeCycling;
+
+  /// No description provided for @activityTypeYoga.
+  ///
+  /// In fr, this message translates to:
+  /// **'Yoga'**
+  String get activityTypeYoga;
+
+  /// No description provided for @activityTypeSwimming.
+  ///
+  /// In fr, this message translates to:
+  /// **'Natation'**
+  String get activityTypeSwimming;
+
+  /// No description provided for @activityDescriptionLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Description'**
+  String get activityDescriptionLabel;
+
+  /// No description provided for @activitySportNameOptional.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom du sport (optionnel)'**
+  String get activitySportNameOptional;
+
+  /// No description provided for @activityEditTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier l\'activité'**
+  String get activityEditTitle;
+
+  /// No description provided for @activityNameLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom de l\'activité'**
+  String get activityNameLabel;
+
+  /// No description provided for @activityCaloriesCustomLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Calories brûlées (personnalisé)'**
+  String get activityCaloriesCustomLabel;
+
+  /// No description provided for @activityAiPlanVipTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre Plan d\'Entraînement IA (VIP)'**
+  String get activityAiPlanVipTitle;
+
+  /// No description provided for @activityAiPlanLoading.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'IA prépare votre plan d\'entraînement...'**
+  String get activityAiPlanLoading;
+
+  /// No description provided for @activityGenerateTodayPlan.
+  ///
+  /// In fr, this message translates to:
+  /// **'Générer un plan pour aujourd\'hui'**
+  String get activityGenerateTodayPlan;
+
+  /// No description provided for @activityClearPlan.
+  ///
+  /// In fr, this message translates to:
+  /// **'Effacer le plan'**
+  String get activityClearPlan;
+
+  /// No description provided for @activityDescribeForAi.
+  ///
+  /// In fr, this message translates to:
+  /// **'Décrire votre activité pour l\'IA'**
+  String get activityDescribeForAi;
+
+  /// No description provided for @activityDescribeExample.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ex: \"45min de course intense en côte\"'**
+  String get activityDescribeExample;
+
+  /// No description provided for @activityAiAnalyzing.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'IA analyse votre séance de sport...'**
+  String get activityAiAnalyzing;
+
+  /// No description provided for @aiThinkingBackground.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'IA réfléchit en arrière-plan...'**
+  String get aiThinkingBackground;
+
+  /// No description provided for @commonApplyChanges.
+  ///
+  /// In fr, this message translates to:
+  /// **'Appliquer les modifications'**
+  String get commonApplyChanges;
+
+  /// No description provided for @commonSaveChanges.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegarder les modifications'**
+  String get commonSaveChanges;
+
+  /// No description provided for @commonSaveGoals.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegarder les objectifs'**
+  String get commonSaveGoals;
+
+  /// No description provided for @commonFinish.
+  ///
+  /// In fr, this message translates to:
+  /// **'Terminer'**
+  String get commonFinish;
+
+  /// No description provided for @commonOptions.
+  ///
+  /// In fr, this message translates to:
+  /// **'Options'**
+  String get commonOptions;
+
+  /// No description provided for @commonName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom'**
+  String get commonName;
+
+  /// No description provided for @streakKeepGoingBtn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Poursuivre mes efforts'**
+  String get streakKeepGoingBtn;
+
+  /// No description provided for @streakReachDays.
+  ///
+  /// In fr, this message translates to:
+  /// **'Atteindre {days} jours'**
+  String streakReachDays(String days);
+
+  /// No description provided for @dashboardAdd1Liter.
+  ///
+  /// In fr, this message translates to:
+  /// **'+ 1 Litre (Gourde)'**
+  String get dashboardAdd1Liter;
+
+  /// No description provided for @dashboardFullAiReview.
+  ///
+  /// In fr, this message translates to:
+  /// **'Obtenir un bilan complet par l\'IA'**
+  String get dashboardFullAiReview;
+
+  /// No description provided for @dashboardAiPreparingChallenge.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'IA prépare votre défi du jour...'**
+  String get dashboardAiPreparingChallenge;
+
+  /// No description provided for @dashboardMysteryChallenge.
+  ///
+  /// In fr, this message translates to:
+  /// **'Défi mystère'**
+  String get dashboardMysteryChallenge;
+
+  /// No description provided for @dashboardAiLimitToday.
+  ///
+  /// In fr, this message translates to:
+  /// **'Limite d\'appels IA atteinte pour aujourd\'hui.'**
+  String get dashboardAiLimitToday;
+
+  /// No description provided for @dashboardAiError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Oups, l\'IA a rencontré une erreur : {error}'**
+  String dashboardAiError(String error);
+
+  /// No description provided for @fastingOvertimeTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jeûne en dépassement !'**
+  String get fastingOvertimeTitle;
+
+  /// No description provided for @fastingOvertimeBy.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dépassé de {duration}'**
+  String fastingOvertimeBy(String duration);
+
+  /// No description provided for @fastingStartedOn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Débuté le {date}'**
+  String fastingStartedOn(String date);
+
+  /// No description provided for @fastingEndAtTime.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fin : {time}'**
+  String fastingEndAtTime(String time);
+
+  /// No description provided for @fastingUpcomingStage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Étape à venir...'**
+  String get fastingUpcomingStage;
+
+  /// No description provided for @fastingBrokenAdvice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jeûne rompu. Réalimentez-vous doucement (bouillon d\'os, légumes cuits).'**
+  String get fastingBrokenAdvice;
+
+  /// No description provided for @foodNameLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom de l\'aliment'**
+  String get foodNameLabel;
+
+  /// No description provided for @foodCarbsG.
+  ///
+  /// In fr, this message translates to:
+  /// **'Glucides (g)'**
+  String get foodCarbsG;
+
+  /// No description provided for @foodFatsG.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lipides (g)'**
+  String get foodFatsG;
+
+  /// No description provided for @foodManualAddTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajout Manuel'**
+  String get foodManualAddTitle;
+
+  /// No description provided for @foodEditTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier l\'aliment'**
+  String get foodEditTitle;
+
+  /// No description provided for @foodEstimateBtn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Estimer'**
+  String get foodEstimateBtn;
+
+  /// No description provided for @foodTakePhoto.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prendre une photo'**
+  String get foodTakePhoto;
+
+  /// No description provided for @foodChooseGallery.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir depuis la galerie'**
+  String get foodChooseGallery;
+
+  /// No description provided for @foodAnalyzingPhoto.
+  ///
+  /// In fr, this message translates to:
+  /// **'Analyse de l\'assiette par IA en cours...'**
+  String get foodAnalyzingPhoto;
+
+  /// No description provided for @foodPhotoLimitToday.
+  ///
+  /// In fr, this message translates to:
+  /// **'Limite de 1 analyse photo IA/jour atteinte.'**
+  String get foodPhotoLimitToday;
+
+  /// No description provided for @foodUpdatedToast.
+  ///
+  /// In fr, this message translates to:
+  /// **'\"{name}\" mis à jour ({calories} kcal).'**
+  String foodUpdatedToast(String name, String calories);
+
+  /// No description provided for @scanRescan.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rescanner'**
+  String get scanRescan;
+
+  /// No description provided for @scanAiAnalyzing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Analyse santé & environnementale par l\'IA...'**
+  String get scanAiAnalyzing;
+
+  /// No description provided for @scanIngredientsAiTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Analyse des Ingrédients par l\'IA'**
+  String get scanIngredientsAiTitle;
+
+  /// No description provided for @scanClickImpactDetail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cliquez pour voir le détail de l\'impact'**
+  String get scanClickImpactDetail;
+
+  /// No description provided for @profileMealsPerDayLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Combien de repas par jour ?'**
+  String get profileMealsPerDayLabel;
+
+  /// No description provided for @profileMealsCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} repas'**
+  String profileMealsCount(String count);
+
+  /// No description provided for @profileGoalTypeLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Type d\'objectif'**
+  String get profileGoalTypeLabel;
+
+  /// No description provided for @profileConfirmPasswordTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmez votre mot de passe'**
+  String get profileConfirmPasswordTitle;
+
+  /// No description provided for @recipeNameHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom de la recette (ex: Lasagnes)'**
+  String get recipeNameHint;
+
+  /// No description provided for @recipeIngredientName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom de l\'ingrédient'**
+  String get recipeIngredientName;
+
+  /// No description provided for @recipeMissingFields.
+  ///
+  /// In fr, this message translates to:
+  /// **'Veuillez donner un nom à la recette et ajouter au moins un ingrédient.'**
+  String get recipeMissingFields;
+
+  /// No description provided for @subOpenManagement.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir la gestion'**
+  String get subOpenManagement;
+
+  /// No description provided for @subSave20AnnualSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Économisez jusqu\'à 20% par rapport au mensuel'**
+  String get subSave20AnnualSubtitle;
+
+  /// No description provided for @subStartAnnualBtn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Démarrer avec -20% ({price}/an)'**
+  String subStartAnnualBtn(String price);
+
+  /// No description provided for @subTermsShort.
+  ///
+  /// In fr, this message translates to:
+  /// **'CGU & CLUF'**
+  String get subTermsShort;
+
+  /// No description provided for @evolutionEnterValidWeight.
+  ///
+  /// In fr, this message translates to:
+  /// **'Veuillez entrer un poids valide.'**
+  String get evolutionEnterValidWeight;
+
+  /// No description provided for @evolutionStartVisualJournal.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prenez une photo aujourd\'hui pour démarrer votre journal visuel !'**
+  String get evolutionStartVisualJournal;
+
+  /// No description provided for @fastingPlan1212Desc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le point de départ idéal pour découvrir le jeûne intermittent et aligner son horloge biologique.'**
+  String get fastingPlan1212Desc;
+
+  /// No description provided for @fastingPlan1410Desc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une étape douce pour augmenter progressivement la durée du jeûne et ses bénéfices.'**
+  String get fastingPlan1410Desc;
+
+  /// No description provided for @fastingPlan168Desc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le plan le plus populaire, équilibré pour la perte de poids et le bien-être métabolique.'**
+  String get fastingPlan168Desc;
+
+  /// No description provided for @fastingPlan186Desc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Approfondit les bénéfices du 16:8 avec une fenêtre d\'alimentation plus courte.'**
+  String get fastingPlan186Desc;
+
+  /// No description provided for @fastingPlan204Desc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un jeûne plus intense pour ceux qui cherchent à maximiser l\'autophagie et la perte de graisse.'**
+  String get fastingPlan204Desc;
+
+  /// No description provided for @fastingPlanOmadDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un seul repas par jour. Maximise les effets du jeûne. Recommandé aux jeûneurs expérimentés.'**
+  String get fastingPlanOmadDesc;
+
+  /// No description provided for @fastingPlan36hDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un jeûne prolongé (1 jour sur 2) pour un reset métabolique profond. À n\'effectuer qu\'occasionnellement.'**
+  String get fastingPlan36hDesc;
+
+  /// No description provided for @fastingStageAnabolismDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le corps digère et utilise l\'énergie du dernier repas. Le taux d\'insuline est élevé.'**
+  String get fastingStageAnabolismDesc;
+
+  /// No description provided for @fastingStageCatabolismDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le corps a fini de digérer. Les réserves de glycogène sont utilisées pour l\'énergie. L\'insuline baisse.'**
+  String get fastingStageCatabolismDesc;
+
+  /// No description provided for @fastingStageKetosisDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les réserves de glycogène s\'épuisent. Le corps commence à brûler les graisses stockées (cétones).'**
+  String get fastingStageKetosisDesc;
+
+  /// No description provided for @fastingStageAutophagyDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le processus de nettoyage cellulaire démarre, recyclant les vieilles cellules pour régénérer le corps.'**
+  String get fastingStageAutophagyDesc;
+
+  /// No description provided for @fastingStageGrowthHormoneTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Hormone de Croissance (24h+)'**
+  String get fastingStageGrowthHormoneTitle;
+
+  /// No description provided for @fastingStageGrowthHormoneDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pic de production de l\'hormone de croissance, favorisant la réparation musculaire et la combustion des graisses.'**
+  String get fastingStageGrowthHormoneDesc;
+
+  /// No description provided for @fastingStageRegenerationDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'autophagie est à son maximum, favorisant une régénération cellulaire profonde.'**
+  String get fastingStageRegenerationDesc;
 }
 
 class _AppLocalizationsDelegate
@@ -4447,6 +5333,8 @@ class _AppLocalizationsDelegate
     'fi',
     'fr',
     'it',
+    'ja',
+    'ko',
     'nl',
     'no',
     'pl',
@@ -4480,6 +5368,10 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
       return AppLocalizationsFr();
     case 'it':
       return AppLocalizationsIt();
+    case 'ja':
+      return AppLocalizationsJa();
+    case 'ko':
+      return AppLocalizationsKo();
     case 'nl':
       return AppLocalizationsNl();
     case 'no':

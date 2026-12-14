@@ -247,9 +247,10 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
             ),
           ),
           'recommendationMessage':
-              "En tant que sportif/ve, choisissez l'objectif qui correspond à votre phase actuelle (prise de masse, maintien, sèche).",
+              loc?.onboardingAthleteGoalHint ??
+              AppLocalizations.of(context)!.onboardingAthleteGoalHint,
           'recommendationColor': Colors.green.shade100,
-          'maintainLabel': "Maintenir mes muscles", // Label personnalisé
+          'maintainLabel': loc?.goalMaintain ?? AppLocalizations.of(context)!.goalMaintain,
         };
       } else {
         // ✅ CORRECTION : On recommande fortement, mais on NE FORCE PAS la variable.
@@ -296,12 +297,11 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
           ),
         ),
         'recommendationMessage':
-            "Votre poids est dans la norme. Choisissez l'objectif qui correspond le mieux à vos attentes.",
+            loc?.onboardingNormalWeightGoalHint ??
+            AppLocalizations.of(context)!.onboardingNormalWeightGoalHint,
         'recommendationColor': Colors.green.shade100,
         'maintainLabel':
-            isAthletic
-                ? "Maintenir mes muscles"
-                : (loc?.goalMaintain ?? AppLocalizations.of(context)!.goalMaintain),
+            loc?.goalMaintain ?? AppLocalizations.of(context)!.goalMaintain,
       };
     }
     // Cas 3 : Maigreur -> On recommande la prise de poids/muscle
@@ -361,15 +361,15 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text("Saisissez vos mensurations en cm :"),
+                Text(loc?.onboardingMeasurementsTitle ?? AppLocalizations.of(context)!.onboardingMeasurementsTitle),
                 const SizedBox(height: 16),
                 TextField(
                   controller: neckController,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  decoration: const InputDecoration(
-                    labelText: "Tour de cou (cm)",
+                  decoration: InputDecoration(
+                    labelText: loc?.onboardingNeckLabel ?? AppLocalizations.of(context)!.onboardingNeckLabel,
                   ),
                 ),
                 TextField(
@@ -377,8 +377,8 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  decoration: const InputDecoration(
-                    labelText: "Tour de taille (cm) - au nombril",
+                  decoration: InputDecoration(
+                    labelText: loc?.onboardingWaistLabel ?? AppLocalizations.of(context)!.onboardingWaistLabel,
                   ),
                 ),
                 if (isFemale)
@@ -387,8 +387,8 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
-                    decoration: const InputDecoration(
-                      labelText: "Tour de hanches (cm) - au plus large",
+                    decoration: InputDecoration(
+                      labelText: loc?.onboardingHipsLabel ?? AppLocalizations.of(context)!.onboardingHipsLabel,
                     ),
                   ),
               ],
@@ -401,16 +401,18 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
             ),
             ElevatedButton(
               onPressed: () {
-                final waist = double.tryParse(waistController.text);
-                final neck = double.tryParse(neckController.text);
+                final waist = parseLocalizedDouble(waistController.text);
+                final neck = parseLocalizedDouble(neckController.text);
                 final hip =
-                    isFemale ? double.tryParse(hipController.text) : 0.0;
+                    isFemale ? parseLocalizedDouble(hipController.text) : 0.0;
                 final height = safeParseDouble(_onboardingData['height']);
 
-                if (waist != null &&
-                    neck != null &&
-                    height > 0 &&
-                    (!isFemale || hip != null)) {
+                final bool validDiff =
+                    isFemale
+                        ? (waist != null && hip != null && neck != null && (waist + hip - neck) > 0)
+                        : (waist != null && neck != null && (waist - neck) > 0);
+
+                if (validDiff && height > 0) {
                   double bf = 0.0;
                   double log10(double x) => math.log(x) / math.ln10;
 
@@ -430,16 +432,17 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                         450;
                   }
 
-                  if (bf > 0 && bf < 70) {
+                  if (bf.isFinite && bf > 0 && bf < 70) {
                     setState(() {
                       _bodyFatController.text = bf.toStringAsFixed(1);
                     });
                     Navigator.pop(ctx);
                   } else {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
+                      SnackBar(
                         content: Text(
-                          "Les mesures semblent incorrectes, calcul impossible.",
+                          loc?.onboardingUsNavyFillError ??
+                              AppLocalizations.of(context)!.onboardingUsNavyFillError,
                         ),
                       ),
                     );
@@ -449,13 +452,13 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                     SnackBar(
                       content: Text(
                         loc?.onboardingUsNavyFillError ??
-                            "Veuillez remplir correctement (avec votre taille à l'étape précédente).",
+                            AppLocalizations.of(context)!.onboardingUsNavyFillError,
                       ),
                     ),
                   );
                 }
               },
-              child: const Text("Calculer"),
+              child: Text(loc?.commonCalculate ?? AppLocalizations.of(context)!.commonCalculate),
             ),
           ],
         );
@@ -716,13 +719,14 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
             controller: _targetWeightController,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(
-              labelText: '${loc?.weight ?? AppLocalizations.of(context)!.weight} cible (kg)',
+              labelText: loc?.profileTargetWeightKg ?? AppLocalizations.of(context)!.profileTargetWeightKg,
               border: const OutlineInputBorder(),
             ),
             validator: (v) {
-              if (v == null || v.isEmpty || double.tryParse(v) == null)
+              final targetWeight = parseLocalizedDouble(v);
+              if (targetWeight == null) {
                 return loc?.onboardingTargetWeightInvalid ?? AppLocalizations.of(context)!.onboardingTargetWeightInvalid;
-              final targetWeight = double.parse(v);
+              }
               final currentWeight = safeParseDouble(_onboardingData['weight']);
               if (_onboardingData['weightGoalType'] == 'lose' &&
                   targetWeight >= currentWeight) {
@@ -949,9 +953,9 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
         encouragement: loc?.onboardingAlmostDone ?? AppLocalizations.of(context)!.onboardingAlmostDone,
         options: [
           loc?.onboardingHealthDiabetes ?? AppLocalizations.of(context)!.onboardingHealthDiabetes,
-          'Hypertension',
-          'Maladie Cœliaque',
-          'Allergies',
+          loc?.onboardingHealthHypertension ?? AppLocalizations.of(context)!.onboardingHealthHypertension,
+          loc?.onboardingHealthCeliac ?? AppLocalizations.of(context)!.onboardingHealthCeliac,
+          loc?.onboardingHealthAllergies ?? AppLocalizations.of(context)!.onboardingHealthAllergies,
         ],
         selected: _onboardingData['healthConditions'],
         onSelectionChanged:
@@ -1790,7 +1794,8 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              "NutriZen ne dispense pas d'avis médical. Consultez un professionnel de santé avant tout changement diététique ou jeûne prolongé.",
+                              loc?.onboardingMedicalDisclaimer ??
+                                  AppLocalizations.of(context)!.onboardingMedicalDisclaimer,
                               style: TextStyle(
                                 fontSize: 11,
                                 color: Colors.amber.shade900,
@@ -1829,8 +1834,9 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
                                           : Colors.black87,
                                 ),
                                 children: [
-                                  const TextSpan(
-                                    text: "J'accepte sans réserve les ",
+                                  TextSpan(
+                                    text: loc?.onboardingAcceptTermsPrefix ??
+                                        AppLocalizations.of(context)!.onboardingAcceptTermsPrefix,
                                   ),
                                   TextSpan(
                                     text:

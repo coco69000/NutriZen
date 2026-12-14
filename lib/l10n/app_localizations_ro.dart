@@ -2427,4 +2427,519 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String get feedbackSentError =>
       'Nu s-a putut trimite feedback-ul acum. Încearcă mai târziu.';
+
+  @override
+  String get badgeSocialDuelWinTitle => 'Campion de Duel';
+
+  @override
+  String get badgeSocialDuelWinDesc =>
+      'Câștigă un duel împotriva unui prieten.';
+
+  @override
+  String get badgeMealPlanner5Title => 'Organizator Culinar';
+
+  @override
+  String get badgeMealPlanner5Desc =>
+      'Planifică 5 mese în calendarul tău Meniuri & AI.';
+
+  @override
+  String get badgeFridgeChefTitle => 'Chef Anti-Risipă';
+
+  @override
+  String get badgeFridgeChefDesc =>
+      'Creează o rețetă cu modul AI Golește Frigiderul.';
+
+  @override
+  String get badgeFastingMaster10Title => 'Maestru al Postului';
+
+  @override
+  String get badgeFastingMaster10Desc =>
+      'Finalizează 10 sesiuni de post în total.';
+
+  @override
+  String get badgeWorkoutStreak5Title => 'Atlet Consecvent';
+
+  @override
+  String get badgeWorkoutStreak5Desc =>
+      'Înregistrează 5 sesiuni de activitate fizică.';
+
+  @override
+  String get badgeScanMaster20Title => 'Scanner Pro';
+
+  @override
+  String get badgeScanMaster20Desc =>
+      'Scanează 20 de produse alimentare diferite.';
+
+  @override
+  String get badgeWeightTracker5Title => 'Monitorizare Riguroasă';
+
+  @override
+  String get badgeWeightTracker5Desc =>
+      'Înregistrează 5 cântăriri în fila Evoluție.';
+
+  @override
+  String get notifChannelHealthName => 'Sănătate & Metabolism';
+
+  @override
+  String get notifChannelHealthDesc => 'Sfaturi nutriționale și prevenție';
+
+  @override
+  String get notifChannelFastingName => 'Monitorizare Post';
+
+  @override
+  String get notifChannelFastingDesc =>
+      'Alerte de început, sfârșit și etape metabolice ale postului';
+
+  @override
+  String get notifChannelFastingOngoingName => 'Post în curs (silențios)';
+
+  @override
+  String get notifChannelFastingOngoingDesc =>
+      'Notificare persistentă cu numărătoare inversă pentru post';
+
+  @override
+  String get notifChannelSocialName => 'Social & Dueluri';
+
+  @override
+  String get notifChannelSocialDesc =>
+      'Provocări primite, încurajări și victorii între prieteni';
+
+  @override
+  String get notifFastingGoalReachedTitle => 'Post finalizat 🎉';
+
+  @override
+  String get notifFastingOngoingTitle => 'Post în curs ⏱️';
+
+  @override
+  String notifFastingGoalReachedBody(String time) {
+    return 'Obiectiv atins ($time) • Poți încheia postul';
+  }
+
+  @override
+  String notifFastingOngoingBody(String time, String percent) {
+    return 'Finalizare estimată la $time • Progres: $percent%';
+  }
+
+  @override
+  String get timeAgoJustNow => 'Chiar acum';
+
+  @override
+  String timeAgoMinutes(String count) {
+    return 'Acum $count min';
+  }
+
+  @override
+  String timeAgoHours(String count) {
+    return 'Acum ${count}h';
+  }
+
+  @override
+  String timeAgoDays(String count) {
+    return 'Acum ${count}z';
+  }
+
+  @override
+  String get socialUsernameLabel => 'Nume utilizator (sau e-mail)';
+
+  @override
+  String get socialUsernameHint => 'Ex: AlexFit';
+
+  @override
+  String get socialUserNotFound => 'Niciun utilizator găsit cu acest nume.';
+
+  @override
+  String get unitHours => 'ore';
+
+  @override
+  String get unitSteps => 'pași';
+
+  @override
+  String get onboardingAthleteGoalHint =>
+      'Ca sportiv, alege obiectivul care corespunde fazei tale actuale (masă, menținere, definire).';
+
+  @override
+  String get onboardingNormalWeightGoalHint =>
+      'Greutatea ta este în limite normale. Alege obiectivul care corespunde cel mai bine așteptărilor tale.';
+
+  @override
+  String get onboardingMeasurementsTitle => 'Introdu măsurătorile tale în cm:';
+
+  @override
+  String get onboardingNeckLabel => 'Circumferința gâtului (cm)';
+
+  @override
+  String get onboardingWaistLabel => 'Circumferința taliei (cm) - la ombilic';
+
+  @override
+  String get onboardingHipsLabel =>
+      'Circumferința șoldurilor (cm) - punctul cel mai lat';
+
+  @override
+  String get commonCalculate => 'Calculează';
+
+  @override
+  String get onboardingHealthHypertension => 'Hipertensiune';
+
+  @override
+  String get onboardingHealthCeliac => 'Boala celiacă';
+
+  @override
+  String get onboardingHealthAllergies => 'Alergii';
+
+  @override
+  String get onboardingMedicalDisclaimer =>
+      'NutriZen nu oferă sfaturi medicale. Consultă un medic înainte de orice schimbare dietetică sau post prelungit.';
+
+  @override
+  String get onboardingAcceptTermsPrefix => 'Accept ';
+
+  @override
+  String menuScheduleMealTitle(String name) {
+    return 'Planifică: $name';
+  }
+
+  @override
+  String get menuDateLabel => 'Dată';
+
+  @override
+  String get menuMealTypeLabel => 'Tip de masă';
+
+  @override
+  String get menuCategoryMain => 'Fel principal';
+
+  @override
+  String get menuCategorySeafood => 'Pește';
+
+  @override
+  String get menuCategoryDessert => 'Desert';
+
+  @override
+  String get menuFridgeOtherLeftovers => 'Alte ingrediente (opțional)';
+
+  @override
+  String get menuFridgeOtherLeftoversHint => 'Ex: dovlecel, somon, mozzarella';
+
+  @override
+  String get menuFridgePlanFor => 'Planifică pentru';
+
+  @override
+  String get menuFridgeBannerTitle => 'Am aceste ingrediente în frigider...';
+
+  @override
+  String menuRecipeAddedToPlan(String name, String date) {
+    return 'Rețeta \"$name\" adăugată la planul tău din $date!';
+  }
+
+  @override
+  String menuAddedToCalories(String name, String calories) {
+    return '\"$name\" ($calories kcal) adăugat la Calorii!';
+  }
+
+  @override
+  String menuAddedOneMoreToCalories(String name, String count) {
+    return '+1 \"$name\" adăugat la Calorii (×$count)';
+  }
+
+  @override
+  String get menuAddToCaloriesBtn => 'Adaugă la Calorii';
+
+  @override
+  String get menuViewRecipeBtn => 'Vezi rețeta';
+
+  @override
+  String get menuPlanThisMealBtn => 'Planifică această masă';
+
+  @override
+  String get menuRemoveFromPlanTooltip => 'Elimină din plan';
+
+  @override
+  String get menuNoSuggestionsToday =>
+      'Nicio sugestie azi, verifică conexiunea.';
+
+  @override
+  String exerciseForceLabel(String force) {
+    return 'Forță: $force';
+  }
+
+  @override
+  String get activityTypeRunning => 'Alergare';
+
+  @override
+  String get activityTypeWalking => 'Mers';
+
+  @override
+  String get activityTypeStrength => 'Forță';
+
+  @override
+  String get activityTypeCycling => 'Ciclism';
+
+  @override
+  String get activityTypeYoga => 'Yoga';
+
+  @override
+  String get activityTypeSwimming => 'Înot';
+
+  @override
+  String get activityDescriptionLabel => 'Descriere';
+
+  @override
+  String get activitySportNameOptional => 'Numele sportului (opțional)';
+
+  @override
+  String get activityEditTitle => 'Editează activitatea';
+
+  @override
+  String get activityNameLabel => 'Nume activitate';
+
+  @override
+  String get activityCaloriesCustomLabel => 'Calorii arse (personalizat)';
+
+  @override
+  String get activityAiPlanVipTitle => 'Planul tău de Antrenament AI (VIP)';
+
+  @override
+  String get activityAiPlanLoading =>
+      'AI pregătește planul tău de antrenament...';
+
+  @override
+  String get activityGenerateTodayPlan => 'Generează un plan pentru azi';
+
+  @override
+  String get activityClearPlan => 'Șterge planul';
+
+  @override
+  String get activityDescribeForAi => 'Descrie activitatea ta pentru AI';
+
+  @override
+  String get activityDescribeExample =>
+      'Ex: \"45 min alergare intensă în pantă\"';
+
+  @override
+  String get activityAiAnalyzing => 'AI analizează antrenamentul tău...';
+
+  @override
+  String get aiThinkingBackground => 'AI procesează în fundal...';
+
+  @override
+  String get commonApplyChanges => 'Aplică modificările';
+
+  @override
+  String get commonSaveChanges => 'Salvează modificările';
+
+  @override
+  String get commonSaveGoals => 'Salvează obiectivele';
+
+  @override
+  String get commonFinish => 'Finalizează';
+
+  @override
+  String get commonOptions => 'Opțiuni';
+
+  @override
+  String get commonName => 'Nume';
+
+  @override
+  String get streakKeepGoingBtn => 'Continuă eforturile';
+
+  @override
+  String streakReachDays(String days) {
+    return 'Atinge $days zile';
+  }
+
+  @override
+  String get dashboardAdd1Liter => '+ 1 Litru (Sticlă)';
+
+  @override
+  String get dashboardFullAiReview => 'Obține o evaluare completă AI';
+
+  @override
+  String get dashboardAiPreparingChallenge =>
+      'AI pregătește provocarea zilei...';
+
+  @override
+  String get dashboardMysteryChallenge => 'Provocare misterioasă';
+
+  @override
+  String get dashboardAiLimitToday =>
+      'Limita de apeluri AI pentru azi a fost atinsă.';
+
+  @override
+  String dashboardAiError(String error) {
+    return 'Ups, AI a întâmpinat o eroare: $error';
+  }
+
+  @override
+  String get fastingOvertimeTitle => 'Post peste obiectiv!';
+
+  @override
+  String fastingOvertimeBy(String duration) {
+    return 'Depășit cu $duration';
+  }
+
+  @override
+  String fastingStartedOn(String date) {
+    return 'Început pe $date';
+  }
+
+  @override
+  String fastingEndAtTime(String time) {
+    return 'Sfârșit: $time';
+  }
+
+  @override
+  String get fastingUpcomingStage => 'Etapă următoare...';
+
+  @override
+  String get fastingBrokenAdvice =>
+      'Post întrerupt. Realimentează-te ușor (supă, legume gătite).';
+
+  @override
+  String get foodNameLabel => 'Nume aliment';
+
+  @override
+  String get foodCarbsG => 'Carbohidrați (g)';
+
+  @override
+  String get foodFatsG => 'Grăsimi (g)';
+
+  @override
+  String get foodManualAddTitle => 'Adăugare manuală';
+
+  @override
+  String get foodEditTitle => 'Editează alimentul';
+
+  @override
+  String get foodEstimateBtn => 'Estimează';
+
+  @override
+  String get foodTakePhoto => 'Fă o fotografie';
+
+  @override
+  String get foodChooseGallery => 'Alege din galerie';
+
+  @override
+  String get foodAnalyzingPhoto => 'AI analizează farfuria ta...';
+
+  @override
+  String get foodPhotoLimitToday =>
+      'Limita de 1 analiză foto AI/zi a fost atinsă.';
+
+  @override
+  String foodUpdatedToast(String name, String calories) {
+    return '\"$name\" actualizat ($calories kcal).';
+  }
+
+  @override
+  String get scanRescan => 'Scanează din nou';
+
+  @override
+  String get scanAiAnalyzing => 'Analiză AI de sănătate și mediu...';
+
+  @override
+  String get scanIngredientsAiTitle => 'Analiza Ingredientelor AI';
+
+  @override
+  String get scanClickImpactDetail => 'Atinge pentru detalii despre impact';
+
+  @override
+  String get profileMealsPerDayLabel => 'Câte mese pe zi?';
+
+  @override
+  String profileMealsCount(String count) {
+    return '$count mese';
+  }
+
+  @override
+  String get profileGoalTypeLabel => 'Tip obiectiv';
+
+  @override
+  String get profileConfirmPasswordTitle => 'Confirmă parola';
+
+  @override
+  String get recipeNameHint => 'Numele rețetei (ex: Lasagna)';
+
+  @override
+  String get recipeIngredientName => 'Nume ingredient';
+
+  @override
+  String get recipeMissingFields =>
+      'Te rugăm să denumești rețeta și să adaugi cel puțin un ingredient.';
+
+  @override
+  String get subOpenManagement => 'Deschide gestionarea';
+
+  @override
+  String get subSave20AnnualSubtitle =>
+      'Economisește până la 20% față de abonamentul lunar';
+
+  @override
+  String subStartAnnualBtn(String price) {
+    return 'Începe cu -20% ($price/an)';
+  }
+
+  @override
+  String get subTermsShort => 'Termeni & EULA';
+
+  @override
+  String get evolutionEnterValidWeight =>
+      'Te rugăm să introduci o greutate validă.';
+
+  @override
+  String get evolutionStartVisualJournal =>
+      'Fă o fotografie azi pentru a începe jurnalul tău vizual!';
+
+  @override
+  String get fastingPlan1212Desc =>
+      'Punctul ideal de start pentru a descoperi postul intermitent și a-ți alinia ceasul biologic.';
+
+  @override
+  String get fastingPlan1410Desc =>
+      'Un pas blând pentru a crește treptat durata postului și beneficiile sale.';
+
+  @override
+  String get fastingPlan168Desc =>
+      'Cel mai popular plan, echilibrat pentru slăbire și sănătate metabolică.';
+
+  @override
+  String get fastingPlan186Desc =>
+      'Aprofundează beneficiile 16:8 cu o fereastră alimentară mai scurtă.';
+
+  @override
+  String get fastingPlan204Desc =>
+      'Un post mai intens pentru maximizarea autofagiei și arderii grăsimilor.';
+
+  @override
+  String get fastingPlanOmadDesc =>
+      'O singură masă pe zi. Maximizează efectele postului. Recomandat celor experimentați.';
+
+  @override
+  String get fastingPlan36hDesc =>
+      'Un post prelungit pentru un reset metabolic profund. De efectuat doar ocazional.';
+
+  @override
+  String get fastingStageAnabolismDesc =>
+      'Corpul digeră și folosește energia ultimei mese. Nivelul de insulină este ridicat.';
+
+  @override
+  String get fastingStageCatabolismDesc =>
+      'Digestia s-a încheiat. Rezervele de glicogen sunt folosite. Insulina scade.';
+
+  @override
+  String get fastingStageKetosisDesc =>
+      'Rezervele de glicogen se epuizează. Corpul începe să ardă grăsimile (cetone).';
+
+  @override
+  String get fastingStageAutophagyDesc =>
+      'Începe curățarea celulară, reciclând celulele vechi pentru regenerare.';
+
+  @override
+  String get fastingStageGrowthHormoneTitle => 'Hormon de creștere (24h+)';
+
+  @override
+  String get fastingStageGrowthHormoneDesc =>
+      'Vârf al hormonului de creștere, susținând refacerea musculară și arderea grăsimilor.';
+
+  @override
+  String get fastingStageRegenerationDesc =>
+      'Autofagia este la apogeu, susținând regenerarea celulară profundă.';
 }

@@ -63,6 +63,32 @@ extension ChallengeTypeExt on ChallengeType {
     }
   }
 
+  String localizedLabel(AppLocalizations l10n) {
+    switch (this) {
+      case ChallengeType.steps:
+        return '${l10n.unitSteps} 🚶';
+      case ChallengeType.calories:
+        return '${l10n.calories} 🔥';
+      case ChallengeType.water:
+        return '${l10n.publicProfileHydration} 💧';
+      case ChallengeType.fasting:
+        return '${l10n.fasting} ⏱️';
+    }
+  }
+
+  String localizedUnit(AppLocalizations l10n) {
+    switch (this) {
+      case ChallengeType.steps:
+        return l10n.unitSteps;
+      case ChallengeType.calories:
+        return 'kcal';
+      case ChallengeType.water:
+        return 'ml';
+      case ChallengeType.fasting:
+        return l10n.unitHours;
+    }
+  }
+
   String get unit {
     switch (this) {
       case ChallengeType.steps:
@@ -423,13 +449,13 @@ class SocialService {
         AppLocalizations.supportedLocales.firstWhere(
           (l) =>
               l.languageCode == PlatformDispatcher.instance.locale.languageCode,
-          orElse: () => const Locale('fr'),
+          orElse: () => const Locale('en'),
         ),
       );
       await _notificationService.showInstantNotification(
         id: notificationId,
         title: l10n.notifDuelCreatedTitle,
-        body: l10n.notifDuelCreatedBody(opponentName, type.typeLabel),
+        body: l10n.notifDuelCreatedBody(opponentName, type.localizedLabel(l10n)),
       );
 
       return docRef.id;
@@ -449,7 +475,7 @@ class SocialService {
         AppLocalizations.supportedLocales.firstWhere(
           (l) =>
               l.languageCode == PlatformDispatcher.instance.locale.languageCode,
-          orElse: () => const Locale('fr'),
+          orElse: () => const Locale('en'),
         ),
       );
       await _notificationService.showInstantNotification(
@@ -695,7 +721,7 @@ class SocialService {
       AppLocalizations.supportedLocales.firstWhere(
         (l) =>
             l.languageCode == PlatformDispatcher.instance.locale.languageCode,
-        orElse: () => const Locale('fr'),
+        orElse: () => const Locale('en'),
       ),
     );
     await _notificationService.showInstantNotification(

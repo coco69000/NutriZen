@@ -69,11 +69,18 @@ class _SocialTabState extends State<SocialTab>
   }
 
   String _getTimeAgo(DateTime timestamp) {
+    final l10n = AppLocalizations.of(context)!;
     final difference = DateTime.now().difference(timestamp);
-    if (difference.inMinutes < 1) return "À l'instant";
-    if (difference.inMinutes < 60) return "Il y a ${difference.inMinutes} min";
-    if (difference.inHours < 24) return "Il y a ${difference.inHours}h";
-    if (difference.inDays < 7) return "Il y a ${difference.inDays}j";
+    if (difference.inMinutes < 1) return l10n.timeAgoJustNow;
+    if (difference.inMinutes < 60) {
+      return l10n.timeAgoMinutes('${difference.inMinutes}');
+    }
+    if (difference.inHours < 24) {
+      return l10n.timeAgoHours('${difference.inHours}');
+    }
+    if (difference.inDays < 7) {
+      return l10n.timeAgoDays('${difference.inDays}');
+    }
     final locale = Localizations.maybeLocaleOf(context)?.toString();
     return DateFormat('d MMM', locale).format(timestamp);
   }
@@ -115,16 +122,16 @@ class _SocialTabState extends State<SocialTab>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  "Entrez le pseudo NutriZen de votre ami pour l'ajouter et lancer des défis.",
-                  style: TextStyle(fontSize: 13, color: Colors.grey),
+                Text(
+                  l10n.socialAddFriendDesc,
+                  style: const TextStyle(fontSize: 13, color: Colors.grey),
                 ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: _emailController,
                   decoration: InputDecoration(
-                    labelText: 'Pseudo (ou e-mail)',
-                    hintText: 'Ex: AlexFit',
+                    labelText: l10n.socialUsernameLabel,
+                    hintText: l10n.socialUsernameHint,
                     prefixIcon: const Icon(Icons.person_search),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -152,7 +159,7 @@ class _SocialTabState extends State<SocialTab>
                             content: Text(
                               success
                                   ? l10n.socialFriendAdded
-                                  : "Aucun utilisateur trouvé avec ce pseudo.",
+                                  : l10n.socialUserNotFound,
                             ),
                             backgroundColor:
                                 success ? Colors.green : Colors.red,

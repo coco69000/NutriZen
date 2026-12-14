@@ -1169,5 +1169,293 @@
         "type": "String"
       }
     }
-  }
+  },
+  "badgeSocialDuelWinTitle": "Champion de Duel",
+  "badgeSocialDuelWinDesc": "Remporter un duel face à un ami.",
+  "badgeMealPlanner5Title": "Organisateur Culinaire",
+  "badgeMealPlanner5Desc": "Planifier 5 repas dans votre calendrier Menus & IA.",
+  "badgeFridgeChefTitle": "Chef Anti-Gaspi",
+  "badgeFridgeChefDesc": "Créer une recette avec le mode Vide-Frigo IA.",
+  "badgeFastingMaster10Title": "Maître du Jeûne",
+  "badgeFastingMaster10Desc": "Compléter 10 sessions de jeûne au total.",
+  "badgeWorkoutStreak5Title": "Athlète Régulier",
+  "badgeWorkoutStreak5Desc": "Enregistrer 5 séances d'activité physique.",
+  "badgeScanMaster20Title": "Scanner Pro",
+  "badgeScanMaster20Desc": "Scanner 20 produits alimentaires différents.",
+  "badgeWeightTracker5Title": "Suivi Rigoureux",
+  "badgeWeightTracker5Desc": "Enregistrer 5 pesées dans l'onglet Évolution.",
+  "notifChannelHealthName": "Santé & Métabolisme",
+  "notifChannelHealthDesc": "Conseils nutritionnels et prévention",
+  "notifChannelFastingName": "Suivi du Jeûne",
+  "notifChannelFastingDesc": "Alertes de début, fin et étapes métaboliques du jeûne",
+  "notifChannelFastingOngoingName": "Jeûne en cours (silencieux)",
+  "notifChannelFastingOngoingDesc": "Notification persistante avec compte à rebours du jeûne",
+  "notifChannelSocialName": "Social & Duels",
+  "notifChannelSocialDesc": "Défis reçus, encouragements et victoires entre amis",
+  "notifFastingGoalReachedTitle": "Jeûne terminé 🎉",
+  "notifFastingOngoingTitle": "Jeûne en cours ⏱️",
+  "notifFastingGoalReachedBody": "Objectif atteint ({time}) • Vous pouvez rompre le jeûne",
+  "@notifFastingGoalReachedBody": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "notifFastingOngoingBody": "Fin prévue à {time} • Progression : {percent}%",
+  "@notifFastingOngoingBody": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "timeAgoJustNow": "À l'instant",
+  "timeAgoMinutes": "Il y a {count} min",
+  "@timeAgoMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "timeAgoHours": "Il y a {count}h",
+  "@timeAgoHours": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "timeAgoDays": "Il y a {count}j",
+  "@timeAgoDays": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "socialUsernameLabel": "Pseudo (ou e-mail)",
+  "socialUsernameHint": "Ex: AlexFit",
+  "socialUserNotFound": "Aucun utilisateur trouvé avec ce pseudo.",
+  "unitHours": "heures",
+  "unitSteps": "pas",
+  "onboardingAthleteGoalHint": "En tant que sportif/ve, choisissez l'objectif qui correspond à votre phase actuelle (prise de masse, maintien, sèche).",
+  "onboardingNormalWeightGoalHint": "Votre poids est dans la norme. Choisissez l'objectif qui correspond le mieux à vos attentes.",
+  "onboardingMeasurementsTitle": "Saisissez vos mensurations en cm :",
+  "onboardingNeckLabel": "Tour de cou (cm)",
+  "onboardingWaistLabel": "Tour de taille (cm) - au nombril",
+  "onboardingHipsLabel": "Tour de hanches (cm) - au plus large",
+  "commonCalculate": "Calculer",
+  "onboardingHealthHypertension": "Hypertension",
+  "onboardingHealthCeliac": "Maladie Cœliaque",
+  "onboardingHealthAllergies": "Allergies",
+  "onboardingMedicalDisclaimer": "NutriZen ne dispense pas d'avis médical. Consultez un professionnel de santé avant tout changement diététique ou jeûne prolongé.",
+  "onboardingAcceptTermsPrefix": "J'accepte sans réserve les ",
+  "menuScheduleMealTitle": "Planifier : {name}",
+  "@menuScheduleMealTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "menuDateLabel": "Date",
+  "menuMealTypeLabel": "Type de repas",
+  "menuCategoryMain": "Plat",
+  "menuCategorySeafood": "Poisson",
+  "menuCategoryDessert": "Dessert",
+  "menuFridgeOtherLeftovers": "Autres restes (optionnel)",
+  "menuFridgeOtherLeftoversHint": "Ex: courgette, reste de saumon, mozzarella",
+  "menuFridgePlanFor": "Planifier pour",
+  "menuFridgeBannerTitle": "J'ai ces ingrédients dans mon frigo...",
+  "menuRecipeAddedToPlan": "Recette \"{name}\" ajoutée à votre Plan du {date} !",
+  "@menuRecipeAddedToPlan": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "menuAddedToCalories": "\"{name}\" ({calories} kcal) ajouté à l'onglet Calories !",
+  "@menuAddedToCalories": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "calories": {
+        "type": "String"
+      }
+    }
+  },
+  "menuAddedOneMoreToCalories": "+1 \"{name}\" ajouté aux Calories (×{count})",
+  "@menuAddedOneMoreToCalories": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "menuAddToCaloriesBtn": "Ajouter aux Calories",
+  "menuViewRecipeBtn": "Voir la recette",
+  "menuPlanThisMealBtn": "Planifier ce repas",
+  "menuRemoveFromPlanTooltip": "Supprimer du plan",
+  "menuNoSuggestionsToday": "Aucune suggestion aujourd'hui, vérifiez votre connexion.",
+  "exerciseForceLabel": "Force : {force}",
+  "@exerciseForceLabel": {
+    "placeholders": {
+      "force": {
+        "type": "String"
+      }
+    }
+  },
+  "activityTypeRunning": "Course",
+  "activityTypeWalking": "Marche",
+  "activityTypeStrength": "Musculation",
+  "activityTypeCycling": "Vélo",
+  "activityTypeYoga": "Yoga",
+  "activityTypeSwimming": "Natation",
+  "activityDescriptionLabel": "Description",
+  "activitySportNameOptional": "Nom du sport (optionnel)",
+  "activityEditTitle": "Modifier l'activité",
+  "activityNameLabel": "Nom de l'activité",
+  "activityCaloriesCustomLabel": "Calories brûlées (personnalisé)",
+  "activityAiPlanVipTitle": "Votre Plan d'Entraînement IA (VIP)",
+  "activityAiPlanLoading": "L'IA prépare votre plan d'entraînement...",
+  "activityGenerateTodayPlan": "Générer un plan pour aujourd'hui",
+  "activityClearPlan": "Effacer le plan",
+  "activityDescribeForAi": "Décrire votre activité pour l'IA",
+  "activityDescribeExample": "Ex: \"45min de course intense en côte\"",
+  "activityAiAnalyzing": "L'IA analyse votre séance de sport...",
+  "aiThinkingBackground": "L'IA réfléchit en arrière-plan...",
+  "commonApplyChanges": "Appliquer les modifications",
+  "commonSaveChanges": "Sauvegarder les modifications",
+  "commonSaveGoals": "Sauvegarder les objectifs",
+  "commonFinish": "Terminer",
+  "commonOptions": "Options",
+  "commonName": "Nom",
+  "streakKeepGoingBtn": "Poursuivre mes efforts",
+  "streakReachDays": "Atteindre {days} jours",
+  "@streakReachDays": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardAdd1Liter": "+ 1 Litre (Gourde)",
+  "dashboardFullAiReview": "Obtenir un bilan complet par l'IA",
+  "dashboardAiPreparingChallenge": "L'IA prépare votre défi du jour...",
+  "dashboardMysteryChallenge": "Défi mystère",
+  "dashboardAiLimitToday": "Limite d'appels IA atteinte pour aujourd'hui.",
+  "dashboardAiError": "Oups, l'IA a rencontré une erreur : {error}",
+  "@dashboardAiError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "fastingOvertimeTitle": "Jeûne en dépassement !",
+  "fastingOvertimeBy": "Dépassé de {duration}",
+  "@fastingOvertimeBy": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "fastingStartedOn": "Débuté le {date}",
+  "@fastingStartedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "fastingEndAtTime": "Fin : {time}",
+  "@fastingEndAtTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "fastingUpcomingStage": "Étape à venir...",
+  "fastingBrokenAdvice": "Jeûne rompu. Réalimentez-vous doucement (bouillon d'os, légumes cuits).",
+  "foodNameLabel": "Nom de l'aliment",
+  "foodCarbsG": "Glucides (g)",
+  "foodFatsG": "Lipides (g)",
+  "foodManualAddTitle": "Ajout Manuel",
+  "foodEditTitle": "Modifier l'aliment",
+  "foodEstimateBtn": "Estimer",
+  "foodTakePhoto": "Prendre une photo",
+  "foodChooseGallery": "Choisir depuis la galerie",
+  "foodAnalyzingPhoto": "Analyse de l'assiette par IA en cours...",
+  "foodPhotoLimitToday": "Limite de 1 analyse photo IA/jour atteinte.",
+  "foodUpdatedToast": "\"{name}\" mis à jour ({calories} kcal).",
+  "@foodUpdatedToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "calories": {
+        "type": "String"
+      }
+    }
+  },
+  "scanRescan": "Rescanner",
+  "scanAiAnalyzing": "Analyse santé & environnementale par l'IA...",
+  "scanIngredientsAiTitle": "Analyse des Ingrédients par l'IA",
+  "scanClickImpactDetail": "Cliquez pour voir le détail de l'impact",
+  "profileMealsPerDayLabel": "Combien de repas par jour ?",
+  "profileMealsCount": "{count} repas",
+  "@profileMealsCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "profileGoalTypeLabel": "Type d'objectif",
+  "profileConfirmPasswordTitle": "Confirmez votre mot de passe",
+  "recipeNameHint": "Nom de la recette (ex: Lasagnes)",
+  "recipeIngredientName": "Nom de l'ingrédient",
+  "recipeMissingFields": "Veuillez donner un nom à la recette et ajouter au moins un ingrédient.",
+  "subOpenManagement": "Ouvrir la gestion",
+  "subSave20AnnualSubtitle": "Économisez jusqu'à 20% par rapport au mensuel",
+  "subStartAnnualBtn": "Démarrer avec -20% ({price}/an)",
+  "@subStartAnnualBtn": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "subTermsShort": "CGU & CLUF",
+  "evolutionEnterValidWeight": "Veuillez entrer un poids valide.",
+  "evolutionStartVisualJournal": "Prenez une photo aujourd'hui pour démarrer votre journal visuel !",
+  "fastingPlan1212Desc": "Le point de départ idéal pour découvrir le jeûne intermittent et aligner son horloge biologique.",
+  "fastingPlan1410Desc": "Une étape douce pour augmenter progressivement la durée du jeûne et ses bénéfices.",
+  "fastingPlan168Desc": "Le plan le plus populaire, équilibré pour la perte de poids et le bien-être métabolique.",
+  "fastingPlan186Desc": "Approfondit les bénéfices du 16:8 avec une fenêtre d'alimentation plus courte.",
+  "fastingPlan204Desc": "Un jeûne plus intense pour ceux qui cherchent à maximiser l'autophagie et la perte de graisse.",
+  "fastingPlanOmadDesc": "Un seul repas par jour. Maximise les effets du jeûne. Recommandé aux jeûneurs expérimentés.",
+  "fastingPlan36hDesc": "Un jeûne prolongé (1 jour sur 2) pour un reset métabolique profond. À n'effectuer qu'occasionnellement.",
+  "fastingStageAnabolismDesc": "Le corps digère et utilise l'énergie du dernier repas. Le taux d'insuline est élevé.",
+  "fastingStageCatabolismDesc": "Le corps a fini de digérer. Les réserves de glycogène sont utilisées pour l'énergie. L'insuline baisse.",
+  "fastingStageKetosisDesc": "Les réserves de glycogène s'épuisent. Le corps commence à brûler les graisses stockées (cétones).",
+  "fastingStageAutophagyDesc": "Le processus de nettoyage cellulaire démarre, recyclant les vieilles cellules pour régénérer le corps.",
+  "fastingStageGrowthHormoneTitle": "Hormone de Croissance (24h+)",
+  "fastingStageGrowthHormoneDesc": "Pic de production de l'hormone de croissance, favorisant la réparation musculaire et la combustion des graisses.",
+  "fastingStageRegenerationDesc": "L'autophagie est à son maximum, favorisant une régénération cellulaire profonde."
 }

@@ -209,7 +209,7 @@ class ExerciseCard extends StatelessWidget {
                   const SizedBox(height: 16),
                 ],
                 if (exercise.force != null) ...[
-                  Text('Force: ${exercise.force}', style: const TextStyle(fontStyle: FontStyle.italic)),
+                  Text(l10n?.exerciseForceLabel(exercise.force!) ?? 'Force: ${exercise.force}', style: const TextStyle(fontStyle: FontStyle.italic)),
                   const SizedBox(height: 4),
                 ],
                 if (exercise.mechanic != null) ...[

@@ -501,7 +501,8 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
                       const Icon(Icons.access_time, color: Colors.blueGrey),
                   title: Text(l10n.publicProfileLastActivity),
                   trailing: Text(
-                    DateFormat('d MMM yyyy à HH:mm', Localizations.maybeLocaleOf(context)?.toString())
+                    DateFormat.yMMMd(Localizations.maybeLocaleOf(context)?.toString())
+                        .add_Hm()
                         .format(p.lastActive),
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),

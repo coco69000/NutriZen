@@ -2425,4 +2425,512 @@ class AppLocalizationsFi extends AppLocalizations {
   @override
   String get feedbackSentError =>
       'Palautetta ei voitu lähettää juuri nyt. Yritä myöhemmin uudelleen.';
+
+  @override
+  String get badgeSocialDuelWinTitle => 'Kaksintaistelumestari';
+
+  @override
+  String get badgeSocialDuelWinDesc => 'Voita kaksintaistelu ystävää vastaan.';
+
+  @override
+  String get badgeMealPlanner5Title => 'Ateriasuunnittelija';
+
+  @override
+  String get badgeMealPlanner5Desc =>
+      'Suunnittele 5 ateriaa Ateriasuunnitelma & AI -kalenterissasi.';
+
+  @override
+  String get badgeFridgeChefTitle => 'Hävikkikokki';
+
+  @override
+  String get badgeFridgeChefDesc => 'Luo resepti AI-jääkaappitilalla.';
+
+  @override
+  String get badgeFastingMaster10Title => 'Paastomestari';
+
+  @override
+  String get badgeFastingMaster10Desc => 'Suorita yhteensä 10 paastojaksoa.';
+
+  @override
+  String get badgeWorkoutStreak5Title => 'Säännöllinen urheilija';
+
+  @override
+  String get badgeWorkoutStreak5Desc => 'Kirjaa 5 harjoituskertaa.';
+
+  @override
+  String get badgeScanMaster20Title => 'Pro-skanneri';
+
+  @override
+  String get badgeScanMaster20Desc => 'Skannaa 20 eri elintarviketta.';
+
+  @override
+  String get badgeWeightTracker5Title => 'Tarkka seuraaja';
+
+  @override
+  String get badgeWeightTracker5Desc =>
+      'Kirjaa 5 punnitusta Kehitys-välilehdellä.';
+
+  @override
+  String get notifChannelHealthName => 'Terveys & Aineenvaihdunta';
+
+  @override
+  String get notifChannelHealthDesc => 'Ravitsemusvinkit ja ennaltaehkäisy';
+
+  @override
+  String get notifChannelFastingName => 'Paaston seuranta';
+
+  @override
+  String get notifChannelFastingDesc =>
+      'Ilmoitukset paaston alusta, lopusta ja vaiheista';
+
+  @override
+  String get notifChannelFastingOngoingName =>
+      'Käynnissä oleva paasto (äänetön)';
+
+  @override
+  String get notifChannelFastingOngoingDesc =>
+      'Pysyvä ilmoitus paaston lähtölaskennalla';
+
+  @override
+  String get notifChannelSocialName => 'Sosiaalinen & Kaksintaistelut';
+
+  @override
+  String get notifChannelSocialDesc =>
+      'Saadut haasteet, tsempit ja voitot ystävien kesken';
+
+  @override
+  String get notifFastingGoalReachedTitle => 'Paasto valmis 🎉';
+
+  @override
+  String get notifFastingOngoingTitle => 'Paasto käynnissä ⏱️';
+
+  @override
+  String notifFastingGoalReachedBody(String time) {
+    return 'Tavoite saavutettu ($time) • Voit päättää paaston';
+  }
+
+  @override
+  String notifFastingOngoingBody(String time, String percent) {
+    return 'Arvioitu loppu klo $time • Edistyminen: $percent%';
+  }
+
+  @override
+  String get timeAgoJustNow => 'Juuri nyt';
+
+  @override
+  String timeAgoMinutes(String count) {
+    return '$count min sitten';
+  }
+
+  @override
+  String timeAgoHours(String count) {
+    return '$count t sitten';
+  }
+
+  @override
+  String timeAgoDays(String count) {
+    return '$count pv sitten';
+  }
+
+  @override
+  String get socialUsernameLabel => 'Käyttäjänimi (tai sähköposti)';
+
+  @override
+  String get socialUsernameHint => 'Esim. AlexFit';
+
+  @override
+  String get socialUserNotFound =>
+      'Tällä käyttäjänimellä ei löytynyt käyttäjää.';
+
+  @override
+  String get unitHours => 'tuntia';
+
+  @override
+  String get unitSteps => 'askelta';
+
+  @override
+  String get onboardingAthleteGoalHint =>
+      'Urheilijana valitse nykyiseen vaiheeseesi sopiva tavoite (massakausi, ylläpito, kiristely).';
+
+  @override
+  String get onboardingNormalWeightGoalHint =>
+      'Painosi on normaalialueella. Valitse tavoite, joka vastaa parhaiten odotuksiasi.';
+
+  @override
+  String get onboardingMeasurementsTitle => 'Syötä mittasi senttimetreinä:';
+
+  @override
+  String get onboardingNeckLabel => 'Kaulanympärys (cm)';
+
+  @override
+  String get onboardingWaistLabel => 'Vyötärönympärys (cm) - navan kohdalta';
+
+  @override
+  String get onboardingHipsLabel =>
+      'Lantionympärys (cm) - leveimmästä kohdasta';
+
+  @override
+  String get commonCalculate => 'Laske';
+
+  @override
+  String get onboardingHealthHypertension => 'Korkea verenpaine';
+
+  @override
+  String get onboardingHealthCeliac => 'Keliakia';
+
+  @override
+  String get onboardingHealthAllergies => 'Allergiat';
+
+  @override
+  String get onboardingMedicalDisclaimer =>
+      'NutriZen ei anna lääketieteellisiä neuvoja. Keskustele terveydenhuollon ammattilaisen kanssa ennen ruokavaliomuutoksia tai pitkiä paastoja.';
+
+  @override
+  String get onboardingAcceptTermsPrefix => 'Hyväksyn ';
+
+  @override
+  String menuScheduleMealTitle(String name) {
+    return 'Suunnittele: $name';
+  }
+
+  @override
+  String get menuDateLabel => 'Päivämäärä';
+
+  @override
+  String get menuMealTypeLabel => 'Ateriatyyppi';
+
+  @override
+  String get menuCategoryMain => 'Pääruoka';
+
+  @override
+  String get menuCategorySeafood => 'Kala';
+
+  @override
+  String get menuCategoryDessert => 'Jälkiruoka';
+
+  @override
+  String get menuFridgeOtherLeftovers => 'Muut tähteet (valinnainen)';
+
+  @override
+  String get menuFridgeOtherLeftoversHint =>
+      'Esim. kesäkurpitsa, lohi, mozzarella';
+
+  @override
+  String get menuFridgePlanFor => 'Suunnittele aterialle';
+
+  @override
+  String get menuFridgeBannerTitle => 'Minulla on nämä ainekset jääkaapissa...';
+
+  @override
+  String menuRecipeAddedToPlan(String name, String date) {
+    return 'Resepti \"$name\" lisätty suunnitelmaasi päivälle $date!';
+  }
+
+  @override
+  String menuAddedToCalories(String name, String calories) {
+    return '\"$name\" ($calories kcal) lisätty Kalorit-välilehdelle!';
+  }
+
+  @override
+  String menuAddedOneMoreToCalories(String name, String count) {
+    return '+1 \"$name\" lisätty Kaloreihin (×$count)';
+  }
+
+  @override
+  String get menuAddToCaloriesBtn => 'Lisää kaloreihin';
+
+  @override
+  String get menuViewRecipeBtn => 'Katso resepti';
+
+  @override
+  String get menuPlanThisMealBtn => 'Suunnittele tämä ateria';
+
+  @override
+  String get menuRemoveFromPlanTooltip => 'Poista suunnitelmasta';
+
+  @override
+  String get menuNoSuggestionsToday => 'Ei ehdotuksia tänään, tarkista yhteys.';
+
+  @override
+  String exerciseForceLabel(String force) {
+    return 'Voima: $force';
+  }
+
+  @override
+  String get activityTypeRunning => 'Juoksu';
+
+  @override
+  String get activityTypeWalking => 'Kävely';
+
+  @override
+  String get activityTypeStrength => 'Voimaharjoittelu';
+
+  @override
+  String get activityTypeCycling => 'Pyöräily';
+
+  @override
+  String get activityTypeYoga => 'Jooga';
+
+  @override
+  String get activityTypeSwimming => 'Uinti';
+
+  @override
+  String get activityDescriptionLabel => 'Kuvaus';
+
+  @override
+  String get activitySportNameOptional => 'Lajin nimi (valinnainen)';
+
+  @override
+  String get activityEditTitle => 'Muokkaa aktiviteettia';
+
+  @override
+  String get activityNameLabel => 'Aktiviteetin nimi';
+
+  @override
+  String get activityCaloriesCustomLabel => 'Poltetut kalorit (mukautettu)';
+
+  @override
+  String get activityAiPlanVipTitle => 'AI-treeniohjelmasi (VIP)';
+
+  @override
+  String get activityAiPlanLoading => 'AI valmistelee treeniohjelmaasi...';
+
+  @override
+  String get activityGenerateTodayPlan => 'Luo ohjelma tälle päivälle';
+
+  @override
+  String get activityClearPlan => 'Tyhjennä ohjelma';
+
+  @override
+  String get activityDescribeForAi => 'Kuvaile aktiviteettisi AI:lle';
+
+  @override
+  String get activityDescribeExample =>
+      'Esim. \"45 min intensiivinen mäkijuoksu\"';
+
+  @override
+  String get activityAiAnalyzing => 'AI analysoi harjoitustasi...';
+
+  @override
+  String get aiThinkingBackground => 'AI pohtii taustalla...';
+
+  @override
+  String get commonApplyChanges => 'Ota muutokset käyttöön';
+
+  @override
+  String get commonSaveChanges => 'Tallenna muutokset';
+
+  @override
+  String get commonSaveGoals => 'Tallenna tavoitteet';
+
+  @override
+  String get commonFinish => 'Valmis';
+
+  @override
+  String get commonOptions => 'Asetukset';
+
+  @override
+  String get commonName => 'Nimi';
+
+  @override
+  String get streakKeepGoingBtn => 'Jatka samaan malliin';
+
+  @override
+  String streakReachDays(String days) {
+    return 'Saavuta $days päivää';
+  }
+
+  @override
+  String get dashboardAdd1Liter => '+ 1 litra (Juomapullo)';
+
+  @override
+  String get dashboardFullAiReview => 'Hanki täydellinen AI-arvio';
+
+  @override
+  String get dashboardAiPreparingChallenge =>
+      'AI valmistelee päivän haastettasi...';
+
+  @override
+  String get dashboardMysteryChallenge => 'Mysteerihaaste';
+
+  @override
+  String get dashboardAiLimitToday => 'Päivän AI-kutsuraja täynnä.';
+
+  @override
+  String dashboardAiError(String error) {
+    return 'Hups, AI kohtasi virheen: $error';
+  }
+
+  @override
+  String get fastingOvertimeTitle => 'Paasto yli tavoitteen!';
+
+  @override
+  String fastingOvertimeBy(String duration) {
+    return 'Ylitetty $duration';
+  }
+
+  @override
+  String fastingStartedOn(String date) {
+    return 'Aloitettu $date';
+  }
+
+  @override
+  String fastingEndAtTime(String time) {
+    return 'Loppu: $time';
+  }
+
+  @override
+  String get fastingUpcomingStage => 'Tuleva vaihe...';
+
+  @override
+  String get fastingBrokenAdvice =>
+      'Paasto päätetty. Aloita syöminen rauhallisesti (liemi, kypsennetyt kasvikset).';
+
+  @override
+  String get foodNameLabel => 'Ruoan nimi';
+
+  @override
+  String get foodCarbsG => 'Hiilihydraatit (g)';
+
+  @override
+  String get foodFatsG => 'Rasvat (g)';
+
+  @override
+  String get foodManualAddTitle => 'Lisää käsin';
+
+  @override
+  String get foodEditTitle => 'Muokkaa ruokaa';
+
+  @override
+  String get foodEstimateBtn => 'Arvioi';
+
+  @override
+  String get foodTakePhoto => 'Ota kuva';
+
+  @override
+  String get foodChooseGallery => 'Valitse galleriasta';
+
+  @override
+  String get foodAnalyzingPhoto => 'AI analysoi ateriaasi...';
+
+  @override
+  String get foodPhotoLimitToday => 'Päivän 1 AI-kuva-analyysin raja täynnä.';
+
+  @override
+  String foodUpdatedToast(String name, String calories) {
+    return '\"$name\" päivitetty ($calories kcal).';
+  }
+
+  @override
+  String get scanRescan => 'Skannaa uudelleen';
+
+  @override
+  String get scanAiAnalyzing => 'AI terveys- ja ympäristöanalyysi...';
+
+  @override
+  String get scanIngredientsAiTitle => 'AI-ainesosa-analyysi';
+
+  @override
+  String get scanClickImpactDetail => 'Napauta nähdäksesi vaikutuksen tiedot';
+
+  @override
+  String get profileMealsPerDayLabel => 'Kuinka monta ateriaa päivässä?';
+
+  @override
+  String profileMealsCount(String count) {
+    return '$count ateriaa';
+  }
+
+  @override
+  String get profileGoalTypeLabel => 'Tavoitetyyppi';
+
+  @override
+  String get profileConfirmPasswordTitle => 'Vahvista salasanasi';
+
+  @override
+  String get recipeNameHint => 'Reseptin nimi (esim. Lasagne)';
+
+  @override
+  String get recipeIngredientName => 'Ainesosan nimi';
+
+  @override
+  String get recipeMissingFields =>
+      'Anna reseptille nimi ja lisää vähintään yksi ainesosa.';
+
+  @override
+  String get subOpenManagement => 'Avaa hallinta';
+
+  @override
+  String get subSave20AnnualSubtitle =>
+      'Säästä jopa 20 % kuukausitilaukseen verrattuna';
+
+  @override
+  String subStartAnnualBtn(String price) {
+    return 'Aloita -20 % alennuksella ($price/v)';
+  }
+
+  @override
+  String get subTermsShort => 'Ehdot & EULA';
+
+  @override
+  String get evolutionEnterValidWeight => 'Syötä kelvollinen paino.';
+
+  @override
+  String get evolutionStartVisualJournal =>
+      'Ota kuva tänään aloittaaksesi kuvapäiväkirjasi!';
+
+  @override
+  String get fastingPlan1212Desc =>
+      'Ihanteellinen lähtökohta pätkäpaastoon tutustumiseen ja biologisen kellon tasapainottamiseen.';
+
+  @override
+  String get fastingPlan1410Desc =>
+      'Lempeä askel paaston keston ja hyötyjen asteittaiseen kasvattamiseen.';
+
+  @override
+  String get fastingPlan168Desc =>
+      'Suosituin ohjelma, tasapainoinen painonpudotukseen ja aineenvaihdunnan hyvinvointiin.';
+
+  @override
+  String get fastingPlan186Desc =>
+      'Syventää 16:8-paaston hyötyjä lyhyemmällä syömisikkunalla.';
+
+  @override
+  String get fastingPlan204Desc =>
+      'Intensiivisempi paasto autofagian ja rasvanpolton maksimoimiseksi.';
+
+  @override
+  String get fastingPlanOmadDesc =>
+      'Yksi ateria päivässä. Maksimoi paaston hyödyt. Suositellaan kokeneille.';
+
+  @override
+  String get fastingPlan36hDesc =>
+      'Pidennetty paasto syvään aineenvaihdunnan nollaukseen. Vain satunnaisesti.';
+
+  @override
+  String get fastingStageAnabolismDesc =>
+      'Keho sulattaa ja käyttää viimeisen aterian energiaa. Insuliinitaso on korkea.';
+
+  @override
+  String get fastingStageCatabolismDesc =>
+      'Ruoansulatus on valmis. Glykogeenivarastoja käytetään energiaksi. Insuliini laskee.';
+
+  @override
+  String get fastingStageKetosisDesc =>
+      'Glykogeenivarastot ehtyvät. Keho alkaa polttaa varastoitua rasvaa (ketonit).';
+
+  @override
+  String get fastingStageAutophagyDesc =>
+      'Solujen puhdistuminen alkaa kierrättäen vanhoja soluja kehon uudistamiseksi.';
+
+  @override
+  String get fastingStageGrowthHormoneTitle => 'Kasvuhormoni (24h+)';
+
+  @override
+  String get fastingStageGrowthHormoneDesc =>
+      'Kasvuhormonin tuotanto huipussaan tukien lihasten korjausta ja rasvanpolttoa.';
+
+  @override
+  String get fastingStageRegenerationDesc =>
+      'Autofagia on huipussaan edistäen syvää solujen uusiutumista.';
 }

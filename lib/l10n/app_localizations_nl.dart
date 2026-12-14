@@ -2422,4 +2422,511 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get feedbackSentError =>
       'Feedback verzenden lukt nu niet. Probeer het later opnieuw.';
+
+  @override
+  String get badgeSocialDuelWinTitle => 'Duelkampioen';
+
+  @override
+  String get badgeSocialDuelWinDesc => 'Win een duel tegen een vriend.';
+
+  @override
+  String get badgeMealPlanner5Title => 'Maaltijdplanner';
+
+  @override
+  String get badgeMealPlanner5Desc =>
+      'Plan 5 maaltijden in je Menu\'s & AI-kalender.';
+
+  @override
+  String get badgeFridgeChefTitle => 'Anti-Verspilling Chef';
+
+  @override
+  String get badgeFridgeChefDesc => 'Maak een recept met de AI-Koelkastmodus.';
+
+  @override
+  String get badgeFastingMaster10Title => 'Vastenmeester';
+
+  @override
+  String get badgeFastingMaster10Desc => 'Voltooi in totaal 10 vastensessies.';
+
+  @override
+  String get badgeWorkoutStreak5Title => 'Consistente Atleet';
+
+  @override
+  String get badgeWorkoutStreak5Desc => 'Log 5 trainingssessies.';
+
+  @override
+  String get badgeScanMaster20Title => 'Pro Scanner';
+
+  @override
+  String get badgeScanMaster20Desc =>
+      'Scan 20 verschillende voedingsproducten.';
+
+  @override
+  String get badgeWeightTracker5Title => 'Nauwkeurige Tracker';
+
+  @override
+  String get badgeWeightTracker5Desc =>
+      'Log 5 wegingen in het tabblad Voortgang.';
+
+  @override
+  String get notifChannelHealthName => 'Gezondheid & Metabolisme';
+
+  @override
+  String get notifChannelHealthDesc => 'Voedingstips en preventie';
+
+  @override
+  String get notifChannelFastingName => 'Vasten-tracker';
+
+  @override
+  String get notifChannelFastingDesc =>
+      'Meldingen voor start, einde en fasen van het vasten';
+
+  @override
+  String get notifChannelFastingOngoingName => 'Lopend vasten (stil)';
+
+  @override
+  String get notifChannelFastingOngoingDesc =>
+      'Blijvende melding met afteltimer voor het vasten';
+
+  @override
+  String get notifChannelSocialName => 'Sociaal & Duels';
+
+  @override
+  String get notifChannelSocialDesc =>
+      'Ontvangen uitdagingen, aanmoedigingen en overwinningen met vrienden';
+
+  @override
+  String get notifFastingGoalReachedTitle => 'Vasten voltooid 🎉';
+
+  @override
+  String get notifFastingOngoingTitle => 'Vasten bezig ⏱️';
+
+  @override
+  String notifFastingGoalReachedBody(String time) {
+    return 'Doel bereikt ($time) • Je kunt het vasten verbreken';
+  }
+
+  @override
+  String notifFastingOngoingBody(String time, String percent) {
+    return 'Verwacht einde om $time • Voortgang: $percent%';
+  }
+
+  @override
+  String get timeAgoJustNow => 'Zojuist';
+
+  @override
+  String timeAgoMinutes(String count) {
+    return '$count min geleden';
+  }
+
+  @override
+  String timeAgoHours(String count) {
+    return '${count}u geleden';
+  }
+
+  @override
+  String timeAgoDays(String count) {
+    return '${count}d geleden';
+  }
+
+  @override
+  String get socialUsernameLabel => 'Gebruikersnaam (of e-mail)';
+
+  @override
+  String get socialUsernameHint => 'Bijv. AlexFit';
+
+  @override
+  String get socialUserNotFound => 'Geen gebruiker gevonden met deze naam.';
+
+  @override
+  String get unitHours => 'uur';
+
+  @override
+  String get unitSteps => 'stappen';
+
+  @override
+  String get onboardingAthleteGoalHint =>
+      'Kies als sporter het doel dat past bij je huidige fase (bulken, onderhoud, droogtrainen).';
+
+  @override
+  String get onboardingNormalWeightGoalHint =>
+      'Je gewicht valt binnen de gezonde norm. Kies het doel dat het beste bij je past.';
+
+  @override
+  String get onboardingMeasurementsTitle => 'Voer je maten in cm in:';
+
+  @override
+  String get onboardingNeckLabel => 'Nekomtrek (cm)';
+
+  @override
+  String get onboardingWaistLabel => 'Tailleomtrek (cm) - bij de navel';
+
+  @override
+  String get onboardingHipsLabel => 'Heupomtrek (cm) - op het breedste punt';
+
+  @override
+  String get commonCalculate => 'Berekenen';
+
+  @override
+  String get onboardingHealthHypertension => 'Hoge bloeddruk';
+
+  @override
+  String get onboardingHealthCeliac => 'Coeliakie';
+
+  @override
+  String get onboardingHealthAllergies => 'Allergieën';
+
+  @override
+  String get onboardingMedicalDisclaimer =>
+      'NutriZen geeft geen medisch advies. Raadpleeg een arts voordat je je dieet aanpast of langdurig vast.';
+
+  @override
+  String get onboardingAcceptTermsPrefix => 'Ik ga akkoord met de ';
+
+  @override
+  String menuScheduleMealTitle(String name) {
+    return 'Plannen: $name';
+  }
+
+  @override
+  String get menuDateLabel => 'Datum';
+
+  @override
+  String get menuMealTypeLabel => 'Maaltijdtype';
+
+  @override
+  String get menuCategoryMain => 'Hoofdgerecht';
+
+  @override
+  String get menuCategorySeafood => 'Vis & Zeevruchten';
+
+  @override
+  String get menuCategoryDessert => 'Nagerecht';
+
+  @override
+  String get menuFridgeOtherLeftovers => 'Overige restjes (optioneel)';
+
+  @override
+  String get menuFridgeOtherLeftoversHint =>
+      'Bijv. courgette, zalm, mozzarella';
+
+  @override
+  String get menuFridgePlanFor => 'Plannen voor';
+
+  @override
+  String get menuFridgeBannerTitle =>
+      'Ik heb deze ingrediënten in mijn koelkast...';
+
+  @override
+  String menuRecipeAddedToPlan(String name, String date) {
+    return 'Recept \"$name\" toegevoegd aan je plan voor $date!';
+  }
+
+  @override
+  String menuAddedToCalories(String name, String calories) {
+    return '\"$name\" ($calories kcal) toegevoegd aan Calorieën!';
+  }
+
+  @override
+  String menuAddedOneMoreToCalories(String name, String count) {
+    return '+1 \"$name\" toegevoegd aan Calorieën (×$count)';
+  }
+
+  @override
+  String get menuAddToCaloriesBtn => 'Toevoegen aan Calorieën';
+
+  @override
+  String get menuViewRecipeBtn => 'Bekijk recept';
+
+  @override
+  String get menuPlanThisMealBtn => 'Plan deze maaltijd';
+
+  @override
+  String get menuRemoveFromPlanTooltip => 'Verwijderen uit plan';
+
+  @override
+  String get menuNoSuggestionsToday =>
+      'Geen suggesties vandaag, controleer je verbinding.';
+
+  @override
+  String exerciseForceLabel(String force) {
+    return 'Kracht: $force';
+  }
+
+  @override
+  String get activityTypeRunning => 'Hardlopen';
+
+  @override
+  String get activityTypeWalking => 'Wandelen';
+
+  @override
+  String get activityTypeStrength => 'Krachttraining';
+
+  @override
+  String get activityTypeCycling => 'Fietsen';
+
+  @override
+  String get activityTypeYoga => 'Yoga';
+
+  @override
+  String get activityTypeSwimming => 'Zwemmen';
+
+  @override
+  String get activityDescriptionLabel => 'Beschrijving';
+
+  @override
+  String get activitySportNameOptional => 'Naam van sport (optioneel)';
+
+  @override
+  String get activityEditTitle => 'Activiteit bewerken';
+
+  @override
+  String get activityNameLabel => 'Naam van activiteit';
+
+  @override
+  String get activityCaloriesCustomLabel => 'Verbrande calorieën (aangepast)';
+
+  @override
+  String get activityAiPlanVipTitle => 'Jouw AI-Trainingsplan (VIP)';
+
+  @override
+  String get activityAiPlanLoading => 'AI maakt je trainingsplan...';
+
+  @override
+  String get activityGenerateTodayPlan => 'Genereer een plan voor vandaag';
+
+  @override
+  String get activityClearPlan => 'Plan wissen';
+
+  @override
+  String get activityDescribeForAi => 'Beschrijf je activiteit voor AI';
+
+  @override
+  String get activityDescribeExample =>
+      'Bijv. \"45 min intensief heuvelrennen\"';
+
+  @override
+  String get activityAiAnalyzing => 'AI analyseert je training...';
+
+  @override
+  String get aiThinkingBackground => 'AI denkt op de achtergrond na...';
+
+  @override
+  String get commonApplyChanges => 'Wijzigingen toepassen';
+
+  @override
+  String get commonSaveChanges => 'Wijzigingen opslaan';
+
+  @override
+  String get commonSaveGoals => 'Doelen opslaan';
+
+  @override
+  String get commonFinish => 'Voltooien';
+
+  @override
+  String get commonOptions => 'Opties';
+
+  @override
+  String get commonName => 'Naam';
+
+  @override
+  String get streakKeepGoingBtn => 'Ga zo door';
+
+  @override
+  String streakReachDays(String days) {
+    return 'Bereik $days dagen';
+  }
+
+  @override
+  String get dashboardAdd1Liter => '+ 1 Liter (Fles)';
+
+  @override
+  String get dashboardFullAiReview => 'Volledig AI-overzicht opvragen';
+
+  @override
+  String get dashboardAiPreparingChallenge =>
+      'AI bereidt je dagelijkse uitdaging voor...';
+
+  @override
+  String get dashboardMysteryChallenge => 'Mysterie-uitdaging';
+
+  @override
+  String get dashboardAiLimitToday => 'AI-limiet voor vandaag bereikt.';
+
+  @override
+  String dashboardAiError(String error) {
+    return 'Oeps, AI-fout opgetreden: $error';
+  }
+
+  @override
+  String get fastingOvertimeTitle => 'Vasten in extra tijd!';
+
+  @override
+  String fastingOvertimeBy(String duration) {
+    return 'Overschreden met $duration';
+  }
+
+  @override
+  String fastingStartedOn(String date) {
+    return 'Gestart op $date';
+  }
+
+  @override
+  String fastingEndAtTime(String time) {
+    return 'Einde: $time';
+  }
+
+  @override
+  String get fastingUpcomingStage => 'Komende fase...';
+
+  @override
+  String get fastingBrokenAdvice =>
+      'Vasten verbroken. Eet rustig weer op (bouillon, gekookte groenten).';
+
+  @override
+  String get foodNameLabel => 'Naam van voedingsmiddel';
+
+  @override
+  String get foodCarbsG => 'Koolhydraten (g)';
+
+  @override
+  String get foodFatsG => 'Vetten (g)';
+
+  @override
+  String get foodManualAddTitle => 'Handmatig toevoegen';
+
+  @override
+  String get foodEditTitle => 'Voeding bewerken';
+
+  @override
+  String get foodEstimateBtn => 'Schatten';
+
+  @override
+  String get foodTakePhoto => 'Foto maken';
+
+  @override
+  String get foodChooseGallery => 'Kies uit galerij';
+
+  @override
+  String get foodAnalyzingPhoto => 'AI analyseert je bord...';
+
+  @override
+  String get foodPhotoLimitToday => 'Daglimiet van 1 AI-fotoanalyse bereikt.';
+
+  @override
+  String foodUpdatedToast(String name, String calories) {
+    return '\"$name\" bijgewerkt ($calories kcal).';
+  }
+
+  @override
+  String get scanRescan => 'Opnieuw scannen';
+
+  @override
+  String get scanAiAnalyzing => 'AI gezondheids- & milieuanalyse...';
+
+  @override
+  String get scanIngredientsAiTitle => 'AI Ingrediëntenanalyse';
+
+  @override
+  String get scanClickImpactDetail => 'Tik om impactdetails te bekijken';
+
+  @override
+  String get profileMealsPerDayLabel => 'Hoeveel maaltijden per dag?';
+
+  @override
+  String profileMealsCount(String count) {
+    return '$count maaltijden';
+  }
+
+  @override
+  String get profileGoalTypeLabel => 'Doeltype';
+
+  @override
+  String get profileConfirmPasswordTitle => 'Bevestig je wachtwoord';
+
+  @override
+  String get recipeNameHint => 'Receptnaam (bijv. Lasagne)';
+
+  @override
+  String get recipeIngredientName => 'Naam ingrediënt';
+
+  @override
+  String get recipeMissingFields =>
+      'Geef het recept een naam en voeg minstens één ingrediënt toe.';
+
+  @override
+  String get subOpenManagement => 'Beheer openen';
+
+  @override
+  String get subSave20AnnualSubtitle => 'Bespaar tot 20% t.o.v. maandelijks';
+
+  @override
+  String subStartAnnualBtn(String price) {
+    return 'Start met 20% korting ($price/jaar)';
+  }
+
+  @override
+  String get subTermsShort => 'Voorwaarden & EULA';
+
+  @override
+  String get evolutionEnterValidWeight => 'Voer een geldig gewicht in.';
+
+  @override
+  String get evolutionStartVisualJournal =>
+      'Maak vandaag een foto om je visuele dagboek te starten!';
+
+  @override
+  String get fastingPlan1212Desc =>
+      'Het ideale startpunt om intermitterend vasten te ontdekken en je biologische klok af te stemmen.';
+
+  @override
+  String get fastingPlan1410Desc =>
+      'Een rustige stap om de vastenduur en voordelen geleidelijk te vergroten.';
+
+  @override
+  String get fastingPlan168Desc =>
+      'Het populairste plan, uitgebalanceerd voor gewichtsverlies en metabolisch welzijn.';
+
+  @override
+  String get fastingPlan186Desc =>
+      'Verdiept de voordelen van 16:8 met een korter eetvenster.';
+
+  @override
+  String get fastingPlan204Desc =>
+      'Een intensiever vasten om autofagie en vetverlies te maximaliseren.';
+
+  @override
+  String get fastingPlanOmadDesc =>
+      'Eén maaltijd per dag. Maximaliseert vasteneffecten. Aanbevolen voor ervaren vasters.';
+
+  @override
+  String get fastingPlan36hDesc =>
+      'Een langdurig vasten voor een diepe metabole reset. Alleen incidenteel uitvoeren.';
+
+  @override
+  String get fastingStageAnabolismDesc =>
+      'Het lichaam verteert en gebruikt energie van de laatste maaltijd. Insuline is hoog.';
+
+  @override
+  String get fastingStageCatabolismDesc =>
+      'De spijsvertering is klaar. Glycogeenvoorraden worden gebruikt. Insuline daalt.';
+
+  @override
+  String get fastingStageKetosisDesc =>
+      'Glycogeenvoorraden raken op. Het lichaam verbrandt opgeslagen vet (ketonen).';
+
+  @override
+  String get fastingStageAutophagyDesc =>
+      'Celreiniging begint en recyclet oude cellen om het lichaam te vernieuwen.';
+
+  @override
+  String get fastingStageGrowthHormoneTitle => 'Groeihormoon (24u+)';
+
+  @override
+  String get fastingStageGrowthHormoneDesc =>
+      'Piek in groeihormoon voor spierherstel en vetverbranding.';
+
+  @override
+  String get fastingStageRegenerationDesc =>
+      'Autofagie is op zijn hoogtepunt voor diepe celvernieuwing.';
 }

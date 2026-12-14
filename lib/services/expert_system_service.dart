@@ -13,7 +13,7 @@ class ExpertSystemService {
     final deviceLocale = PlatformDispatcher.instance.locale;
     final matched = AppLocalizations.supportedLocales.firstWhere(
       (l) => l.languageCode == deviceLocale.languageCode,
-      orElse: () => const Locale('fr'),
+      orElse: () => const Locale('en'),
     );
     return lookupAppLocalizations(matched);
   }

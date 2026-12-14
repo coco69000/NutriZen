@@ -2418,4 +2418,512 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get feedbackSentError =>
       'Nie udało się teraz wysłać opinii. Spróbuj ponownie później.';
+
+  @override
+  String get badgeSocialDuelWinTitle => 'Mistrz Pojedynków';
+
+  @override
+  String get badgeSocialDuelWinDesc => 'Wygraj pojedynek ze znajomym.';
+
+  @override
+  String get badgeMealPlanner5Title => 'Planer Posiłków';
+
+  @override
+  String get badgeMealPlanner5Desc =>
+      'Zaplanuj 5 posiłków w kalendarzu Menu i AI.';
+
+  @override
+  String get badgeFridgeChefTitle => 'Szef Zero Waste';
+
+  @override
+  String get badgeFridgeChefDesc =>
+      'Stwórz przepis w trybie AI Czyszczenie Lodówki.';
+
+  @override
+  String get badgeFastingMaster10Title => 'Mistrz Postu';
+
+  @override
+  String get badgeFastingMaster10Desc => 'Ukończ łącznie 10 sesji postu.';
+
+  @override
+  String get badgeWorkoutStreak5Title => 'Regularny Sportowiec';
+
+  @override
+  String get badgeWorkoutStreak5Desc => 'Zapisz 5 sesji aktywności fizycznej.';
+
+  @override
+  String get badgeScanMaster20Title => 'Skaner Pro';
+
+  @override
+  String get badgeScanMaster20Desc =>
+      'Zeskanuj 20 różnych produktów spożywczych.';
+
+  @override
+  String get badgeWeightTracker5Title => 'Systematyczny Pomiar';
+
+  @override
+  String get badgeWeightTracker5Desc =>
+      'Zapisz 5 pomiarów wagi w zakładce Postępy.';
+
+  @override
+  String get notifChannelHealthName => 'Zdrowie i Metabolizm';
+
+  @override
+  String get notifChannelHealthDesc => 'Porady żywieniowe i profilaktyka';
+
+  @override
+  String get notifChannelFastingName => 'Monitorowanie Postu';
+
+  @override
+  String get notifChannelFastingDesc =>
+      'Powiadomienia o początku, końcu i etapach postu';
+
+  @override
+  String get notifChannelFastingOngoingName => 'Trwający post (cichy)';
+
+  @override
+  String get notifChannelFastingOngoingDesc =>
+      'Stałe powiadomienie z odliczaniem czasu postu';
+
+  @override
+  String get notifChannelSocialName => 'Społeczność i Pojedynki';
+
+  @override
+  String get notifChannelSocialDesc =>
+      'Otrzymane wyzwania, wsparcie i zwycięstwa ze znajomymi';
+
+  @override
+  String get notifFastingGoalReachedTitle => 'Post zakończony 🎉';
+
+  @override
+  String get notifFastingOngoingTitle => 'Post w trakcie ⏱️';
+
+  @override
+  String notifFastingGoalReachedBody(String time) {
+    return 'Cel osiągnięty ($time) • Możesz przerwać post';
+  }
+
+  @override
+  String notifFastingOngoingBody(String time, String percent) {
+    return 'Planowany koniec o $time • Postęp: $percent%';
+  }
+
+  @override
+  String get timeAgoJustNow => 'Przed chwilą';
+
+  @override
+  String timeAgoMinutes(String count) {
+    return '$count min temu';
+  }
+
+  @override
+  String timeAgoHours(String count) {
+    return '$count godz. temu';
+  }
+
+  @override
+  String timeAgoDays(String count) {
+    return '$count dni temu';
+  }
+
+  @override
+  String get socialUsernameLabel => 'Nazwa użytkownika (lub e-mail)';
+
+  @override
+  String get socialUsernameHint => 'Np. AlexFit';
+
+  @override
+  String get socialUserNotFound => 'Nie znaleziono użytkownika o tej nazwie.';
+
+  @override
+  String get unitHours => 'godz.';
+
+  @override
+  String get unitSteps => 'kroków';
+
+  @override
+  String get onboardingAthleteGoalHint =>
+      'Jako sportowiec wybierz cel odpowiadający Twojej obecnej fazie (masa, utrzymanie, redukcja).';
+
+  @override
+  String get onboardingNormalWeightGoalHint =>
+      'Twoja waga mieści się w normie. Wybierz cel, który najlepiej odpowiada Twoim oczekiwaniom.';
+
+  @override
+  String get onboardingMeasurementsTitle => 'Wpisz swoje wymiary w cm:';
+
+  @override
+  String get onboardingNeckLabel => 'Obwód szyi (cm)';
+
+  @override
+  String get onboardingWaistLabel => 'Obwód talii (cm) - na wysokości pępka';
+
+  @override
+  String get onboardingHipsLabel => 'Obwód bioder (cm) - w najszerszym miejscu';
+
+  @override
+  String get commonCalculate => 'Oblicz';
+
+  @override
+  String get onboardingHealthHypertension => 'Nadciśnienie';
+
+  @override
+  String get onboardingHealthCeliac => 'Celiakia';
+
+  @override
+  String get onboardingHealthAllergies => 'Alergie';
+
+  @override
+  String get onboardingMedicalDisclaimer =>
+      'NutriZen nie udziela porad medycznych. Skonsultuj się z lekarzem przed zmianą diety lub dłuższym postem.';
+
+  @override
+  String get onboardingAcceptTermsPrefix => 'Akceptuję ';
+
+  @override
+  String menuScheduleMealTitle(String name) {
+    return 'Zaplanuj: $name';
+  }
+
+  @override
+  String get menuDateLabel => 'Data';
+
+  @override
+  String get menuMealTypeLabel => 'Rodzaj posiłku';
+
+  @override
+  String get menuCategoryMain => 'Danie główne';
+
+  @override
+  String get menuCategorySeafood => 'Ryby i owoce morza';
+
+  @override
+  String get menuCategoryDessert => 'Deser';
+
+  @override
+  String get menuFridgeOtherLeftovers => 'Inne składniki (opcjonalnie)';
+
+  @override
+  String get menuFridgeOtherLeftoversHint => 'Np. cukinia, łosoś, mozzarella';
+
+  @override
+  String get menuFridgePlanFor => 'Zaplanuj na';
+
+  @override
+  String get menuFridgeBannerTitle => 'Mam te składniki w lodówce...';
+
+  @override
+  String menuRecipeAddedToPlan(String name, String date) {
+    return 'Przepis \"$name\" dodany do planu na $date!';
+  }
+
+  @override
+  String menuAddedToCalories(String name, String calories) {
+    return '\"$name\" ($calories kcal) dodano do Kalorii!';
+  }
+
+  @override
+  String menuAddedOneMoreToCalories(String name, String count) {
+    return '+1 \"$name\" dodano do Kalorii (×$count)';
+  }
+
+  @override
+  String get menuAddToCaloriesBtn => 'Dodaj do Kalorii';
+
+  @override
+  String get menuViewRecipeBtn => 'Zobacz przepis';
+
+  @override
+  String get menuPlanThisMealBtn => 'Zaplanuj ten posiłek';
+
+  @override
+  String get menuRemoveFromPlanTooltip => 'Usuń z planu';
+
+  @override
+  String get menuNoSuggestionsToday =>
+      'Brak propozycji na dziś, sprawdź połączenie.';
+
+  @override
+  String exerciseForceLabel(String force) {
+    return 'Siła: $force';
+  }
+
+  @override
+  String get activityTypeRunning => 'Bieganie';
+
+  @override
+  String get activityTypeWalking => 'Chodzenie';
+
+  @override
+  String get activityTypeStrength => 'Trening siłowy';
+
+  @override
+  String get activityTypeCycling => 'Kolarstwo';
+
+  @override
+  String get activityTypeYoga => 'Joga';
+
+  @override
+  String get activityTypeSwimming => 'Pływanie';
+
+  @override
+  String get activityDescriptionLabel => 'Opis';
+
+  @override
+  String get activitySportNameOptional => 'Nazwa sportu (opcjonalnie)';
+
+  @override
+  String get activityEditTitle => 'Edytuj aktywność';
+
+  @override
+  String get activityNameLabel => 'Nazwa aktywności';
+
+  @override
+  String get activityCaloriesCustomLabel => 'Spalone kalorie (własne)';
+
+  @override
+  String get activityAiPlanVipTitle => 'Twój Plan Treningowy AI (VIP)';
+
+  @override
+  String get activityAiPlanLoading => 'AI przygotowuje Twój plan treningowy...';
+
+  @override
+  String get activityGenerateTodayPlan => 'Wygeneruj plan na dziś';
+
+  @override
+  String get activityClearPlan => 'Wyczyść plan';
+
+  @override
+  String get activityDescribeForAi => 'Opisz swoją aktywność dla AI';
+
+  @override
+  String get activityDescribeExample =>
+      'Np. \"45 min intensywnego biegu pod górę\"';
+
+  @override
+  String get activityAiAnalyzing => 'AI analizuje Twój trening...';
+
+  @override
+  String get aiThinkingBackground => 'AI analizuje w tle...';
+
+  @override
+  String get commonApplyChanges => 'Zastosuj zmiany';
+
+  @override
+  String get commonSaveChanges => 'Zapisz zmiany';
+
+  @override
+  String get commonSaveGoals => 'Zapisz cele';
+
+  @override
+  String get commonFinish => 'Zakończ';
+
+  @override
+  String get commonOptions => 'Opcje';
+
+  @override
+  String get commonName => 'Nazwa';
+
+  @override
+  String get streakKeepGoingBtn => 'Działam dalej';
+
+  @override
+  String streakReachDays(String days) {
+    return 'Osiągnij $days dni';
+  }
+
+  @override
+  String get dashboardAdd1Liter => '+ 1 Litr (Butelka)';
+
+  @override
+  String get dashboardFullAiReview => 'Uzyskaj pełne podsumowanie AI';
+
+  @override
+  String get dashboardAiPreparingChallenge =>
+      'AI przygotowuje Twoje codzienne wyzwanie...';
+
+  @override
+  String get dashboardMysteryChallenge => 'Tajemnicze wyzwanie';
+
+  @override
+  String get dashboardAiLimitToday => 'Osiągnięto dzienny limit wywołań AI.';
+
+  @override
+  String dashboardAiError(String error) {
+    return 'Ups, wystąpił błąd AI: $error';
+  }
+
+  @override
+  String get fastingOvertimeTitle => 'Post ponad cel!';
+
+  @override
+  String fastingOvertimeBy(String duration) {
+    return 'Przekroczono o $duration';
+  }
+
+  @override
+  String fastingStartedOn(String date) {
+    return 'Rozpoczęto $date';
+  }
+
+  @override
+  String fastingEndAtTime(String time) {
+    return 'Koniec: $time';
+  }
+
+  @override
+  String get fastingUpcomingStage => 'Nadchodzący etap...';
+
+  @override
+  String get fastingBrokenAdvice =>
+      'Post przerwany. Wracaj do jedzenia powoli (bulion, gotowane warzywa).';
+
+  @override
+  String get foodNameLabel => 'Nazwa produktu';
+
+  @override
+  String get foodCarbsG => 'Węglowodany (g)';
+
+  @override
+  String get foodFatsG => 'Tłuszcze (g)';
+
+  @override
+  String get foodManualAddTitle => 'Dodaj ręcznie';
+
+  @override
+  String get foodEditTitle => 'Edytuj produkt';
+
+  @override
+  String get foodEstimateBtn => 'Oszacuj';
+
+  @override
+  String get foodTakePhoto => 'Zrób zdjęcie';
+
+  @override
+  String get foodChooseGallery => 'Wybierz z galerii';
+
+  @override
+  String get foodAnalyzingPhoto => 'AI analizuje Twój posiłek...';
+
+  @override
+  String get foodPhotoLimitToday =>
+      'Osiągnięto limit 1 analizy zdjęcia AI dziennie.';
+
+  @override
+  String foodUpdatedToast(String name, String calories) {
+    return '\"$name\" zaktualizowano ($calories kcal).';
+  }
+
+  @override
+  String get scanRescan => 'Skanuj ponownie';
+
+  @override
+  String get scanAiAnalyzing => 'Analiza zdrowotna i ekologiczna AI...';
+
+  @override
+  String get scanIngredientsAiTitle => 'Analiza Składników AI';
+
+  @override
+  String get scanClickImpactDetail => 'Dotknij, aby zobaczyć szczegóły wpływu';
+
+  @override
+  String get profileMealsPerDayLabel => 'Ile posiłków dziennie?';
+
+  @override
+  String profileMealsCount(String count) {
+    return '$count posiłki';
+  }
+
+  @override
+  String get profileGoalTypeLabel => 'Typ celu';
+
+  @override
+  String get profileConfirmPasswordTitle => 'Potwierdź hasło';
+
+  @override
+  String get recipeNameHint => 'Nazwa przepisu (np. Lasagne)';
+
+  @override
+  String get recipeIngredientName => 'Nazwa składnika';
+
+  @override
+  String get recipeMissingFields =>
+      'Podaj nazwę przepisu i dodaj co najmniej jeden składnik.';
+
+  @override
+  String get subOpenManagement => 'Otwórz zarządzanie';
+
+  @override
+  String get subSave20AnnualSubtitle =>
+      'Oszczędź do 20% względem planu miesięcznego';
+
+  @override
+  String subStartAnnualBtn(String price) {
+    return 'Zacznij z -20% ($price/rok)';
+  }
+
+  @override
+  String get subTermsShort => 'Regulamin i EULA';
+
+  @override
+  String get evolutionEnterValidWeight => 'Wpisz prawidłową wagę.';
+
+  @override
+  String get evolutionStartVisualJournal =>
+      'Zrób dziś zdjęcie, aby rozpocząć swój dziennik wizualny!';
+
+  @override
+  String get fastingPlan1212Desc =>
+      'Idealny punkt startowy do odkrycia postu przerywanego i wyrównania zegara biologicznego.';
+
+  @override
+  String get fastingPlan1410Desc =>
+      'Łagodny krok do stopniowego wydłużania postu i zwiększania jego korzyści.';
+
+  @override
+  String get fastingPlan168Desc =>
+      'Najpopularniejszy plan, zrównoważony dla utraty wagi i zdrowia metabolicznego.';
+
+  @override
+  String get fastingPlan186Desc =>
+      'Pogłębia korzyści planu 16:8 dzięki krótszemu oknu żywieniowemu.';
+
+  @override
+  String get fastingPlan204Desc =>
+      'Intensywniejszy post maksymalizujący autofagię i spalanie tłuszczu.';
+
+  @override
+  String get fastingPlanOmadDesc =>
+      'Jeden posiłek dziennie. Maksymalizuje efekty postu. Dla zaawansowanych.';
+
+  @override
+  String get fastingPlan36hDesc =>
+      'Przedłużony post dla głębokiego resetu metabolicznego. Stosuj tylko okazjonalnie.';
+
+  @override
+  String get fastingStageAnabolismDesc =>
+      'Organizm trawi i zużywa energię z ostatniego posiłku. Poziom insuliny jest wysoki.';
+
+  @override
+  String get fastingStageCatabolismDesc =>
+      'Trawienie zakończone. Zapasy glikogenu są zużywane. Insulina spada.';
+
+  @override
+  String get fastingStageKetosisDesc =>
+      'Zapasy glikogenu wyczerpują się. Organizm zaczyna spalać tłuszcz (ketony).';
+
+  @override
+  String get fastingStageAutophagyDesc =>
+      'Rozpoczyna się oczyszczanie komórek, regenerujące organizm.';
+
+  @override
+  String get fastingStageGrowthHormoneTitle => 'Hormon wzrostu (24h+)';
+
+  @override
+  String get fastingStageGrowthHormoneDesc =>
+      'Szczyt produkcji hormonu wzrostu wspierający regenerację mięśni i spalanie tłuszczu.';
+
+  @override
+  String get fastingStageRegenerationDesc =>
+      'Autofagia osiąga szczyt, wspierając głęboką regenerację komórkową.';
 }

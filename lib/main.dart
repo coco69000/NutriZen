@@ -24,7 +24,6 @@ import 'screens/activities/exercise_library_screen.dart';
 import 'services/app_version_guard.dart';
 import 'services/service_locator.dart';
 import 'services/notification_service.dart';
-import 'services/exercise_library_service.dart';
 import 'services/habit_service.dart';
 import 'services/long_term_memory_service.dart';
 import 'onboarding_flow_screen.dart';
@@ -104,7 +103,9 @@ Future<void> main() async {
   }
 
   final prefsFuture = SharedPreferences.getInstance();
-  final dateFmtFuture = initializeDateFormatting('fr_FR', null);
+  final deviceLocaleTag = PlatformDispatcher.instance.locale.toString();
+  final dateFmtFuture = initializeDateFormatting(deviceLocaleTag, null)
+      .catchError((_) => initializeDateFormatting('en_US', null));
   final prefs = await prefsFuture;
   await dateFmtFuture;
   // Charger les autres locales en arrière-plan sans bloquer le démarrage
@@ -212,7 +213,7 @@ class NutritionApp extends StatelessWidget {
                 }
               }
             }
-            return const Locale('fr');
+            return const Locale('en');
           },
 
           // --- THÈME CLAIR & SOMBRE MODERNISÉS ---
@@ -1128,9 +1129,9 @@ class _SetNewGoalScreenState extends State<SetNewGoalScreen> {
                 const SizedBox(height: 32),
                 DropdownButtonFormField<String>(
                   initialValue: _goalType,
-                  decoration: const InputDecoration(
-                    labelText: 'Mon prochain objectif',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(context)!.profileGoalTypeLabel,
+                    border: const OutlineInputBorder(),
                   ),
                   items: items,
                   onChanged: (v) {
@@ -1163,16 +1164,20 @@ class _SetNewGoalScreenState extends State<SetNewGoalScreen> {
                   ),
                   onChanged: _validateTargetWeight,
                   validator: (v) {
-                    if (v == null || v.isEmpty) return 'Champ requis.';
+                    if (v == null || v.isEmpty) {
+                      return AppLocalizations.of(context)!.commonFieldRequired;
+                    }
                     final target = parseLocalizedDouble(v);
-                    if (target == null) return 'Valeur invalide.';
+                    if (target == null) {
+                      return AppLocalizations.of(context)!.onboardingTargetWeightInvalid;
+                    }
                     if (_goalType == 'lose' &&
                         target >= widget.userProfile.weight) {
-                      return 'La cible doit être inférieure à votre poids actuel.';
+                      return AppLocalizations.of(context)!.onboardingTargetWeightLoseError;
                     }
                     if (_goalType == 'gain' &&
                         target <= widget.userProfile.weight) {
-                      return 'La cible doit être supérieure à votre poids actuel.';
+                      return AppLocalizations.of(context)!.onboardingTargetWeightGainError;
                     }
                     return null;
                   },
@@ -2062,7 +2067,9 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('"${entry.name}" mis à jour (${entry.calories} kcal).'),
+          content: Text(
+            AppLocalizations.of(context)!.foodUpdatedToast(entry.name, '${entry.calories}'),
+          ),
           backgroundColor: Colors.teal,
         ),
       );
@@ -2484,7 +2491,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
             ),
             actions: [
               ElevatedButton(
-                child: const Text('Poursuivre mes efforts'),
+                child: Text(AppLocalizations.of(context)!.streakKeepGoingBtn),
                 onPressed: () {
                   Navigator.pop(ctx);
                   _proposeNewGoal();
@@ -3591,7 +3598,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('FERMER'),
+              child: Text(AppLocalizations.of(context)!.commonClose.toUpperCase()),
             ),
           ],
         );
@@ -3667,7 +3674,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
               unlocked ? Theme.of(context).colorScheme.onSurface : Colors.grey,
         ),
       ),
-      subtitle: Text('Atteindre $days jours'),
+      subtitle: Text(AppLocalizations.of(context)!.streakReachDays('$days')),
     );
   }
 
@@ -3872,7 +3879,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
           ),
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert_rounded),
-            tooltip: 'Options',
+            tooltip: AppLocalizations.of(context)!.commonOptions,
             onSelected: (value) async {
               switch (value) {
                 case 'theme':
@@ -4167,7 +4174,7 @@ class _TabManagementScreenState extends State<TabManagementScreen> {
         _currentTabs.where((tab) => !tab.isVisible).toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Personnaliser les onglets')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context)!.settingsCustomizeTabs)),
       body: Column(
         children: [
           Expanded(
@@ -4319,7 +4326,7 @@ class _TabManagementScreenState extends State<TabManagementScreen> {
                     minimumSize: const Size(double.infinity, 52),
                   ),
                   icon: const Icon(Icons.check_rounded),
-                  label: const Text('Appliquer les modifications'),
+                  label: Text(AppLocalizations.of(context)!.commonApplyChanges),
                 ),
               ),
             ),
@@ -4960,7 +4967,7 @@ class _DashboardTabState extends State<DashboardTab>
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text("Oups, l'IA a rencontré une erreur: $e"),
+            content: Text(AppLocalizations.of(context)!.dashboardAiError('$e')),
             backgroundColor: Colors.red,
           ),
         );
@@ -4976,8 +4983,8 @@ class _DashboardTabState extends State<DashboardTab>
       if (dailyCalls >= widget.usageTrackerService.aiLimit) {
         if (mounted)
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text("Limite d'appels IA atteinte pour aujourd'hui."),
+            SnackBar(
+              content: Text(AppLocalizations.of(context)!.dashboardAiLimitToday),
               backgroundColor: Colors.red,
             ),
           );
@@ -5334,7 +5341,7 @@ class _DashboardTabState extends State<DashboardTab>
         heroTag: 'fab_dashboard',
         onPressed: widget.onViewScanHistory,
         icon: const Icon(Icons.history),
-        label: const Text('Historique des Scans'),
+        label: Text(AppLocalizations.of(context)!.scanHistory),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
@@ -5396,16 +5403,16 @@ class _DashboardTabState extends State<DashboardTab>
       return Card(
         elevation: 4.0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        child: const Padding(
-          padding: EdgeInsets.all(32.0),
+        child: Padding(
+          padding: const EdgeInsets.all(32.0),
           child: Center(
             child: Column(
               children: [
-                CircularProgressIndicator(color: Colors.purple),
-                SizedBox(height: 16),
+                const CircularProgressIndicator(color: Colors.purple),
+                const SizedBox(height: 16),
                 Text(
-                  "L'IA prépare votre défi du jour...",
-                  style: TextStyle(color: Colors.grey),
+                  AppLocalizations.of(context)!.dashboardAiPreparingChallenge,
+                  style: const TextStyle(color: Colors.grey),
                 ),
               ],
             ),
@@ -5414,7 +5421,8 @@ class _DashboardTabState extends State<DashboardTab>
       );
     }
 
-    final title = _dailyChallengeResult!['title'] ?? "Défi mystère";
+    final title = _dailyChallengeResult!['title'] ??
+        AppLocalizations.of(context)!.dashboardMysteryChallenge;
     final desc = _dailyChallengeResult!['description'] ?? "";
     final diff = _dailyChallengeResult!['difficulty'] ?? "Moyen";
 
@@ -5959,7 +5967,7 @@ class _DashboardTabState extends State<DashboardTab>
                 const SizedBox(height: 16),
                 TextButton(
                   onPressed: () => Navigator.pop(ctx, 1.0),
-                  child: const Text('+ 1 Litre (Gourde)'),
+                  child: Text(AppLocalizations.of(context)!.dashboardAdd1Liter),
                 ),
               ],
             ),
@@ -6295,15 +6303,16 @@ class _DashboardTabState extends State<DashboardTab>
             icon: isOverTime ? Icons.warning_amber_rounded : Icons.timer,
             label:
                 isOverTime
-                    ? 'Jeûne en dépassement !'
+                    ? AppLocalizations.of(context)!.fastingOvertimeTitle
                     : AppLocalizations.of(context)!.fastingActive,
             value:
                 isOverTime
-                    ? 'Dépassé de ${_formatDuration(remainingTime.abs())}'
-                    : 'Fin dans ${_formatDuration(remainingTime)}',
+                    ? AppLocalizations.of(context)!.fastingOvertimeBy(_formatDuration(remainingTime.abs()))
+                    : _formatDuration(remainingTime),
             color: isOverTime ? Colors.red : Colors.lightGreen.shade700,
-            subtext:
-                'Débuté le ${DateFormat('d MMM HH:mm', Localizations.maybeLocaleOf(context)?.toString()).format(activeFastingSession.startTime)}',
+            subtext: AppLocalizations.of(context)!.fastingStartedOn(
+              DateFormat('d MMM HH:mm', Localizations.maybeLocaleOf(context)?.toString()).format(activeFastingSession.startTime),
+            ),
           ),
           const Divider(height: 16),
         ],
@@ -6540,7 +6549,7 @@ class _DashboardTabState extends State<DashboardTab>
                   onPressed:
                       _isAnalyzingGlobal ? null : _generateGlobalAIAnalysis,
                   icon: const Icon(Icons.auto_awesome, color: Colors.amber),
-                  label: const Text('Obtenir un bilan complet par l\'IA'),
+                  label: Text(AppLocalizations.of(context)!.dashboardFullAiReview),
                 ),
               ),
             ],
@@ -6913,7 +6922,9 @@ class _ActivitiesTabState extends State<ActivitiesTab>
           ),
         );
     } finally {
-      setState(() => _isWorkoutLoading = false);
+      if (mounted) {
+        setState(() => _isWorkoutLoading = false);
+      }
     }
   }
 
@@ -6930,43 +6941,45 @@ class _ActivitiesTabState extends State<ActivitiesTab>
       context: context,
       builder:
           (ctx) => StatefulBuilder(
-            builder:
-                (ctx, setStateBuilder) => AlertDialog(
-                  title: Text(
-                    AppLocalizations.of(context)!.activitiesAddManually,
-                  ),
+            builder: (ctx, setStateBuilder) {
+              final l10n = AppLocalizations.of(ctx)!;
+              final activityTypeLabels = <String, String>{
+                'Course': l10n.activityTypeRunning,
+                'Marche': l10n.activityTypeWalking,
+                'Musculation': l10n.activityTypeStrength,
+                'Vélo': l10n.activityTypeCycling,
+                'Yoga': l10n.activityTypeYoga,
+                'Natation': l10n.activityTypeSwimming,
+                'Autre': l10n.genderOther,
+              };
+              final intensityLabels = <String, String>{
+                'Faible': l10n.intensityLow,
+                'Moyenne': l10n.intensityMedium,
+                'Élevée': l10n.intensityHigh,
+              };
+              return AlertDialog(
+                  title: Text(l10n.activitiesAddManually),
                   content: SingleChildScrollView(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         TextField(
                           controller: descController,
-                          decoration: const InputDecoration(
-                            labelText: 'Description',
+                          decoration: InputDecoration(
+                            labelText: l10n.activityDescriptionLabel,
                           ),
                         ),
                         DropdownButtonFormField<String>(
                           initialValue: activityType,
                           decoration: InputDecoration(
-                            labelText:
-                                AppLocalizations.of(
-                                  context,
-                                )!.activitiesActivityType,
+                            labelText: l10n.activitiesActivityType,
                           ),
                           items:
-                              [
-                                    'Course',
-                                    'Marche',
-                                    'Musculation',
-                                    'Vélo',
-                                    'Yoga',
-                                    'Natation',
-                                    AppLocalizations.of(context)!.genderOther,
-                                  ]
+                              activityTypeLabels.entries
                                   .map(
-                                    (label) => DropdownMenuItem(
-                                      value: label,
-                                      child: Text(label),
+                                    (entry) => DropdownMenuItem(
+                                      value: entry.key,
+                                      child: Text(entry.value),
                                     ),
                                   )
                                   .toList(),
@@ -6978,26 +6991,25 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                         if (activityType == 'Autre')
                           TextField(
                             controller: sportNameController,
-                            decoration: const InputDecoration(
-                              labelText: 'Nom du sport (optionnel)',
+                            decoration: InputDecoration(
+                              labelText: l10n.activitySportNameOptional,
                             ),
                           ),
                         TextField(
                           controller: durController,
                           decoration: InputDecoration(
-                            labelText:
-                                AppLocalizations.of(context)!.durationMinutes,
+                            labelText: l10n.durationMinutes,
                           ),
                           keyboardType: TextInputType.number,
                         ),
                         DropdownButtonFormField<String>(
                           initialValue: intensity,
                           items:
-                              ['Faible', 'Moyenne', 'Élevée']
+                              intensityLabels.entries
                                   .map(
                                     (e) => DropdownMenuItem(
-                                      value: e,
-                                      child: Text(e),
+                                      value: e.key,
+                                      child: Text(e.value),
                                     ),
                                   )
                                   .toList(),
@@ -7007,20 +7019,14 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                             }
                           },
                           decoration: InputDecoration(
-                            labelText: AppLocalizations.of(context)!.intensity,
+                            labelText: l10n.intensity,
                           ),
                         ),
                         TextField(
                           controller: calController,
                           decoration: InputDecoration(
-                            labelText:
-                                AppLocalizations.of(
-                                  context,
-                                )!.caloriesBurnedOptional,
-                            hintText:
-                                AppLocalizations.of(
-                                  context,
-                                )!.mainAiCalculatedOtherwise,
+                            labelText: l10n.caloriesBurnedOptional,
+                            hintText: l10n.mainAiCalculatedOtherwise,
                           ),
                           keyboardType: TextInputType.number,
                         ),
@@ -7030,12 +7036,12 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                   actions: [
                     TextButton(
                       onPressed: () => Navigator.pop(ctx),
-                      child: Text(AppLocalizations.of(context)!.cancel),
+                      child: Text(l10n.cancel),
                     ),
                     ElevatedButton(
                       onPressed: () {
                         final duration = int.tryParse(durController.text);
-                        double? calories = double.tryParse(calController.text);
+                        double? calories = parseLocalizedDouble(calController.text);
 
                         if (descController.text.isNotEmpty &&
                             duration != null) {
@@ -7043,8 +7049,9 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                             double met = 5.0; // Moyenne
                             if (intensity == 'Faible') {
                               met = 3.5;
-                            } else if (intensity == 'Élevée')
+                            } else if (intensity == 'Élevée') {
                               met = 6.0;
+                            }
                             final userWeight =
                                 widget.userProfile?.weight ?? 70.0;
                             calories = met * userWeight * (duration / 60.0);
@@ -7075,20 +7082,17 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                           if (mounted)
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text(
-                                  AppLocalizations.of(
-                                    context,
-                                  )!.activitiesFillRequired,
-                                ),
+                                content: Text(l10n.activitiesFillRequired),
                                 backgroundColor: Colors.red,
                               ),
                             );
                         }
                       },
-                      child: Text(AppLocalizations.of(context)!.commonAdd),
+                      child: Text(l10n.commonAdd),
                     ),
                   ],
-                ),
+                );
+            },
           ),
     );
   }
@@ -7317,7 +7321,7 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  "Votre Plan d'Entraînement IA (VIP)",
+                                  AppLocalizations.of(context)!.activityAiPlanVipTitle,
                                   style: Theme.of(context).textTheme.titleLarge
                                       ?.copyWith(fontWeight: FontWeight.bold),
                                 ),
@@ -7326,9 +7330,9 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                           ),
                           const SizedBox(height: 12),
                           if (_isWorkoutLoading)
-                            const SkeletonLoadingCard(
+                            SkeletonLoadingCard(
                               title:
-                                  "L'IA prépare votre plan d'entraînement...",
+                                  AppLocalizations.of(context)!.activityAiPlanLoading,
                               lineCount: 4,
                             ),
                           if (!_isWorkoutLoading && _generatedWorkout.isEmpty)
@@ -7341,8 +7345,8 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                                         isWeekly: false,
                                       ),
                                   icon: const Icon(Icons.today),
-                                  label: const Text(
-                                    "Générer un plan pour aujourd'hui",
+                                  label: Text(
+                                    AppLocalizations.of(context)!.activityGenerateTodayPlan,
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -7490,7 +7494,7 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                                     () =>
                                         setState(() => _generatedWorkout = []),
                                 icon: const Icon(Icons.clear),
-                                label: const Text("Effacer le plan"),
+                                label: Text(AppLocalizations.of(context)!.activityClearPlan),
                               ),
                             ),
                         ],
@@ -7558,14 +7562,14 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          "Décrire votre activité pour l'IA",
+                          AppLocalizations.of(context)!.activityDescribeForAi,
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
                         const SizedBox(height: 12),
                         TextField(
                           controller: _promptController,
                           decoration: InputDecoration(
-                            labelText: 'Ex: "45min de course intense en côte"',
+                            labelText: AppLocalizations.of(context)!.activityDescribeExample,
                             hintText:
                                 AppLocalizations.of(
                                   context,
@@ -7606,7 +7610,7 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16.0),
                   child: SkeletonLoadingCard(
-                    title: "L'IA analyse votre séance de sport...",
+                    title: AppLocalizations.of(context)!.activityAiAnalyzing,
                     lineCount: 2,
                   ),
                 ),
@@ -7713,27 +7717,29 @@ class _ActivitiesTabState extends State<ActivitiesTab>
     showDialog(
       context: context,
       builder:
-          (ctx) => AlertDialog(
-            title: const Text('Modifier l\'activité'),
+          (ctx) {
+            final l10n = AppLocalizations.of(ctx)!;
+            return AlertDialog(
+            title: Text(l10n.activityEditTitle),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   TextField(
                     controller: descCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Nom de l\'activité',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: l10n.activityNameLabel,
+                      border: const OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: durCtrl,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Durée (minutes)',
+                    decoration: InputDecoration(
+                      labelText: l10n.durationMinutes,
                       suffixText: 'min',
-                      border: OutlineInputBorder(),
+                      border: const OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -7742,10 +7748,10 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
-                    decoration: const InputDecoration(
-                      labelText: 'Calories brûlées (personnalisé)',
+                    decoration: InputDecoration(
+                      labelText: l10n.activityCaloriesCustomLabel,
                       suffixText: 'kcal',
-                      border: OutlineInputBorder(),
+                      border: const OutlineInputBorder(),
                     ),
                   ),
                 ],
@@ -7787,10 +7793,11 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                     Navigator.pop(ctx);
                   }
                 },
-                child: Text(AppLocalizations.of(context)!.save),
+                child: Text(l10n.save),
               ),
             ],
-          ),
+          );
+          },
     );
   }
 }
@@ -8007,8 +8014,8 @@ class _EvolutionTabState extends State<EvolutionTab>
       if (dailyCalls >= widget.usageTrackerService.aiLimit) {
         if (mounted)
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text("Limite d'appels IA atteinte pour aujourd'hui."),
+            SnackBar(
+              content: Text(AppLocalizations.of(context)!.dashboardAiLimitToday),
               backgroundColor: Colors.red,
             ),
           );
@@ -8039,8 +8046,8 @@ class _EvolutionTabState extends State<EvolutionTab>
     - Condition physique: ${widget.userProfile!.physicalCondition}
     - Experience du jeune: ${widget.userProfile!.fastingExperience}
     - Qualite de l'alimentation: ${widget.userProfile!.dietQuality}
-    - Tendance sucree: ${widget.userProfile!.tendsToEatSugary ? 'Oui' : AppLocalizations.of(context)!.commonNo}
-    - Tendance salee: ${widget.userProfile!.tendsToEatSalty ? 'Oui' : AppLocalizations.of(context)!.commonNo}
+    - Tendance sucree: ${widget.userProfile!.tendsToEatSugary ? 'Oui' : 'Non'}
+    - Tendance salee: ${widget.userProfile!.tendsToEatSalty ? 'Oui' : 'Non'}
     - Heures de sommeil: ${widget.userProfile!.sleepHours} h/nuit
     - Niveau de stress: ${widget.userProfile!.stressLevel}
     - Motivation principale: ${widget.userProfile!.mainMotivation}
@@ -8226,8 +8233,8 @@ class _EvolutionTabState extends State<EvolutionTab>
                   } else {
                     if (mounted)
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text("Veuillez entrer un poids valide."),
+                        SnackBar(
+                          content: Text(AppLocalizations.of(context)!.evolutionEnterValidWeight),
                           backgroundColor: Colors.red,
                         ),
                       );
@@ -8250,7 +8257,7 @@ class _EvolutionTabState extends State<EvolutionTab>
               AppLocalizations.of(context)!.evolutionDeleteWeightQuestion,
             ),
             content: Text(
-              'Voulez-vous vraiment supprimer la pesée du ${DateFormat('d MMMM', Localizations.maybeLocaleOf(context)?.toString()).format(entry.date)} ?',
+              AppLocalizations.of(context)!.mainConfirmDeleteWeightDate(DateFormat('d MMMM', Localizations.maybeLocaleOf(context)?.toString()).format(entry.date)),
             ),
             actions: [
               TextButton(
@@ -8484,8 +8491,8 @@ class _EvolutionTabState extends State<EvolutionTab>
                 ],
               ),
               const SizedBox(height: 10),
-              const Text(
-                "Prenez une photo aujourd'hui pour démarrer votre journal visuel !",
+              Text(
+                AppLocalizations.of(context)!.evolutionStartVisualJournal,
                 style: TextStyle(color: Colors.grey),
               ),
             ],
@@ -10251,7 +10258,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     - "analyzed_ingredients": Une liste où chaque élément est un objet pour les ingrédients NON-ADDITIFS avec:
         - "name": Le nom de l'ingrédient.
         - "description": Une brève description de son rôle et son impact sur la santé.
-        - "category": Une catégorie simple ("Sucre", "Céréale", "Huile Végétale", "Sel", "Fruit", "Légume", AppLocalizations.of(context)!.genderOther).
+        - "category": Une catégorie simple ("Sucre", "Céréale", "Huile Végétale", "Sel", "Fruit", "Légume", "Autre").
         - "health_score": Une note de santé de 1 à 5 (1=Très mauvais, 5=Très bon).
     - "overall_health_verdict": Un verdict global concis ("Excellent", "Bon", "Moyen", "Médiocre", "À éviter").
     - "health_summary": Un résumé de 2-3 phrases expliquant le verdict, en mettant en avant les points forts et faibles.
@@ -10846,8 +10853,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     ),
                     const SizedBox(height: 12),
                     if (_isAiAnalyzing)
-                      const SkeletonLoadingCard(
-                        title: "Analyse santé & environnementale par l'IA...",
+                      SkeletonLoadingCard(
+                        title: AppLocalizations.of(context)!.scanAiAnalyzing,
                         lineCount: 2,
                       )
                     else if (_aiSummary != null ||
@@ -10948,7 +10955,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           ),
         if (_aiSummary != null)
           AnalysisCard(
-            title: "Analyse des Ingrédients par l'IA",
+            title: AppLocalizations.of(context)!.scanIngredientsAiTitle,
             content: _aiSummary!,
             verdict: _aiOverallHealthVerdict,
           ),
@@ -11023,12 +11030,12 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             co2Info: _co2Info,
           ),
         if (!hasData && !_isAiAnalyzing)
-          const Center(
+          Center(
             child: Padding(
-              padding: EdgeInsets.all(32.0),
+              padding: const EdgeInsets.all(32.0),
               child: Text(
-                "Aucune donnée environnementale détaillée disponible pour ce produit.",
-                style: TextStyle(color: Colors.grey, fontSize: 16),
+                AppLocalizations.of(context)!.mainNoEcoDataProduct,
+                style: const TextStyle(color: Colors.grey, fontSize: 16),
               ),
             ),
           ),
@@ -11196,8 +11203,8 @@ class _CaloriesTabState extends State<CaloriesTab>
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextField(
-                  decoration: const InputDecoration(
-                    labelText: 'Nom de l\'aliment',
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(ctx)!.foodNameLabel,
                   ),
                   onChanged: (value) => name = value,
                 ),
@@ -11220,7 +11227,9 @@ class _CaloriesTabState extends State<CaloriesTab>
                       (value) => proteins = parseLocalizedDouble(value) ?? 0.0,
                 ),
                 TextField(
-                  decoration: const InputDecoration(labelText: 'Glucides (g)'),
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(ctx)!.foodCarbsG,
+                  ),
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
@@ -11228,7 +11237,9 @@ class _CaloriesTabState extends State<CaloriesTab>
                       (value) => carbs = parseLocalizedDouble(value) ?? 0.0,
                 ),
                 TextField(
-                  decoration: const InputDecoration(labelText: 'Lipides (g)'),
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(ctx)!.foodFatsG,
+                  ),
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
@@ -11237,14 +11248,16 @@ class _CaloriesTabState extends State<CaloriesTab>
                 ),
                 DropdownButtonFormField<MealType>(
                   initialValue: selectedMealType,
-                  decoration: const InputDecoration(labelText: 'Type de repas'),
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(ctx)!.menuMealTypeLabel,
+                  ),
                   items:
                       MealType.values
                           .where((type) => type != MealType.unknown)
                           .map(
                             (type) => DropdownMenuItem(
                               value: type,
-                              child: Text(type.toCapitalizedString()),
+                              child: Text(type.localizedName(AppLocalizations.of(ctx)!)),
                             ),
                           )
                           .toList(),
@@ -11473,12 +11486,12 @@ class _CaloriesTabState extends State<CaloriesTab>
               children: [
                 ListTile(
                   leading: const Icon(Icons.camera_alt, color: Colors.purple),
-                  title: const Text('Prendre une photo'),
+                  title: Text(AppLocalizations.of(ctx)!.foodTakePhoto),
                   onTap: () => Navigator.pop(ctx, ImageSource.camera),
                 ),
                 ListTile(
                   leading: const Icon(Icons.photo_library, color: Colors.teal),
-                  title: const Text('Choisir depuis la galerie'),
+                  title: Text(AppLocalizations.of(ctx)!.foodChooseGallery),
                   onTap: () => Navigator.pop(ctx, ImageSource.gallery),
                 ),
               ],
@@ -11503,8 +11516,8 @@ class _CaloriesTabState extends State<CaloriesTab>
       if (photoCount >= UserLimits.freePhotoAnalysisPerDay) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text("Limite de 1 analyse photo IA/jour atteinte."),
+            SnackBar(
+              content: Text(AppLocalizations.of(context)!.foodPhotoLimitToday),
               backgroundColor: Colors.red,
             ),
           );
@@ -11515,8 +11528,8 @@ class _CaloriesTabState extends State<CaloriesTab>
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text("Analyse de l'assiette par IA en cours..."),
+        SnackBar(
+          content: Text(AppLocalizations.of(context)!.foodAnalyzingPhoto),
         ),
       );
     }
@@ -11625,14 +11638,14 @@ class _CaloriesTabState extends State<CaloriesTab>
               ),
               DropdownButtonFormField<MealType>(
                 initialValue: selectedMealType,
-                decoration: const InputDecoration(labelText: 'Type de repas'),
+                decoration: InputDecoration(labelText: AppLocalizations.of(ctx)!.menuMealTypeLabel),
                 items:
                     MealType.values
                         .where((type) => type != MealType.unknown)
                         .map(
                           (type) => DropdownMenuItem(
                             value: type,
-                            child: Text(type.toCapitalizedString()),
+                            child: Text(type.localizedName(AppLocalizations.of(ctx)!)),
                           ),
                         )
                         .toList(),
@@ -11673,7 +11686,7 @@ class _CaloriesTabState extends State<CaloriesTab>
                     );
                 }
               },
-              child: const Text('Estimer'),
+              child: Text(AppLocalizations.of(ctx)!.foodEstimateBtn),
             ),
           ],
         );
@@ -11708,7 +11721,7 @@ class _CaloriesTabState extends State<CaloriesTab>
               children: <Widget>[
                 ListTile(
                   leading: const Icon(Icons.edit, color: Colors.blue),
-                  title: const Text('Ajout Manuel'),
+                  title: Text(AppLocalizations.of(context)!.foodManualAddTitle),
                   onTap: () {
                     Navigator.pop(ctx);
                     _addFoodManually();
@@ -12065,26 +12078,26 @@ class _CaloriesTabState extends State<CaloriesTab>
       context: context,
       builder:
           (ctx) => AlertDialog(
-            title: const Text('Modifier l\'aliment'),
+            title: Text(AppLocalizations.of(ctx)!.foodEditTitle),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   TextField(
                     controller: nameCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Nom',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(ctx)!.commonName,
+                      border: const OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 10),
                   TextField(
                     controller: calCtrl,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Calories (kcal)',
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(ctx)!.profileCaloriesKcal,
                       suffixText: 'kcal',
-                      border: OutlineInputBorder(),
+                      border: const OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -12096,10 +12109,10 @@ class _CaloriesTabState extends State<CaloriesTab>
                           keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
-                          decoration: const InputDecoration(
-                            labelText: 'Prot (g)',
+                          decoration: InputDecoration(
+                            labelText: AppLocalizations.of(ctx)!.profileProteinsG,
                             isDense: true,
-                            border: OutlineInputBorder(),
+                            border: const OutlineInputBorder(),
                           ),
                         ),
                       ),
@@ -12110,10 +12123,10 @@ class _CaloriesTabState extends State<CaloriesTab>
                           keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
-                          decoration: const InputDecoration(
-                            labelText: 'Gluc (g)',
+                          decoration: InputDecoration(
+                            labelText: AppLocalizations.of(ctx)!.foodCarbsG,
                             isDense: true,
-                            border: OutlineInputBorder(),
+                            border: const OutlineInputBorder(),
                           ),
                         ),
                       ),
@@ -12124,10 +12137,10 @@ class _CaloriesTabState extends State<CaloriesTab>
                           keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
-                          decoration: const InputDecoration(
-                            labelText: 'Lip (g)',
+                          decoration: InputDecoration(
+                            labelText: AppLocalizations.of(ctx)!.foodFatsG,
                             isDense: true,
-                            border: OutlineInputBorder(),
+                            border: const OutlineInputBorder(),
                           ),
                         ),
                       ),
@@ -12264,6 +12277,35 @@ class FastingPlan {
     required this.exampleSchedule,
     this.isPremium = false,
   });
+
+  String localizedDescription(AppLocalizations l10n) {
+    switch (id) {
+      case '12-12':
+        return l10n.fastingPlan1212Desc;
+      case '14-10':
+        return l10n.fastingPlan1410Desc;
+      case '16-8':
+        return l10n.fastingPlan168Desc;
+      case '18-6':
+        return l10n.fastingPlan186Desc;
+      case '20-4':
+        return l10n.fastingPlan204Desc;
+      case 'omad':
+        return l10n.fastingPlanOmadDesc;
+      case '36h':
+        return l10n.fastingPlan36hDesc;
+      default:
+        return description;
+    }
+  }
+
+  String localizedLevel(AppLocalizations l10n) {
+    if (level.contains('🟢')) return l10n.activitiesBeginner;
+    if (level.contains('🟡')) return l10n.activitiesIntermediate;
+    if (level.contains('🔴')) return l10n.activitiesAdvanced;
+    if (level.contains('⭐')) return '⭐ ${l10n.fastingExpert}';
+    return level;
+  }
 }
 
 class FastingStage {
@@ -12278,6 +12320,44 @@ class FastingStage {
     required this.startHour,
     required this.icon,
   });
+
+  String localizedTitle(AppLocalizations l10n) {
+    switch (startHour.inHours) {
+      case 0:
+        return '${l10n.anabolism} (0-4h)';
+      case 4:
+        return '${l10n.catabolism} (4-12h)';
+      case 12:
+        return '${l10n.ketosis} (12-16h)';
+      case 16:
+        return '${l10n.autophagy} (16h+)';
+      case 24:
+        return l10n.fastingStageGrowthHormoneTitle;
+      case 36:
+        return l10n.mainRegeneration36h;
+      default:
+        return title;
+    }
+  }
+
+  String localizedDescription(AppLocalizations l10n) {
+    switch (startHour.inHours) {
+      case 0:
+        return l10n.fastingStageAnabolismDesc;
+      case 4:
+        return l10n.fastingStageCatabolismDesc;
+      case 12:
+        return l10n.fastingStageKetosisDesc;
+      case 16:
+        return l10n.fastingStageAutophagyDesc;
+      case 24:
+        return l10n.fastingStageGrowthHormoneDesc;
+      case 36:
+        return l10n.fastingStageRegenerationDesc;
+      default:
+        return description;
+    }
+  }
 }
 
 // --- Données pour les plans et étapes ---
@@ -13099,7 +13179,7 @@ class _FastingTabState extends State<FastingTab>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Jeûne démarré ! Fin prévue à ${DateFormat('HH:mm').format(targetEndTime)}.',
+            AppLocalizations.of(context)!.mainFastStartedEndAt(DateFormat('HH:mm').format(targetEndTime)),
           ),
           backgroundColor: Colors.green,
         ),
@@ -13210,7 +13290,7 @@ class _FastingTabState extends State<FastingTab>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Jeûne ${plan.name} ajouté le ${DateFormat('d MMM', Localizations.maybeLocaleOf(context)?.toString()).format(date)} !',
+              AppLocalizations.of(context)!.mainFastAddedOnDate(plan.name, DateFormat('d MMM', Localizations.maybeLocaleOf(context)?.toString()).format(date)),
             ),
             backgroundColor: Colors.teal,
           ),
@@ -13373,13 +13453,13 @@ class _FastingTabState extends State<FastingTab>
                 ),
               const SizedBox(height: 8),
               Text(
-                plan.description,
+                plan.localizedDescription(AppLocalizations.of(context)!),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.grey.shade600),
               ),
             ] else
               Text(
-                "Aucun jeûne n'est prévu pour ce jour.",
+                AppLocalizations.of(context)!.fastingNoPlannedDay,
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.grey.shade600),
               ),
@@ -13484,6 +13564,7 @@ class _FastingTabState extends State<FastingTab>
                       style: TextStyle(color: Colors.grey.shade600),
                     ),
                     const SizedBox(height: 12),
+
                     ElevatedButton.icon(
                       onPressed: () async {
                         final confirmed = await showDialog<bool>(
@@ -13684,12 +13765,12 @@ class _FastingTabState extends State<FastingTab>
                           onPressed: () {
                             _stopFast(saveSession: true, wasCancelled: true);
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
+                              SnackBar(
                                 content: Text(
-                                  "Jeûne rompu. Réalimentez-vous doucement (bouillon d'os, légumes cuits).",
+                                  AppLocalizations.of(context)!.fastingBrokenAdvice,
                                 ),
                                 backgroundColor: Colors.orange,
-                                duration: Duration(seconds: 6),
+                                duration: const Duration(seconds: 6),
                               ),
                             );
                           },
@@ -13706,9 +13787,15 @@ class _FastingTabState extends State<FastingTab>
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Début: ${_fastStartTime != null ? DateFormat('HH:mm').format(_fastStartTime!) : "--:--"}',
+                      AppLocalizations.of(context)!.mainStartAtTime(
+                        _fastStartTime != null ? DateFormat('HH:mm').format(_fastStartTime!) : "--:--",
+                      ),
                     ),
-                    Text('Fin: ${DateFormat('HH:mm').format(fastEndTime)}'),
+                    Text(
+                      AppLocalizations.of(context)!.fastingEndAtTime(
+                        DateFormat('HH:mm').format(fastEndTime),
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -13748,14 +13835,16 @@ class _FastingTabState extends State<FastingTab>
                         size: 30,
                       ),
                       title: Text(
-                        stage.title,
+                        stage.localizedTitle(AppLocalizations.of(context)!),
                         style: TextStyle(
                           fontWeight:
                               isActive ? FontWeight.bold : FontWeight.normal,
                         ),
                       ),
                       subtitle: Text(
-                        isActive ? stage.description : 'Étape à venir...',
+                        isActive
+                            ? stage.localizedDescription(AppLocalizations.of(context)!)
+                            : AppLocalizations.of(context)!.fastingUpcomingStage,
                       ),
                     ),
                   );
@@ -13804,7 +13893,11 @@ class _FastingTabState extends State<FastingTab>
                   ),
                 ),
                 subtitle: Text(
-                  'Terminé le ${DateFormat('d MMM yyyy à HH:mm', Localizations.maybeLocaleOf(context)?.toString()).format(session.endTime)}',
+                  AppLocalizations.of(context)!.mainEndedOnDate(
+                    DateFormat.yMMMd(Localizations.maybeLocaleOf(context)?.toString())
+                        .add_Hm()
+                        .format(session.endTime),
+                  ),
                 ),
                 trailing: IconButton(
                   icon: const Icon(
@@ -13845,7 +13938,7 @@ class _FastingTabState extends State<FastingTab>
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text("Objectif: ${_formatSessionDuration(targetDuration)}"),
+                  Text(AppLocalizations.of(context)!.mainGoalWithDuration(_formatSessionDuration(targetDuration))),
                   const SizedBox(height: 16),
                   ListTile(
                     title: Text(AppLocalizations.of(context)!.fastingStartTime),
@@ -13936,7 +14029,7 @@ class _FastingTabState extends State<FastingTab>
                   Navigator.pop(ctx);
                 },
                 style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-                child: const Text('Terminer'),
+                child: Text(AppLocalizations.of(context)!.commonFinish),
               ),
             ],
           ),
@@ -13954,12 +14047,10 @@ class _FastingTabState extends State<FastingTab>
   }
 
   Color _getLevelColor(String level) {
-    if (level.contains(AppLocalizations.of(context)!.rankBeginner))
-      return Colors.green.shade600;
-    if (level.contains(AppLocalizations.of(context)!.fastingIntermediate))
-      return Colors.amber.shade700;
-    if (level.contains('Avancé')) return Colors.red.shade600;
-    if (level.contains('Expert')) return Colors.purple.shade600;
+    if (level.contains('🟢')) return Colors.green.shade600;
+    if (level.contains('🟡')) return Colors.amber.shade700;
+    if (level.contains('🔴')) return Colors.red.shade600;
+    if (level.contains('⭐')) return Colors.purple.shade600;
     return Colors.grey;
   }
 }
@@ -13985,12 +14076,10 @@ class _FastingPlanSelectionScreenState
   FastingPlan? _selectedPlan;
 
   Color _getLevelColor(String level) {
-    if (level.contains(AppLocalizations.of(context)!.rankBeginner))
-      return Colors.green.shade600;
-    if (level.contains(AppLocalizations.of(context)!.fastingIntermediate))
-      return Colors.amber.shade700;
-    if (level.contains('Avancé')) return Colors.red.shade600;
-    if (level.contains('Expert')) return Colors.purple.shade600;
+    if (level.contains('🟢')) return Colors.green.shade600;
+    if (level.contains('🟡')) return Colors.amber.shade700;
+    if (level.contains('🔴')) return Colors.red.shade600;
+    if (level.contains('⭐')) return Colors.purple.shade600;
     return Colors.grey;
   }
 
@@ -14079,14 +14168,14 @@ class _FastingPlanSelectionScreenState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              plan.level,
+              plan.localizedLevel(AppLocalizations.of(context)!),
               style: TextStyle(
                 color: _getLevelColor(plan.level),
                 fontWeight: FontWeight.bold,
               ),
             ),
             Text(
-              plan.description,
+              plan.localizedDescription(AppLocalizations.of(context)!),
               style: TextStyle(
                 color: isLocked ? Colors.grey.shade600 : Colors.grey.shade700,
               ),
@@ -14117,9 +14206,9 @@ class _FastingPlanSelectionScreenState
                 ? () {
                   if (mounted)
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
+                      SnackBar(
                         content: Text(
-                          "Ce programme est réservé aux utilisateurs Premium.",
+                          AppLocalizations.of(context)!.fastingPremiumPlanOnly,
                         ),
                         backgroundColor: Colors.amber,
                       ),
@@ -14233,7 +14322,7 @@ class _ScanHistoryTabState extends State<ScanHistoryTab> {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'Scanné le ${DateFormat('d/M/y HH:mm', Localizations.maybeLocaleOf(context)?.toString()).format(product.scannedDate)}',
+                                  AppLocalizations.of(context)!.mainScannedOnDate(DateFormat('d/M/y HH:mm', Localizations.maybeLocaleOf(context)?.toString()).format(product.scannedDate)),
                                   style: theme.textTheme.bodySmall,
                                 ),
                               ],
@@ -14267,7 +14356,7 @@ class _ScanHistoryTabState extends State<ScanHistoryTab> {
                                         Icons.refresh_rounded,
                                         color: Colors.blue,
                                       ),
-                                      title: Text('Rescanner'),
+                                      title: Text(AppLocalizations.of(context)!.scanRescan),
                                       contentPadding: EdgeInsets.zero,
                                     ),
                                   ),
@@ -14640,7 +14729,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
     // NOUVEAU: On construit dynamiquement la liste des objectifs possibles
     List<DropdownMenuItem<String>> goalTypeItems = [
-      DropdownMenuItem(value: 'gain', child: Text('Prendre du poids/muscle')),
+      DropdownMenuItem(value: 'gain', child: Text(AppLocalizations.of(context)!.goalGain)),
       DropdownMenuItem(
         value: 'maintain',
         child: Text(AppLocalizations.of(context)!.goalMaintain),
@@ -14770,15 +14859,15 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                         DropdownButtonFormField<int>(
                           isExpanded: true,
                           initialValue: _editableProfile.mealsPerDay,
-                          decoration: const InputDecoration(
-                            labelText: 'Combien de repas par jour ?',
+                          decoration: InputDecoration(
+                            labelText: AppLocalizations.of(context)!.profileMealsPerDayLabel,
                           ),
                           items:
                               [1, 2, 3, 4, 5, 6]
                                   .map(
                                     (n) => DropdownMenuItem(
                                       value: n,
-                                      child: Text('$n repas'),
+                                      child: Text(AppLocalizations.of(context)!.profileMealsCount('$n')),
                                     ),
                                   )
                                   .toList(),
@@ -14920,7 +15009,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                             isExpanded: true,
                             value: _editableGoals.weightGoalType,
                             decoration: InputDecoration(
-                              labelText: 'Type d\'objectif',
+                              labelText: AppLocalizations.of(context)!.profileGoalTypeLabel,
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
@@ -14986,10 +15075,10 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                     ),
                     const SizedBox(height: 16),
                     _editableProfile.goalHistory.isEmpty
-                        ? const Card(
+                        ? Card(
                           child: ListTile(
                             title: Text(
-                              "Aucun objectif défini pour le moment.",
+                              AppLocalizations.of(context)!.mainNoGoalDefinedYet,
                             ),
                           ),
                         )
@@ -15055,7 +15144,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                       child: ElevatedButton.icon(
                         onPressed: _saveProfileAndGoals,
                         icon: const Icon(Icons.save),
-                        label: const Text('Sauvegarder les modifications'),
+                        label: Text(AppLocalizations.of(context)!.commonSaveChanges),
                       ),
                     ),
                     const SizedBox(height: 32),
@@ -15408,7 +15497,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                     children: [
                       Icon(Icons.lock_outline, color: Colors.amber),
                       SizedBox(width: 8),
-                      Expanded(child: Text('Confirmez votre mot de passe')),
+                      Expanded(child: Text(AppLocalizations.of(context)!.profileConfirmPasswordTitle)),
                     ],
                   ),
                   content: Column(
@@ -15930,7 +16019,7 @@ class _GoalsTabState extends State<GoalsTab> {
                   SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     value: _editableGoals.weightGoalType,
-                    decoration: InputDecoration(labelText: 'Type d\'objectif'),
+                    decoration: InputDecoration(labelText: AppLocalizations.of(context)!.profileGoalTypeLabel),
                     items: [
                       DropdownMenuItem(
                         value: 'lose',
@@ -16036,7 +16125,7 @@ class _GoalsTabState extends State<GoalsTab> {
                   }
                 },
                 icon: const Icon(Icons.save),
-                label: const Text('Sauvegarder les objectifs'),
+                label: Text(AppLocalizations.of(context)!.commonSaveGoals),
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 30,
@@ -16470,7 +16559,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                           : 'https://play.google.com/store/account/subscriptions';
                   await _launchLegalUrl(managementUrl ?? fallbackUrl);
                 },
-                child: const Text('Ouvrir la gestion'),
+                child: Text(AppLocalizations.of(context)!.subOpenManagement),
               ),
             ],
           ),
@@ -16788,9 +16877,9 @@ class LifecycleBreakdownCard extends StatelessWidget {
             ),
           ],
         ),
-        subtitle: const Padding(
-          padding: EdgeInsets.only(top: 4.0),
-          child: Text("Cliquez pour voir le détail de l'impact"),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 4.0),
+          child: Text(AppLocalizations.of(context)!.scanClickImpactDetail),
         ),
         children: [
           Padding(
@@ -16911,18 +17000,43 @@ class AnalysisCard extends StatelessWidget {
   });
 
   Color _getVerdictColor(String? verdict, BuildContext context) {
-    switch (verdict?.toLowerCase()) {
-      case 'excellent':
-      case 'bon':
-        return Colors.green.shade700;
-      case 'moyen':
-        return Colors.orange.shade700;
-      case 'médiocre':
-      case 'à éviter':
-        return Colors.red.shade700;
-      default:
-        return Theme.of(context).colorScheme.onSurface;
+    final v = verdict?.toLowerCase().trim() ?? '';
+    if (v.contains('excellent') ||
+        v.contains('bon') ||
+        v.contains('good') ||
+        v.contains('gut') ||
+        v.contains('buen') ||
+        v.contains('ottim') ||
+        v.contains('優') ||
+        v.contains('良') ||
+        v.contains('좋') ||
+        v.contains('훌륭')) {
+      return Colors.green.shade700;
     }
+    if (v.contains('moyen') ||
+        v.contains('average') ||
+        v.contains('moderate') ||
+        v.contains('fair') ||
+        v.contains('mittel') ||
+        v.contains('medi') ||
+        v.contains('普通') ||
+        v.contains('보통')) {
+      return Colors.orange.shade700;
+    }
+    if (v.contains('médiocre') ||
+        v.contains('éviter') ||
+        v.contains('poor') ||
+        v.contains('avoid') ||
+        v.contains('bad') ||
+        v.contains('schlecht') ||
+        v.contains('malo') ||
+        v.contains('避') ||
+        v.contains('悪') ||
+        v.contains('나쁨') ||
+        v.contains('피하')) {
+      return Colors.red.shade700;
+    }
+    return Theme.of(context).colorScheme.onSurface;
   }
 
   @override
@@ -17693,9 +17807,9 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
     if (_recipeNameController.text.trim().isEmpty || _ingredients.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Veuillez donner un nom à la recette et ajouter au moins un ingrédient.',
+              AppLocalizations.of(context)!.recipeMissingFields,
             ),
             backgroundColor: Colors.orange,
           ),
@@ -17751,9 +17865,9 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
             padding: const EdgeInsets.all(16.0),
             child: TextField(
               controller: _recipeNameController,
-              decoration: const InputDecoration(
-                labelText: 'Nom de la recette (ex: Lasagnes)',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context)!.recipeNameHint,
+                border: const OutlineInputBorder(),
               ),
             ),
           ),
@@ -17851,8 +17965,8 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                             children: [
                               TextField(
                                 onChanged: (v) => nom = v,
-                                decoration: const InputDecoration(
-                                  labelText: 'Nom de l\'ingrédient',
+                                decoration: InputDecoration(
+                                  labelText: AppLocalizations.of(context)!.recipeIngredientName,
                                 ),
                               ),
                               TextField(
@@ -18289,7 +18403,7 @@ class _VipPaywallDialogState extends State<VipPaywallDialog> {
           // Avantages clés
           _buildBenefitRow(
             Icons.auto_awesome,
-            "Analyses photo et scans IA illimités",
+            AppLocalizations.of(context)!.subFeatureUnlimitedPhoto,
           ),
           _buildBenefitRow(
             Icons.restaurant_menu,
@@ -18301,7 +18415,7 @@ class _VipPaywallDialogState extends State<VipPaywallDialog> {
           ),
           _buildBenefitRow(
             Icons.fitness_center,
-            "Programmes d'entraînement IA sur-mesure",
+            AppLocalizations.of(context)!.activityAiPlanVipTitle,
           ),
           const SizedBox(height: 20),
 
@@ -18310,8 +18424,8 @@ class _VipPaywallDialogState extends State<VipPaywallDialog> {
             id: 'yearly',
             title: AppLocalizations.of(context)!.subAnnual,
             price:
-                _annualPackage != null ? "$annualPrice / an" : "Indisponible",
-            subtitle: "Économisez jusqu'à 20% par rapport au mensuel",
+                _annualPackage != null ? annualPrice : "-",
+            subtitle: AppLocalizations.of(context)!.subSave20AnnualSubtitle,
             badge: AppLocalizations.of(context)!.subSave20,
             badgeColor: Colors.deepOrange,
             isSelected: _selectedOption == 'yearly',
@@ -18324,8 +18438,8 @@ class _VipPaywallDialogState extends State<VipPaywallDialog> {
             title: AppLocalizations.of(context)!.subMonthly,
             price:
                 _monthlyPackage != null
-                    ? "$monthlyPrice / mois"
-                    : "Indisponible",
+                    ? monthlyPrice
+                    : "-",
             subtitle: AppLocalizations.of(context)!.subCancelAnytime,
             isSelected: _selectedOption == 'monthly',
           ),
@@ -18384,8 +18498,8 @@ class _VipPaywallDialogState extends State<VipPaywallDialog> {
                         )
                         : Text(
                           _selectedOption == 'yearly'
-                              ? "Démarrer avec -20% ($annualPrice/an)"
-                              : "S'abonner pour $monthlyPrice/mois",
+                              ? AppLocalizations.of(context)!.subStartAnnualBtn(annualPrice)
+                              : "${AppLocalizations.of(context)!.subMonthly} ($monthlyPrice)",
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -18416,7 +18530,7 @@ class _VipPaywallDialogState extends State<VipPaywallDialog> {
                     () => launchUrl(
                       Uri.parse('https://parrel.vercel.app/nutrizen/terms'),
                     ),
-                child: const Text("CGU & CLUF", style: TextStyle(fontSize: 12)),
+                child: Text(AppLocalizations.of(context)!.subTermsShort, style: const TextStyle(fontSize: 12)),
               ),
             ],
           ),

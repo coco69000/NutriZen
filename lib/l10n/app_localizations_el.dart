@@ -2447,4 +2447,520 @@ class AppLocalizationsEl extends AppLocalizations {
   @override
   String get feedbackSentError =>
       'Δεν ήταν δυνατή η αποστολή σχολίων τώρα. Δοκιμάστε ξανά αργότερα.';
+
+  @override
+  String get badgeSocialDuelWinTitle => 'Πρωταθλητής Μονομαχίας';
+
+  @override
+  String get badgeSocialDuelWinDesc =>
+      'Κερδίστε μια μονομαχία ενάντια σε έναν φίλο.';
+
+  @override
+  String get badgeMealPlanner5Title => 'Οργανωτής Γευμάτων';
+
+  @override
+  String get badgeMealPlanner5Desc =>
+      'Προγραμματίστε 5 γεύματα στο ημερολόγιο Μενού & AI.';
+
+  @override
+  String get badgeFridgeChefTitle => 'Σεφ Μηδενικής Σπατάλης';
+
+  @override
+  String get badgeFridgeChefDesc =>
+      'Δημιουργήστε μια συνταγή με τη λειτουργία AI Ψυγείου.';
+
+  @override
+  String get badgeFastingMaster10Title => 'Δάσκαλος Νηστείας';
+
+  @override
+  String get badgeFastingMaster10Desc =>
+      'Ολοκληρώστε 10 συνεδρίες νηστείας συνολικά.';
+
+  @override
+  String get badgeWorkoutStreak5Title => 'Συνεπής Αθλητής';
+
+  @override
+  String get badgeWorkoutStreak5Desc => 'Καταγράψτε 5 προπονήσεις.';
+
+  @override
+  String get badgeScanMaster20Title => 'Επαγγελματίας Σαρωτής';
+
+  @override
+  String get badgeScanMaster20Desc => 'Σαρώστε 20 διαφορετικά τρόφιμα.';
+
+  @override
+  String get badgeWeightTracker5Title => 'Συνεπής Παρακολούθηση';
+
+  @override
+  String get badgeWeightTracker5Desc =>
+      'Καταγράψτε 5 ζυγίσεις στην καρτέλα Εξέλιξη.';
+
+  @override
+  String get notifChannelHealthName => 'Υγεία & Μεταβολισμός';
+
+  @override
+  String get notifChannelHealthDesc => 'Διατροφικές συμβουλές και πρόληψη';
+
+  @override
+  String get notifChannelFastingName => 'Παρακολούθηση Νηστείας';
+
+  @override
+  String get notifChannelFastingDesc =>
+      'Ειδοποιήσεις έναρξης, λήξης και φάσεων νηστείας';
+
+  @override
+  String get notifChannelFastingOngoingName => 'Νηστεία σε εξέλιξη (αθόρυβη)';
+
+  @override
+  String get notifChannelFastingOngoingDesc =>
+      'Μόνιμη ειδοποίηση με αντίστροφη μέτρηση νηστείας';
+
+  @override
+  String get notifChannelSocialName => 'Κοινωνικά & Μονομαχίες';
+
+  @override
+  String get notifChannelSocialDesc =>
+      'Προκλήσεις, ενθάρρυνση και νίκες με φίλους';
+
+  @override
+  String get notifFastingGoalReachedTitle => 'Η νηστεία ολοκληρώθηκε 🎉';
+
+  @override
+  String get notifFastingOngoingTitle => 'Νηστεία σε εξέλιξη ⏱️';
+
+  @override
+  String notifFastingGoalReachedBody(String time) {
+    return 'Ο στόχος επιτεύχθηκε ($time) • Μπορείτε να διακόψετε τη νηστεία';
+  }
+
+  @override
+  String notifFastingOngoingBody(String time, String percent) {
+    return 'Αναμενόμενη λήξη στις $time • Πρόοδος: $percent%';
+  }
+
+  @override
+  String get timeAgoJustNow => 'Μόλις τώρα';
+
+  @override
+  String timeAgoMinutes(String count) {
+    return 'Πριν $count λεπτά';
+  }
+
+  @override
+  String timeAgoHours(String count) {
+    return 'Πριν $count ώρες';
+  }
+
+  @override
+  String timeAgoDays(String count) {
+    return 'Πριν $count ημέρες';
+  }
+
+  @override
+  String get socialUsernameLabel => 'Όνομα χρήστη (ή email)';
+
+  @override
+  String get socialUsernameHint => 'Π.χ. AlexFit';
+
+  @override
+  String get socialUserNotFound => 'Δεν βρέθηκε χρήστης με αυτό το όνομα.';
+
+  @override
+  String get unitHours => 'ώρες';
+
+  @override
+  String get unitSteps => 'βήματα';
+
+  @override
+  String get onboardingAthleteGoalHint =>
+      'Ως αθλητής, επιλέξτε τον στόχο που ταιριάζει στην τρέχουσα φάση σας (όγκος, συντήρηση, γράμμωση).';
+
+  @override
+  String get onboardingNormalWeightGoalHint =>
+      'Το βάρος σας είναι φυσιολογικό. Επιλέξτε τον στόχο που ταιριάζει καλύτερα στις προσδοκίες σας.';
+
+  @override
+  String get onboardingMeasurementsTitle =>
+      'Εισαγάγετε τις μετρήσεις σας σε cm:';
+
+  @override
+  String get onboardingNeckLabel => 'Περίμετρος λαιμού (cm)';
+
+  @override
+  String get onboardingWaistLabel => 'Περίμετρος μέσης (cm) - στον αφαλό';
+
+  @override
+  String get onboardingHipsLabel =>
+      'Περίμετρος γοφών (cm) - στο φαρδύτερο σημείο';
+
+  @override
+  String get commonCalculate => 'Υπολογισμός';
+
+  @override
+  String get onboardingHealthHypertension => 'Υπέρταση';
+
+  @override
+  String get onboardingHealthCeliac => 'Κοιλιοκάκη';
+
+  @override
+  String get onboardingHealthAllergies => 'Αλλεργίες';
+
+  @override
+  String get onboardingMedicalDisclaimer =>
+      'Το NutriZen δεν παρέχει ιατρικές συμβουλές. Συμβουλευτείτε έναν επαγγελματία υγείας πριν από αλλαγές διατροφής ή παρατεταμένη νηστεία.';
+
+  @override
+  String get onboardingAcceptTermsPrefix => 'Αποδέχομαι τους ';
+
+  @override
+  String menuScheduleMealTitle(String name) {
+    return 'Προγραμματισμός: $name';
+  }
+
+  @override
+  String get menuDateLabel => 'Ημερομηνία';
+
+  @override
+  String get menuMealTypeLabel => 'Τύπος γεύματος';
+
+  @override
+  String get menuCategoryMain => 'Κυρίως πιάτο';
+
+  @override
+  String get menuCategorySeafood => 'Θαλασσινά';
+
+  @override
+  String get menuCategoryDessert => 'Επιδόρπιο';
+
+  @override
+  String get menuFridgeOtherLeftovers => 'Άλλα υλικά (προαιρετικό)';
+
+  @override
+  String get menuFridgeOtherLeftoversHint =>
+      'Π.χ. κολοκυθάκι, σολομός, μοτσαρέλα';
+
+  @override
+  String get menuFridgePlanFor => 'Προγραμματισμός για';
+
+  @override
+  String get menuFridgeBannerTitle => 'Έχω αυτά τα υλικά στο ψυγείο μου...';
+
+  @override
+  String menuRecipeAddedToPlan(String name, String date) {
+    return 'Η συνταγή \"$name\" προστέθηκε στο πλάνο για $date!';
+  }
+
+  @override
+  String menuAddedToCalories(String name, String calories) {
+    return '\"$name\" ($calories kcal) προστέθηκε στις Θερμίδες!';
+  }
+
+  @override
+  String menuAddedOneMoreToCalories(String name, String count) {
+    return '+1 \"$name\" προστέθηκε στις Θερμίδες (×$count)';
+  }
+
+  @override
+  String get menuAddToCaloriesBtn => 'Προσθήκη στις θερμίδες';
+
+  @override
+  String get menuViewRecipeBtn => 'Δείτε τη συνταγή';
+
+  @override
+  String get menuPlanThisMealBtn => 'Προγραμματισμός γεύματος';
+
+  @override
+  String get menuRemoveFromPlanTooltip => 'Αφαίρεση από το πλάνο';
+
+  @override
+  String get menuNoSuggestionsToday =>
+      'Καμία πρόταση σήμερα, ελέγξτε τη σύνδεσή σας.';
+
+  @override
+  String exerciseForceLabel(String force) {
+    return 'Δύναμη: $force';
+  }
+
+  @override
+  String get activityTypeRunning => 'Τρέξιμο';
+
+  @override
+  String get activityTypeWalking => 'Περπάτημα';
+
+  @override
+  String get activityTypeStrength => 'Ενδυνάμωση';
+
+  @override
+  String get activityTypeCycling => 'Ποδηλασία';
+
+  @override
+  String get activityTypeYoga => 'Γιόγκα';
+
+  @override
+  String get activityTypeSwimming => 'Κολύμβηση';
+
+  @override
+  String get activityDescriptionLabel => 'Περιγραφή';
+
+  @override
+  String get activitySportNameOptional => 'Όνομα αθλήματος (προαιρετικό)';
+
+  @override
+  String get activityEditTitle => 'Επεξεργασία δραστηριότητας';
+
+  @override
+  String get activityNameLabel => 'Όνομα δραστηριότητας';
+
+  @override
+  String get activityCaloriesCustomLabel =>
+      'Θερμίδες που κάηκαν (προσαρμοσμένο)';
+
+  @override
+  String get activityAiPlanVipTitle => 'Το Πλάνο Προπόνησης AI (VIP)';
+
+  @override
+  String get activityAiPlanLoading =>
+      'Η AI ετοιμάζει το πλάνο προπόνησής σας...';
+
+  @override
+  String get activityGenerateTodayPlan => 'Δημιουργία πλάνου για σήμερα';
+
+  @override
+  String get activityClearPlan => 'Εκκαθάριση πλάνου';
+
+  @override
+  String get activityDescribeForAi =>
+      'Περιγράψτε τη δραστηριότητά σας για την AI';
+
+  @override
+  String get activityDescribeExample =>
+      'Π.χ. \"45 λεπτά έντονο τρέξιμο σε ανηφόρα\"';
+
+  @override
+  String get activityAiAnalyzing => 'Η AI αναλύει την προπόνησή σας...';
+
+  @override
+  String get aiThinkingBackground => 'Η AI επεξεργάζεται στο παρασκήνιο...';
+
+  @override
+  String get commonApplyChanges => 'Εφαρμογή αλλαγών';
+
+  @override
+  String get commonSaveChanges => 'Αποθήκευση αλλαγών';
+
+  @override
+  String get commonSaveGoals => 'Αποθήκευση στόχων';
+
+  @override
+  String get commonFinish => 'Ολοκλήρωση';
+
+  @override
+  String get commonOptions => 'Επιλογές';
+
+  @override
+  String get commonName => 'Όνομα';
+
+  @override
+  String get streakKeepGoingBtn => 'Συνεχίζω την προσπάθεια';
+
+  @override
+  String streakReachDays(String days) {
+    return 'Φτάστε τις $days ημέρες';
+  }
+
+  @override
+  String get dashboardAdd1Liter => '+ 1 Λίτρο (Μπουκάλι)';
+
+  @override
+  String get dashboardFullAiReview => 'Λάβετε πλήρη αξιολόγηση AI';
+
+  @override
+  String get dashboardAiPreparingChallenge =>
+      'Η AI ετοιμάζει την ημερήσια πρόκλησή σας...';
+
+  @override
+  String get dashboardMysteryChallenge => 'Πρόκληση μυστηρίου';
+
+  @override
+  String get dashboardAiLimitToday =>
+      'Συμπληρώθηκε το ημερήσιο όριο κλήσεων AI.';
+
+  @override
+  String dashboardAiError(String error) {
+    return 'Ωχ, η AI αντιμετώπισε σφάλμα: $error';
+  }
+
+  @override
+  String get fastingOvertimeTitle => 'Νηστεία πέρα από τον στόχο!';
+
+  @override
+  String fastingOvertimeBy(String duration) {
+    return 'Υπέρβαση κατά $duration';
+  }
+
+  @override
+  String fastingStartedOn(String date) {
+    return 'Ξεκίνησε στις $date';
+  }
+
+  @override
+  String fastingEndAtTime(String time) {
+    return 'Λήξη: $time';
+  }
+
+  @override
+  String get fastingUpcomingStage => 'Επόμενο στάδιο...';
+
+  @override
+  String get fastingBrokenAdvice =>
+      'Η νηστεία διακόπηκε. Επανέλθετε ήπια στο φαγητό (ζωμός, βραστά λαχανικά).';
+
+  @override
+  String get foodNameLabel => 'Όνομα τροφίμου';
+
+  @override
+  String get foodCarbsG => 'Υδατάνθρακες (g)';
+
+  @override
+  String get foodFatsG => 'Λιπαρά (g)';
+
+  @override
+  String get foodManualAddTitle => 'Χειροκίνητη προσθήκη';
+
+  @override
+  String get foodEditTitle => 'Επεξεργασία τροφίμου';
+
+  @override
+  String get foodEstimateBtn => 'Εκτίμηση';
+
+  @override
+  String get foodTakePhoto => 'Λήψη φωτογραφίας';
+
+  @override
+  String get foodChooseGallery => 'Επιλογή από τη συλλογή';
+
+  @override
+  String get foodAnalyzingPhoto => 'Η AI αναλύει το πιάτο σας...';
+
+  @override
+  String get foodPhotoLimitToday =>
+      'Συμπληρώθηκε το όριο 1 ανάλυσης φωτογραφίας AI/ημέρα.';
+
+  @override
+  String foodUpdatedToast(String name, String calories) {
+    return '\"$name\" ενημερώθηκε ($calories kcal).';
+  }
+
+  @override
+  String get scanRescan => 'Επανασάρωση';
+
+  @override
+  String get scanAiAnalyzing => 'Ανάλυση υγείας & περιβάλλοντος AI...';
+
+  @override
+  String get scanIngredientsAiTitle => 'Ανάλυση Συστατικών AI';
+
+  @override
+  String get scanClickImpactDetail => 'Πατήστε για λεπτομέρειες επιπτώσεων';
+
+  @override
+  String get profileMealsPerDayLabel => 'Πόσα γεύματα την ημέρα;';
+
+  @override
+  String profileMealsCount(String count) {
+    return '$count γεύματα';
+  }
+
+  @override
+  String get profileGoalTypeLabel => 'Τύπος στόχου';
+
+  @override
+  String get profileConfirmPasswordTitle => 'Επιβεβαιώστε τον κωδικό σας';
+
+  @override
+  String get recipeNameHint => 'Όνομα συνταγής (π.χ. Λαζάνια)';
+
+  @override
+  String get recipeIngredientName => 'Όνομα συστατικού';
+
+  @override
+  String get recipeMissingFields =>
+      'Δώστε ένα όνομα στη συνταγή και προσθέστε τουλάχιστον ένα συστατικό.';
+
+  @override
+  String get subOpenManagement => 'Άνοιγμα διαχείρισης';
+
+  @override
+  String get subSave20AnnualSubtitle =>
+      'Εξοικονομήστε έως 20% σε σχέση με το μηνιαίο';
+
+  @override
+  String subStartAnnualBtn(String price) {
+    return 'Ξεκινήστε με -20% ($price/έτος)';
+  }
+
+  @override
+  String get subTermsShort => 'Όροι & EULA';
+
+  @override
+  String get evolutionEnterValidWeight => 'Εισαγάγετε ένα έγκυρο βάρος.';
+
+  @override
+  String get evolutionStartVisualJournal =>
+      'Τραβήξτε μια φωτογραφία σήμερα για να ξεκινήσετε το οπτικό σας ημερολόγιο!';
+
+  @override
+  String get fastingPlan1212Desc =>
+      'Το ιδανικό σημείο εκκίνησης για τη διαλειμματική νηστεία και το βιολογικό σας ρολόι.';
+
+  @override
+  String get fastingPlan1410Desc =>
+      'Ένα ήπιο βήμα για σταδιακή αύξηση της διάρκειας και των οφελών της νηστείας.';
+
+  @override
+  String get fastingPlan168Desc =>
+      'Το πιο δημοφιλές πλάνο, ισορροπημένο για απώλεια βάρους και μεταβολική ευεξία.';
+
+  @override
+  String get fastingPlan186Desc =>
+      'Ενισχύει τα οφέλη του 16:8 με μικρότερο παράθυρο διατροφής.';
+
+  @override
+  String get fastingPlan204Desc =>
+      'Πιο έντονη νηστεία για μεγιστοποίηση της αυτοφαγίας και της απώλειας λίπους.';
+
+  @override
+  String get fastingPlanOmadDesc =>
+      'Ένα γεύμα την ημέρα. Μεγιστοποιεί τα οφέλη της νηστείας. Για έμπειρους.';
+
+  @override
+  String get fastingPlan36hDesc =>
+      'Παρατεταμένη νηστεία για βαθιά μεταβολική επαναφορά. Μόνο περιστασιακά.';
+
+  @override
+  String get fastingStageAnabolismDesc =>
+      'Το σώμα χωνεύει και χρησιμοποιεί ενέργεια από το τελευταίο γεύμα. Η ινσουλίνη είναι υψηλή.';
+
+  @override
+  String get fastingStageCatabolismDesc =>
+      'Η πέψη ολοκληρώθηκε. Χρησιμοποιούνται αποθέματα γλυκογόνου. Η ινσουλίνη πέφτει.';
+
+  @override
+  String get fastingStageKetosisDesc =>
+      'Τα αποθέματα γλυκογόνου εξαντλούνται. Το σώμα αρχίζει να καίει λίπος (κετόνες).';
+
+  @override
+  String get fastingStageAutophagyDesc =>
+      'Ξεκινά ο κυτταρικός καθαρισμός, ανακυκλώνοντας παλιά κύτταρα για αναγέννηση.';
+
+  @override
+  String get fastingStageGrowthHormoneTitle => 'Αυξητική Ορμόνη (24ω+)';
+
+  @override
+  String get fastingStageGrowthHormoneDesc =>
+      'Κορύφωση αυξητικής ορμόνης για μυϊκή αποκατάσταση και καύση λίπους.';
+
+  @override
+  String get fastingStageRegenerationDesc =>
+      'Η αυτοφαγία κορυφώνεται, προάγοντας βαθιά κυτταρική αναγέννηση.';
 }

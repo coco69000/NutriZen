@@ -2412,4 +2412,511 @@ class AppLocalizationsCs extends AppLocalizations {
   @override
   String get feedbackSentError =>
       'Zpětnou vazbu se nyní nepodařilo odeslat. Zkuste to později.';
+
+  @override
+  String get badgeSocialDuelWinTitle => 'Šampion duelů';
+
+  @override
+  String get badgeSocialDuelWinDesc => 'Vyhrajte duel proti příteli.';
+
+  @override
+  String get badgeMealPlanner5Title => 'Plánovač jídel';
+
+  @override
+  String get badgeMealPlanner5Desc =>
+      'Naplánujte 5 jídel v kalendáři Jídelníček a AI.';
+
+  @override
+  String get badgeFridgeChefTitle => 'Šéfkuchař bez plýtvání';
+
+  @override
+  String get badgeFridgeChefDesc =>
+      'Vytvořte recept pomocí režimu AI Vyprázdni lednici.';
+
+  @override
+  String get badgeFastingMaster10Title => 'Mistr půstu';
+
+  @override
+  String get badgeFastingMaster10Desc => 'Dokončete celkem 10 půstů.';
+
+  @override
+  String get badgeWorkoutStreak5Title => 'Pravidelný sportovec';
+
+  @override
+  String get badgeWorkoutStreak5Desc => 'Zaznamenejte 5 tréninků.';
+
+  @override
+  String get badgeScanMaster20Title => 'Skener Pro';
+
+  @override
+  String get badgeScanMaster20Desc => 'Naskenujte 20 různých potravin.';
+
+  @override
+  String get badgeWeightTracker5Title => 'Důsledné sledování';
+
+  @override
+  String get badgeWeightTracker5Desc =>
+      'Zaznamenejte 5 vážení v záložce Pokrok.';
+
+  @override
+  String get notifChannelHealthName => 'Zdraví a metabolismus';
+
+  @override
+  String get notifChannelHealthDesc => 'Výživové tipy a prevence';
+
+  @override
+  String get notifChannelFastingName => 'Sledování půstu';
+
+  @override
+  String get notifChannelFastingDesc =>
+      'Upozornění na začátek, konec a fáze půstu';
+
+  @override
+  String get notifChannelFastingOngoingName => 'Probíhající půst (tichý)';
+
+  @override
+  String get notifChannelFastingOngoingDesc =>
+      'Trvalé oznámení s odpočtem půstu';
+
+  @override
+  String get notifChannelSocialName => 'Sociální a duely';
+
+  @override
+  String get notifChannelSocialDesc =>
+      'Přijaté výzvy, povzbuzení a vítězství s přáteli';
+
+  @override
+  String get notifFastingGoalReachedTitle => 'Půst dokončen 🎉';
+
+  @override
+  String get notifFastingOngoingTitle => 'Půst probíhá ⏱️';
+
+  @override
+  String notifFastingGoalReachedBody(String time) {
+    return 'Cíl splněn ($time) • Můžete ukončit půst';
+  }
+
+  @override
+  String notifFastingOngoingBody(String time, String percent) {
+    return 'Plánovaný konec v $time • Pokrok: $percent%';
+  }
+
+  @override
+  String get timeAgoJustNow => 'Právě teď';
+
+  @override
+  String timeAgoMinutes(String count) {
+    return 'Před $count min';
+  }
+
+  @override
+  String timeAgoHours(String count) {
+    return 'Před $count h';
+  }
+
+  @override
+  String timeAgoDays(String count) {
+    return 'Před $count d';
+  }
+
+  @override
+  String get socialUsernameLabel => 'Uživatelské jméno (nebo e-mail)';
+
+  @override
+  String get socialUsernameHint => 'Např. AlexFit';
+
+  @override
+  String get socialUserNotFound =>
+      'Žádný uživatel s tímto jménem nebyl nalezen.';
+
+  @override
+  String get unitHours => 'hodin';
+
+  @override
+  String get unitSteps => 'kroků';
+
+  @override
+  String get onboardingAthleteGoalHint =>
+      'Jako sportovec vyberte cíl odpovídající vaší aktuální fázi (nabírání, udržování, rýsování).';
+
+  @override
+  String get onboardingNormalWeightGoalHint =>
+      'Vaše váha je v normě. Vyberte cíl, který nejlépe odpovídá vašim očekáváním.';
+
+  @override
+  String get onboardingMeasurementsTitle => 'Zadejte své míry v cm:';
+
+  @override
+  String get onboardingNeckLabel => 'Obvod krku (cm)';
+
+  @override
+  String get onboardingWaistLabel => 'Obvod pasu (cm) - u pupku';
+
+  @override
+  String get onboardingHipsLabel => 'Obvod boků (cm) - v nejširším místě';
+
+  @override
+  String get commonCalculate => 'Vypočítat';
+
+  @override
+  String get onboardingHealthHypertension => 'Hypertenze';
+
+  @override
+  String get onboardingHealthCeliac => 'Celiakie';
+
+  @override
+  String get onboardingHealthAllergies => 'Alergie';
+
+  @override
+  String get onboardingMedicalDisclaimer =>
+      'NutriZen neposkytuje lékařské rady. Před změnou stravy nebo delším půstem se poraďte s lékařem.';
+
+  @override
+  String get onboardingAcceptTermsPrefix => 'Souhlasím s ';
+
+  @override
+  String menuScheduleMealTitle(String name) {
+    return 'Naplánovat: $name';
+  }
+
+  @override
+  String get menuDateLabel => 'Datum';
+
+  @override
+  String get menuMealTypeLabel => 'Typ jídla';
+
+  @override
+  String get menuCategoryMain => 'Hlavní chod';
+
+  @override
+  String get menuCategorySeafood => 'Ryby';
+
+  @override
+  String get menuCategoryDessert => 'Dezert';
+
+  @override
+  String get menuFridgeOtherLeftovers => 'Další suroviny (volitelné)';
+
+  @override
+  String get menuFridgeOtherLeftoversHint => 'Např. cuketa, losos, mozzarella';
+
+  @override
+  String get menuFridgePlanFor => 'Naplánovat pro';
+
+  @override
+  String get menuFridgeBannerTitle => 'Mám tyto suroviny v lednici...';
+
+  @override
+  String menuRecipeAddedToPlan(String name, String date) {
+    return 'Recept \"$name\" přidán do plánu na $date!';
+  }
+
+  @override
+  String menuAddedToCalories(String name, String calories) {
+    return '\"$name\" ($calories kcal) přidáno do Kalorií!';
+  }
+
+  @override
+  String menuAddedOneMoreToCalories(String name, String count) {
+    return '+1 \"$name\" přidáno do Kalorií (×$count)';
+  }
+
+  @override
+  String get menuAddToCaloriesBtn => 'Přidat do kalorií';
+
+  @override
+  String get menuViewRecipeBtn => 'Zobrazit recept';
+
+  @override
+  String get menuPlanThisMealBtn => 'Naplánovat toto jídlo';
+
+  @override
+  String get menuRemoveFromPlanTooltip => 'Odebrat z plánu';
+
+  @override
+  String get menuNoSuggestionsToday =>
+      'Dnes žádné návrhy, zkontrolujte připojení.';
+
+  @override
+  String exerciseForceLabel(String force) {
+    return 'Síla: $force';
+  }
+
+  @override
+  String get activityTypeRunning => 'Běh';
+
+  @override
+  String get activityTypeWalking => 'Chůze';
+
+  @override
+  String get activityTypeStrength => 'Posilování';
+
+  @override
+  String get activityTypeCycling => 'Cyklistika';
+
+  @override
+  String get activityTypeYoga => 'Jóga';
+
+  @override
+  String get activityTypeSwimming => 'Plavání';
+
+  @override
+  String get activityDescriptionLabel => 'Popis';
+
+  @override
+  String get activitySportNameOptional => 'Název sportu (volitelné)';
+
+  @override
+  String get activityEditTitle => 'Upravit aktivitu';
+
+  @override
+  String get activityNameLabel => 'Název aktivity';
+
+  @override
+  String get activityCaloriesCustomLabel => 'Spálené kalorie (vlastní)';
+
+  @override
+  String get activityAiPlanVipTitle => 'Váš AI tréninkový plán (VIP)';
+
+  @override
+  String get activityAiPlanLoading => 'AI připravuje váš tréninkový plán...';
+
+  @override
+  String get activityGenerateTodayPlan => 'Vygenerovat plán na dnešek';
+
+  @override
+  String get activityClearPlan => 'Smazat plán';
+
+  @override
+  String get activityDescribeForAi => 'Popište svou aktivitu pro AI';
+
+  @override
+  String get activityDescribeExample =>
+      'Např. \"45 min intenzivního běhu do kopce\"';
+
+  @override
+  String get activityAiAnalyzing => 'AI analyzuje váš trénink...';
+
+  @override
+  String get aiThinkingBackground => 'AI přemýšlí na pozadí...';
+
+  @override
+  String get commonApplyChanges => 'Použít změny';
+
+  @override
+  String get commonSaveChanges => 'Uložit změny';
+
+  @override
+  String get commonSaveGoals => 'Uložit cíle';
+
+  @override
+  String get commonFinish => 'Dokončit';
+
+  @override
+  String get commonOptions => 'Možnosti';
+
+  @override
+  String get commonName => 'Název';
+
+  @override
+  String get streakKeepGoingBtn => 'Pokračovat v úsilí';
+
+  @override
+  String streakReachDays(String days) {
+    return 'Dosáhněte $days dnů';
+  }
+
+  @override
+  String get dashboardAdd1Liter => '+ 1 litr (Láhev)';
+
+  @override
+  String get dashboardFullAiReview => 'Získat kompletní hodnocení AI';
+
+  @override
+  String get dashboardAiPreparingChallenge =>
+      'AI připravuje vaši denní výzvu...';
+
+  @override
+  String get dashboardMysteryChallenge => 'Tajemná výzva';
+
+  @override
+  String get dashboardAiLimitToday => 'Denní limit AI volání dosažen.';
+
+  @override
+  String dashboardAiError(String error) {
+    return 'Jejda, AI narazila na chybu: $error';
+  }
+
+  @override
+  String get fastingOvertimeTitle => 'Půst přes čas!';
+
+  @override
+  String fastingOvertimeBy(String duration) {
+    return 'Překročeno o $duration';
+  }
+
+  @override
+  String fastingStartedOn(String date) {
+    return 'Zahájeno $date';
+  }
+
+  @override
+  String fastingEndAtTime(String time) {
+    return 'Konec: $time';
+  }
+
+  @override
+  String get fastingUpcomingStage => 'Nadcházející fáze...';
+
+  @override
+  String get fastingBrokenAdvice =>
+      'Půst přerušen. Začněte jíst pozvolna (vývar, vařená zelenina).';
+
+  @override
+  String get foodNameLabel => 'Název potraviny';
+
+  @override
+  String get foodCarbsG => 'Sacharidy (g)';
+
+  @override
+  String get foodFatsG => 'Tuky (g)';
+
+  @override
+  String get foodManualAddTitle => 'Ruční přidání';
+
+  @override
+  String get foodEditTitle => 'Upravit potravinu';
+
+  @override
+  String get foodEstimateBtn => 'Odhadnout';
+
+  @override
+  String get foodTakePhoto => 'Vyfotit';
+
+  @override
+  String get foodChooseGallery => 'Vybrat z galerie';
+
+  @override
+  String get foodAnalyzingPhoto => 'AI analyzuje váš talíř...';
+
+  @override
+  String get foodPhotoLimitToday => 'Dosažen denní limit 1 AI analýzy fotky.';
+
+  @override
+  String foodUpdatedToast(String name, String calories) {
+    return '\"$name\" aktualizováno ($calories kcal).';
+  }
+
+  @override
+  String get scanRescan => 'Znovu naskenovat';
+
+  @override
+  String get scanAiAnalyzing => 'AI analýza zdraví a životního prostředí...';
+
+  @override
+  String get scanIngredientsAiTitle => 'AI analýza složení';
+
+  @override
+  String get scanClickImpactDetail => 'Klepnutím zobrazíte podrobnosti dopadu';
+
+  @override
+  String get profileMealsPerDayLabel => 'Kolik jídel denně?';
+
+  @override
+  String profileMealsCount(String count) {
+    return '$count jídla';
+  }
+
+  @override
+  String get profileGoalTypeLabel => 'Typ cíle';
+
+  @override
+  String get profileConfirmPasswordTitle => 'Potvrďte heslo';
+
+  @override
+  String get recipeNameHint => 'Název receptu (např. Lasagne)';
+
+  @override
+  String get recipeIngredientName => 'Název suroviny';
+
+  @override
+  String get recipeMissingFields =>
+      'Zadejte název receptu a přidejte alespoň jednu surovinu.';
+
+  @override
+  String get subOpenManagement => 'Otevřít správu';
+
+  @override
+  String get subSave20AnnualSubtitle =>
+      'Ušetřete až 20 % oproti měsíčnímu plánu';
+
+  @override
+  String subStartAnnualBtn(String price) {
+    return 'Začít s -20 % ($price/rok)';
+  }
+
+  @override
+  String get subTermsShort => 'Podmínky a EULA';
+
+  @override
+  String get evolutionEnterValidWeight => 'Zadejte prosím platnou váhu.';
+
+  @override
+  String get evolutionStartVisualJournal =>
+      'Vyfoťte se dnes a začněte svůj vizuální deník!';
+
+  @override
+  String get fastingPlan1212Desc =>
+      'Ideální výchozí bod pro poznání přerušovaného půstu a sladění biologických hodin.';
+
+  @override
+  String get fastingPlan1410Desc =>
+      'Jemný krok k postupnému prodloužení půstu a jeho přínosů.';
+
+  @override
+  String get fastingPlan168Desc =>
+      'Nejoblíbenější plán, vyvážený pro hubnutí a metabolické zdraví.';
+
+  @override
+  String get fastingPlan186Desc =>
+      'Prohlubuje přínosy 16:8 díky kratšímu stravovacímu oknu.';
+
+  @override
+  String get fastingPlan204Desc =>
+      'Intenzivnější půst pro maximalizaci autofagie a spalování tuků.';
+
+  @override
+  String get fastingPlanOmadDesc =>
+      'Jedno jídlo denně. Maximalizuje účinky půstu. Doporučeno zkušeným.';
+
+  @override
+  String get fastingPlan36hDesc =>
+      'Prodloužený půst pro hluboký metabolický reset. Provádějte jen příležitostně.';
+
+  @override
+  String get fastingStageAnabolismDesc =>
+      'Tělo tráví a využívá energii z posledního jídla. Hladina inzulinu je vysoká.';
+
+  @override
+  String get fastingStageCatabolismDesc =>
+      'Trávení skončilo. Využívají se zásoby glykogenu. Inzulin klesá.';
+
+  @override
+  String get fastingStageKetosisDesc =>
+      'Zásoby glykogenu se vyčerpávají. Tělo začíná spalovat tuky (ketony).';
+
+  @override
+  String get fastingStageAutophagyDesc =>
+      'Začíná buněčné čištění a recyklace starých buněk pro regeneraci těla.';
+
+  @override
+  String get fastingStageGrowthHormoneTitle => 'Růstový hormon (24h+)';
+
+  @override
+  String get fastingStageGrowthHormoneDesc =>
+      'Vrchol produkce růstového hormonu podporující regeneraci svalů a spalování tuků.';
+
+  @override
+  String get fastingStageRegenerationDesc =>
+      'Autofagie je na vrcholu a podporuje hlubokou buněčnou regeneraci.';
 }

@@ -219,11 +219,12 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
     try {
       final now = DateTime.now();
       final daySeed = now.year * 10000 + now.month * 100 + now.day;
+      final l10n = AppLocalizations.of(context);
       final List<Map<String, String>> categories = [
-        {'api': 'Starter', 'label': 'Entrée'},
-        {'api': 'Chicken', 'label': 'Plat'},
-        {'api': 'Seafood', 'label': 'Poisson'},
-        {'api': 'Dessert', 'label': 'Dessert'},
+        {'api': 'Starter', 'label': l10n?.mealStarter ?? 'Starter'},
+        {'api': 'Chicken', 'label': l10n?.menuCategoryMain ?? 'Main'},
+        {'api': 'Seafood', 'label': l10n?.menuCategorySeafood ?? 'Seafood'},
+        {'api': 'Dessert', 'label': l10n?.menuCategoryDessert ?? 'Dessert'},
       ];
 
       final results = await Future.wait(
@@ -303,15 +304,16 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
     await showDialog(
       context: context,
       builder: (ctx) {
+        final l10n = AppLocalizations.of(ctx)!;
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              title: Text("Planifier : ${mealApiData['strMeal'] ?? ''}"),
+              title: Text(l10n.menuScheduleMealTitle(mealApiData['strMeal'] ?? '')),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   ListTile(
-                    title: const Text("Date"),
+                    title: Text(l10n.menuDateLabel),
                     subtitle: Text(
                       DateFormat('dd/MM/yyyy').format(selectedDate),
                     ),
@@ -330,8 +332,8 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                   ),
                   DropdownButtonFormField<MealType>(
                     initialValue: selectedType,
-                    decoration: const InputDecoration(
-                      labelText: 'Type de repas',
+                    decoration: InputDecoration(
+                      labelText: l10n.menuMealTypeLabel,
                     ),
                     items:
                         [
@@ -919,18 +921,18 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                     const SizedBox(height: 12),
                     TextField(
                       controller: customController,
-                      decoration: const InputDecoration(
-                        labelText: 'Autres restes (optionnel)',
-                        hintText: 'Ex: courgette, reste de saumon, mozzarella',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: l10n.menuFridgeOtherLeftovers,
+                        hintText: l10n.menuFridgeOtherLeftoversHint,
+                        border: const OutlineInputBorder(),
                       ),
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<MealType>(
                       initialValue: selectedMealType,
-                      decoration: const InputDecoration(
-                        labelText: 'Planifier pour',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: l10n.menuFridgePlanFor,
+                        border: const OutlineInputBorder(),
                       ),
                       items:
                           [
@@ -1125,7 +1127,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                'Recette "${entry.mealName}" ajoutée à votre Plan du $dateLabel !',
+                l10n.menuRecipeAddedToPlan(entry.mealName, dateLabel),
               ),
               backgroundColor: Colors.green,
             ),
@@ -1312,14 +1314,15 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(
-                                    '"${meal.mealName}" (${meal.estimatedCalories} kcal) ajouté à l\'onglet Calories !',
+                                    loc?.menuAddedToCalories(meal.mealName, '${meal.estimatedCalories}') ??
+                                        '"${meal.mealName}" (${meal.estimatedCalories} kcal)',
                                   ),
                                   backgroundColor: Colors.green,
                                 ),
                               );
                             },
                             icon: const Icon(Icons.local_fire_department),
-                            label: const Text('Ajouter aux Calories'),
+                            label: Text(loc?.menuAddToCaloriesBtn ?? 'Add to Calories'),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -1407,10 +1410,10 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                 _isLoadingApi
                     ? const Center(child: CircularProgressIndicator())
                     : _dailySuggestions.isEmpty
-                    ? const Center(
+                    ? Center(
                       child: Text(
-                        "Aucune suggestion aujourd'hui, vérifiez votre connexion.",
-                        style: TextStyle(color: Colors.grey),
+                        AppLocalizations.of(context)!.menuNoSuggestionsToday,
+                        style: const TextStyle(color: Colors.grey),
                       ),
                     )
                     : ListView.builder(
@@ -1608,8 +1611,8 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                         Icons.kitchen_rounded,
                         color: Colors.deepOrange.shade600,
                       ),
-                      label: const Text(
-                        "J'ai ces ingrédients dans mon frigo...",
+                      label: Text(
+                        AppLocalizations.of(context)!.menuFridgeBannerTitle,
                       ),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.deepOrange.shade700,
@@ -1807,7 +1810,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                             meal.recipeInstructions!.isNotEmpty)
                           ElevatedButton.icon(
                             icon: const Icon(Icons.menu_book, size: 18),
-                            label: const Text('Voir la recette'),
+                            label: Text(l10n.menuViewRecipeBtn),
                             onPressed: () => _showRecipeDialog(meal),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.orange.shade100,
@@ -1824,9 +1827,9 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                                   size: 18,
                                   color: Colors.green,
                                 ),
-                                label: const Text(
-                                  'Journal Calories',
-                                  style: TextStyle(fontSize: 12.5),
+                                label: Text(
+                                  l10n.menuAddToCaloriesBtn,
+                                  style: const TextStyle(fontSize: 12.5),
                                 ),
                                 style: OutlinedButton.styleFrom(
                                   foregroundColor: Colors.green.shade700,
@@ -1845,7 +1848,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
                                       content: Text(
-                                        '"${meal.mealName}" (${meal.estimatedCalories} kcal) ajouté à l\'onglet Calories !',
+                                        l10n.menuAddedToCalories(meal.mealName, '${meal.estimatedCalories}'),
                                       ),
                                       backgroundColor: Colors.green,
                                     ),
@@ -1875,7 +1878,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                                     ),
                                     const SizedBox(width: 4),
                                     Text(
-                                      'Calories (×$trackedCount)',
+                                      '${l10n.calories} (×$trackedCount)',
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.bold,
@@ -1893,7 +1896,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                                         ).showSnackBar(
                                           SnackBar(
                                             content: Text(
-                                              '+1 "${meal.mealName}" ajouté aux Calories (×${trackedCount + 1})',
+                                              l10n.menuAddedOneMoreToCalories(meal.mealName, '${trackedCount + 1}'),
                                             ),
                                             backgroundColor: Colors.green,
                                           ),
@@ -1934,7 +1937,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                                 Icons.delete_outline,
                                 color: Colors.redAccent,
                               ),
-                              tooltip: 'Supprimer du plan',
+                              tooltip: l10n.menuRemoveFromPlanTooltip,
                               onPressed:
                                   () => widget.deleteMealPlanEntry(meal.id),
                             ),
@@ -2107,7 +2110,7 @@ class RecipeDetailPage extends StatelessWidget {
         onPressed: () {
           onAdd();
         },
-        label: const Text('Planifier ce repas'),
+        label: Text(AppLocalizations.of(context)!.menuPlanThisMealBtn),
         icon: const Icon(Icons.calendar_month),
         backgroundColor: Colors.teal,
         foregroundColor: Colors.white,

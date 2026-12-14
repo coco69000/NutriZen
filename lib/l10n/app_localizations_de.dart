@@ -2429,4 +2429,514 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get feedbackSentError =>
       'Feedback konnte gerade nicht gesendet werden. Versuche es später erneut.';
+
+  @override
+  String get badgeSocialDuelWinTitle => 'Duell-Champion';
+
+  @override
+  String get badgeSocialDuelWinDesc => 'Gewinne ein Duell gegen einen Freund.';
+
+  @override
+  String get badgeMealPlanner5Title => 'Menüplaner';
+
+  @override
+  String get badgeMealPlanner5Desc =>
+      'Plane 5 Mahlzeiten in deinem Menü- & KI-Kalender.';
+
+  @override
+  String get badgeFridgeChefTitle => 'Anti-Verschwendungs-Koch';
+
+  @override
+  String get badgeFridgeChefDesc =>
+      'Erstelle ein Rezept mit dem KI-Kühlschrank-Modus.';
+
+  @override
+  String get badgeFastingMaster10Title => 'Fastenmeister';
+
+  @override
+  String get badgeFastingMaster10Desc =>
+      'Schließe insgesamt 10 Fastensitzungen ab.';
+
+  @override
+  String get badgeWorkoutStreak5Title => 'Regelmäßiger Athlet';
+
+  @override
+  String get badgeWorkoutStreak5Desc => 'Erfasse 5 Trainingseinheiten.';
+
+  @override
+  String get badgeScanMaster20Title => 'Profi-Scanner';
+
+  @override
+  String get badgeScanMaster20Desc =>
+      'Scanne 20 verschiedene Lebensmittelprodukte.';
+
+  @override
+  String get badgeWeightTracker5Title => 'Gewissenhafter Tracker';
+
+  @override
+  String get badgeWeightTracker5Desc => 'Erfasse 5 Wiegungen im Tab Verlauf.';
+
+  @override
+  String get notifChannelHealthName => 'Gesundheit & Stoffwechsel';
+
+  @override
+  String get notifChannelHealthDesc => 'Ernährungstipps und Prävention';
+
+  @override
+  String get notifChannelFastingName => 'Fasten-Tracker';
+
+  @override
+  String get notifChannelFastingDesc =>
+      'Benachrichtigungen zu Start, Ende und Phasen des Fastens';
+
+  @override
+  String get notifChannelFastingOngoingName => 'Laufendes Fasten (lautlos)';
+
+  @override
+  String get notifChannelFastingOngoingDesc =>
+      'Dauerhafte Benachrichtigung mit Fasten-Countdown';
+
+  @override
+  String get notifChannelSocialName => 'Soziales & Duelle';
+
+  @override
+  String get notifChannelSocialDesc =>
+      'Erhaltene Herausforderungen, Ermutigungen und Siege mit Freunden';
+
+  @override
+  String get notifFastingGoalReachedTitle => 'Fasten abgeschlossen 🎉';
+
+  @override
+  String get notifFastingOngoingTitle => 'Fasten läuft ⏱️';
+
+  @override
+  String notifFastingGoalReachedBody(String time) {
+    return 'Ziel erreicht ($time) • Du kannst das Fasten brechen';
+  }
+
+  @override
+  String notifFastingOngoingBody(String time, String percent) {
+    return 'Geplantes Ende um $time • Fortschritt: $percent%';
+  }
+
+  @override
+  String get timeAgoJustNow => 'Gerade eben';
+
+  @override
+  String timeAgoMinutes(String count) {
+    return 'Vor $count Min.';
+  }
+
+  @override
+  String timeAgoHours(String count) {
+    return 'Vor $count Std.';
+  }
+
+  @override
+  String timeAgoDays(String count) {
+    return 'Vor $count T.';
+  }
+
+  @override
+  String get socialUsernameLabel => 'Benutzername (oder E-Mail)';
+
+  @override
+  String get socialUsernameHint => 'z. B. AlexFit';
+
+  @override
+  String get socialUserNotFound => 'Kein Benutzer mit diesem Namen gefunden.';
+
+  @override
+  String get unitHours => 'Stunden';
+
+  @override
+  String get unitSteps => 'Schritte';
+
+  @override
+  String get onboardingAthleteGoalHint =>
+      'Wähle als Sportler das Ziel, das zu deiner aktuellen Phase passt (Aufbau, Erhalt, Definition).';
+
+  @override
+  String get onboardingNormalWeightGoalHint =>
+      'Dein Gewicht liegt im gesunden Bereich. Wähle das Ziel, das am besten zu dir passt.';
+
+  @override
+  String get onboardingMeasurementsTitle => 'Gib deine Maße in cm ein:';
+
+  @override
+  String get onboardingNeckLabel => 'Halsumfang (cm)';
+
+  @override
+  String get onboardingWaistLabel => 'Taillenumfang (cm) - am Bauchnabel';
+
+  @override
+  String get onboardingHipsLabel =>
+      'Hüftumfang (cm) - an der breitesten Stelle';
+
+  @override
+  String get commonCalculate => 'Berechnen';
+
+  @override
+  String get onboardingHealthHypertension => 'Bluthochdruck';
+
+  @override
+  String get onboardingHealthCeliac => 'Zöliakie';
+
+  @override
+  String get onboardingHealthAllergies => 'Allergien';
+
+  @override
+  String get onboardingMedicalDisclaimer =>
+      'NutriZen bietet keine medizinische Beratung. Konsultiere vor Ernährungsumstellungen oder längerem Fasten einen Arzt.';
+
+  @override
+  String get onboardingAcceptTermsPrefix => 'Ich akzeptiere die ';
+
+  @override
+  String menuScheduleMealTitle(String name) {
+    return 'Planen: $name';
+  }
+
+  @override
+  String get menuDateLabel => 'Datum';
+
+  @override
+  String get menuMealTypeLabel => 'Mahlzeitentyp';
+
+  @override
+  String get menuCategoryMain => 'Hauptgericht';
+
+  @override
+  String get menuCategorySeafood => 'Fisch & Meeresfrüchte';
+
+  @override
+  String get menuCategoryDessert => 'Dessert';
+
+  @override
+  String get menuFridgeOtherLeftovers => 'Weitere Reste (optional)';
+
+  @override
+  String get menuFridgeOtherLeftoversHint =>
+      'z. B. Zucchini, Lachsreste, Mozzarella';
+
+  @override
+  String get menuFridgePlanFor => 'Planen für';
+
+  @override
+  String get menuFridgeBannerTitle =>
+      'Ich habe diese Zutaten im Kühlschrank...';
+
+  @override
+  String menuRecipeAddedToPlan(String name, String date) {
+    return 'Rezept \"$name\" zu deinem Plan für $date hinzugefügt!';
+  }
+
+  @override
+  String menuAddedToCalories(String name, String calories) {
+    return '\"$name\" ($calories kcal) zu Kalorien hinzugefügt!';
+  }
+
+  @override
+  String menuAddedOneMoreToCalories(String name, String count) {
+    return '+1 \"$name\" zu Kalorien hinzugefügt (×$count)';
+  }
+
+  @override
+  String get menuAddToCaloriesBtn => 'Zu Kalorien hinzufügen';
+
+  @override
+  String get menuViewRecipeBtn => 'Rezept ansehen';
+
+  @override
+  String get menuPlanThisMealBtn => 'Mahlzeit planen';
+
+  @override
+  String get menuRemoveFromPlanTooltip => 'Aus Plan entfernen';
+
+  @override
+  String get menuNoSuggestionsToday =>
+      'Heute keine Vorschläge, bitte Verbindung prüfen.';
+
+  @override
+  String exerciseForceLabel(String force) {
+    return 'Kraft: $force';
+  }
+
+  @override
+  String get activityTypeRunning => 'Laufen';
+
+  @override
+  String get activityTypeWalking => 'Gehen';
+
+  @override
+  String get activityTypeStrength => 'Krafttraining';
+
+  @override
+  String get activityTypeCycling => 'Radfahren';
+
+  @override
+  String get activityTypeYoga => 'Yoga';
+
+  @override
+  String get activityTypeSwimming => 'Schwimmen';
+
+  @override
+  String get activityDescriptionLabel => 'Beschreibung';
+
+  @override
+  String get activitySportNameOptional => 'Sportart (optional)';
+
+  @override
+  String get activityEditTitle => 'Aktivität bearbeiten';
+
+  @override
+  String get activityNameLabel => 'Aktivitätsname';
+
+  @override
+  String get activityCaloriesCustomLabel =>
+      'Verbrannte Kalorien (benutzerdefiniert)';
+
+  @override
+  String get activityAiPlanVipTitle => 'Dein KI-Trainingsplan (VIP)';
+
+  @override
+  String get activityAiPlanLoading => 'Die KI erstellt deinen Trainingsplan...';
+
+  @override
+  String get activityGenerateTodayPlan => 'Plan für heute erstellen';
+
+  @override
+  String get activityClearPlan => 'Plan löschen';
+
+  @override
+  String get activityDescribeForAi => 'Beschreibe deine Aktivität für die KI';
+
+  @override
+  String get activityDescribeExample => 'z. B. \"45 Min. intensiver Berglauf\"';
+
+  @override
+  String get activityAiAnalyzing => 'Die KI analysiert dein Training...';
+
+  @override
+  String get aiThinkingBackground => 'Die KI denkt im Hintergrund nach...';
+
+  @override
+  String get commonApplyChanges => 'Änderungen anwenden';
+
+  @override
+  String get commonSaveChanges => 'Änderungen speichern';
+
+  @override
+  String get commonSaveGoals => 'Ziele speichern';
+
+  @override
+  String get commonFinish => 'Beenden';
+
+  @override
+  String get commonOptions => 'Optionen';
+
+  @override
+  String get commonName => 'Name';
+
+  @override
+  String get streakKeepGoingBtn => 'Weiter so';
+
+  @override
+  String streakReachDays(String days) {
+    return '$days Tage erreichen';
+  }
+
+  @override
+  String get dashboardAdd1Liter => '+ 1 Liter (Flasche)';
+
+  @override
+  String get dashboardFullAiReview => 'Vollständige KI-Auswertung erhalten';
+
+  @override
+  String get dashboardAiPreparingChallenge =>
+      'Die KI bereitet deine Tageschallenge vor...';
+
+  @override
+  String get dashboardMysteryChallenge => 'Überraschungs-Challenge';
+
+  @override
+  String get dashboardAiLimitToday => 'KI-Anfragelimit für heute erreicht.';
+
+  @override
+  String dashboardAiError(String error) {
+    return 'Hoppla, KI-Fehler aufgetreten: $error';
+  }
+
+  @override
+  String get fastingOvertimeTitle => 'Fasten in der Verlängerung!';
+
+  @override
+  String fastingOvertimeBy(String duration) {
+    return 'Überschritten um $duration';
+  }
+
+  @override
+  String fastingStartedOn(String date) {
+    return 'Gestartet am $date';
+  }
+
+  @override
+  String fastingEndAtTime(String time) {
+    return 'Ende: $time';
+  }
+
+  @override
+  String get fastingUpcomingStage => 'Nächste Phase...';
+
+  @override
+  String get fastingBrokenAdvice =>
+      'Fasten gebrochen. Nimm langsam Nahrung auf (Knochenbrühe, gekochtes Gemüse).';
+
+  @override
+  String get foodNameLabel => 'Lebensmittelname';
+
+  @override
+  String get foodCarbsG => 'Kohlenhydrate (g)';
+
+  @override
+  String get foodFatsG => 'Fette (g)';
+
+  @override
+  String get foodManualAddTitle => 'Manuell hinzufügen';
+
+  @override
+  String get foodEditTitle => 'Lebensmittel bearbeiten';
+
+  @override
+  String get foodEstimateBtn => 'Schätzen';
+
+  @override
+  String get foodTakePhoto => 'Foto aufnehmen';
+
+  @override
+  String get foodChooseGallery => 'Aus Galerie wählen';
+
+  @override
+  String get foodAnalyzingPhoto => 'Die KI analysiert deinen Teller...';
+
+  @override
+  String get foodPhotoLimitToday => 'Tageslimit von 1 KI-Fotoanalyse erreicht.';
+
+  @override
+  String foodUpdatedToast(String name, String calories) {
+    return '\"$name\" aktualisiert ($calories kcal).';
+  }
+
+  @override
+  String get scanRescan => 'Erneut scannen';
+
+  @override
+  String get scanAiAnalyzing => 'KI-Gesundheits- & Umweltanalyse...';
+
+  @override
+  String get scanIngredientsAiTitle => 'KI-Zutatenanalyse';
+
+  @override
+  String get scanClickImpactDetail => 'Tippen für Details zur Auswirkung';
+
+  @override
+  String get profileMealsPerDayLabel => 'Wie viele Mahlzeiten pro Tag?';
+
+  @override
+  String profileMealsCount(String count) {
+    return '$count Mahlzeiten';
+  }
+
+  @override
+  String get profileGoalTypeLabel => 'Zieltyp';
+
+  @override
+  String get profileConfirmPasswordTitle => 'Passwort bestätigen';
+
+  @override
+  String get recipeNameHint => 'Rezeptname (z. B. Lasagne)';
+
+  @override
+  String get recipeIngredientName => 'Zutatenname';
+
+  @override
+  String get recipeMissingFields =>
+      'Bitte gib dem Rezept einen Namen und füge mindestens eine Zutat hinzu.';
+
+  @override
+  String get subOpenManagement => 'Verwaltung öffnen';
+
+  @override
+  String get subSave20AnnualSubtitle =>
+      'Spare bis zu 20 % gegenüber dem Monatsabo';
+
+  @override
+  String subStartAnnualBtn(String price) {
+    return 'Mit 20 % Rabatt starten ($price/Jahr)';
+  }
+
+  @override
+  String get subTermsShort => 'AGB & EULA';
+
+  @override
+  String get evolutionEnterValidWeight => 'Bitte gib ein gültiges Gewicht ein.';
+
+  @override
+  String get evolutionStartVisualJournal =>
+      'Mache heute ein Foto, um dein visuelles Tagebuch zu starten!';
+
+  @override
+  String get fastingPlan1212Desc =>
+      'Der ideale Einstieg ins Intervallfasten zur Ausrichtung deiner inneren Uhr.';
+
+  @override
+  String get fastingPlan1410Desc =>
+      'Ein sanfter Schritt, um die Fastendauer und ihre Vorteile schrittweise zu steigern.';
+
+  @override
+  String get fastingPlan168Desc =>
+      'Der beliebteste Plan, ausgewogen für Gewichtsverlust und Stoffwechselgesundheit.';
+
+  @override
+  String get fastingPlan186Desc =>
+      'Vertieft die Vorteile von 16:8 durch ein kürzeres Essensfenster.';
+
+  @override
+  String get fastingPlan204Desc =>
+      'Ein intensiveres Fasten zur Maximierung von Autophagie und Fettabbau.';
+
+  @override
+  String get fastingPlanOmadDesc =>
+      'Eine Mahlzeit pro Tag. Maximiert die Fasteneffekte. Für Erfahrene empfohlen.';
+
+  @override
+  String get fastingPlan36hDesc =>
+      'Ein verlängertes Fasten für einen tiefen Stoffwechsel-Reset. Nur gelegentlich durchführen.';
+
+  @override
+  String get fastingStageAnabolismDesc =>
+      'Der Körper verdaut und nutzt die Energie der letzten Mahlzeit. Der Insulinspiegel ist hoch.';
+
+  @override
+  String get fastingStageCatabolismDesc =>
+      'Die Verdauung ist abgeschlossen. Glykogenspeicher werden genutzt. Insulin sinkt.';
+
+  @override
+  String get fastingStageKetosisDesc =>
+      'Die Glykogenspeicher leeren sich. Der Körper verbrennt gespeichertes Fett (Ketone).';
+
+  @override
+  String get fastingStageAutophagyDesc =>
+      'Die Zellreinigung beginnt und recycelt alte Zellen zur Regeneration des Körpers.';
+
+  @override
+  String get fastingStageGrowthHormoneTitle => 'Wachstumshormon (24h+)';
+
+  @override
+  String get fastingStageGrowthHormoneDesc =>
+      'Höchststand des Wachstumshormons für Muskelreparatur und Fettverbrennung.';
+
+  @override
+  String get fastingStageRegenerationDesc =>
+      'Die Autophagie erreicht ihren Höhepunkt für eine tiefe Zellregeneration.';
 }

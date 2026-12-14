@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 
 /// Animation d'entrée fluide (fondu + glissement vertical léger).
 class AnimatedEntrance extends StatefulWidget {
@@ -453,13 +454,13 @@ class NutriScoreBadge extends StatelessWidget {
 
 /// Carte animée avec effet de brillance (shimmer/skeleton) pour le chargement IA non-bloquant.
 class SkeletonLoadingCard extends StatefulWidget {
-  final String title;
+  final String? title;
   final int lineCount;
   final EdgeInsetsGeometry margin;
 
   const SkeletonLoadingCard({
     super.key,
-    this.title = "L'IA réfléchit en arrière-plan...",
+    this.title,
     this.lineCount = 3,
     this.margin = const EdgeInsets.symmetric(vertical: 8.0),
   });
@@ -556,7 +557,9 @@ class _SkeletonLoadingCardState extends State<SkeletonLoadingCard>
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      widget.title,
+                      widget.title ??
+                          AppLocalizations.of(context)?.aiThinkingBackground ??
+                          "AI is thinking in the background...",
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                         color: theme.colorScheme.primary,

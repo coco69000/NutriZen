@@ -2413,4 +2413,511 @@ class AppLocalizationsDa extends AppLocalizations {
   @override
   String get feedbackSentError =>
       'Kunne ikke sende feedback lige nu. Prøv igen senere.';
+
+  @override
+  String get badgeSocialDuelWinTitle => 'Duelmester';
+
+  @override
+  String get badgeSocialDuelWinDesc => 'Vind en duel mod en ven.';
+
+  @override
+  String get badgeMealPlanner5Title => 'Madplanlægger';
+
+  @override
+  String get badgeMealPlanner5Desc =>
+      'Planlæg 5 måltider i din Menuer & AI-kalender.';
+
+  @override
+  String get badgeFridgeChefTitle => 'Stop-madspild Kok';
+
+  @override
+  String get badgeFridgeChefDesc =>
+      'Opret en opskrift med AI Tøm-køleskabet-tilstand.';
+
+  @override
+  String get badgeFastingMaster10Title => 'Fastemester';
+
+  @override
+  String get badgeFastingMaster10Desc => 'Fuldfør 10 fastesessioner i alt.';
+
+  @override
+  String get badgeWorkoutStreak5Title => 'Stabil Atlet';
+
+  @override
+  String get badgeWorkoutStreak5Desc => 'Registrer 5 træningspas.';
+
+  @override
+  String get badgeScanMaster20Title => 'Pro Scanner';
+
+  @override
+  String get badgeScanMaster20Desc => 'Scan 20 forskellige fødevarer.';
+
+  @override
+  String get badgeWeightTracker5Title => 'Grundig Sporing';
+
+  @override
+  String get badgeWeightTracker5Desc =>
+      'Registrer 5 vejninger i fanen Udvikling.';
+
+  @override
+  String get notifChannelHealthName => 'Sundhed & Stofskifte';
+
+  @override
+  String get notifChannelHealthDesc => 'Ernæringstips og forebyggelse';
+
+  @override
+  String get notifChannelFastingName => 'Fastesporing';
+
+  @override
+  String get notifChannelFastingDesc =>
+      'Påmindelser om start, slut og faser i fasten';
+
+  @override
+  String get notifChannelFastingOngoingName => 'Igangværende faste (lydløs)';
+
+  @override
+  String get notifChannelFastingOngoingDesc =>
+      'Vedvarende notifikation med nedtælling til faste';
+
+  @override
+  String get notifChannelSocialName => 'Socialt & Dueller';
+
+  @override
+  String get notifChannelSocialDesc =>
+      'Modtagne udfordringer, opmuntring og sejre med venner';
+
+  @override
+  String get notifFastingGoalReachedTitle => 'Faste gennemført 🎉';
+
+  @override
+  String get notifFastingOngoingTitle => 'Faste i gang ⏱️';
+
+  @override
+  String notifFastingGoalReachedBody(String time) {
+    return 'Mål nået ($time) • Du kan bryde fasten';
+  }
+
+  @override
+  String notifFastingOngoingBody(String time, String percent) {
+    return 'Forventet slut kl. $time • Fremskridt: $percent%';
+  }
+
+  @override
+  String get timeAgoJustNow => 'Lige nu';
+
+  @override
+  String timeAgoMinutes(String count) {
+    return 'For $count min siden';
+  }
+
+  @override
+  String timeAgoHours(String count) {
+    return 'For ${count}t siden';
+  }
+
+  @override
+  String timeAgoDays(String count) {
+    return 'For ${count}d siden';
+  }
+
+  @override
+  String get socialUsernameLabel => 'Brugernavn (eller e-mail)';
+
+  @override
+  String get socialUsernameHint => 'F.eks. AlexFit';
+
+  @override
+  String get socialUserNotFound => 'Ingen bruger fundet med dette brugernavn.';
+
+  @override
+  String get unitHours => 'timer';
+
+  @override
+  String get unitSteps => 'skridt';
+
+  @override
+  String get onboardingAthleteGoalHint =>
+      'Som atlet kan du vælge det mål, der passer til din nuværende fase (opbygning, vedligeholdelse, fedttab).';
+
+  @override
+  String get onboardingNormalWeightGoalHint =>
+      'Din vægt ligger inden for normalområdet. Vælg det mål, der passer bedst til dine ønsker.';
+
+  @override
+  String get onboardingMeasurementsTitle => 'Indtast dine mål i cm:';
+
+  @override
+  String get onboardingNeckLabel => 'Halsomkreds (cm)';
+
+  @override
+  String get onboardingWaistLabel => 'Taljeomkreds (cm) - ved navlen';
+
+  @override
+  String get onboardingHipsLabel => 'Hofteomkreds (cm) - det bredeste sted';
+
+  @override
+  String get commonCalculate => 'Beregn';
+
+  @override
+  String get onboardingHealthHypertension => 'Forhøjet blodtryk';
+
+  @override
+  String get onboardingHealthCeliac => 'Cøliaki';
+
+  @override
+  String get onboardingHealthAllergies => 'Allergier';
+
+  @override
+  String get onboardingMedicalDisclaimer =>
+      'NutriZen yder ikke lægelig rådgivning. Rådfør dig med en læge før kostændringer eller længerevarende faste.';
+
+  @override
+  String get onboardingAcceptTermsPrefix => 'Jeg accepterer ';
+
+  @override
+  String menuScheduleMealTitle(String name) {
+    return 'Planlæg: $name';
+  }
+
+  @override
+  String get menuDateLabel => 'Dato';
+
+  @override
+  String get menuMealTypeLabel => 'Måltidstype';
+
+  @override
+  String get menuCategoryMain => 'Hovedret';
+
+  @override
+  String get menuCategorySeafood => 'Fisk';
+
+  @override
+  String get menuCategoryDessert => 'Dessert';
+
+  @override
+  String get menuFridgeOtherLeftovers => 'Andre rester (valgfrit)';
+
+  @override
+  String get menuFridgeOtherLeftoversHint => 'F.eks. squash, laks, mozzarella';
+
+  @override
+  String get menuFridgePlanFor => 'Planlæg til';
+
+  @override
+  String get menuFridgeBannerTitle =>
+      'Jeg har disse ingredienser i køleskabet...';
+
+  @override
+  String menuRecipeAddedToPlan(String name, String date) {
+    return 'Opskrift \"$name\" tilføjet til din plan for $date!';
+  }
+
+  @override
+  String menuAddedToCalories(String name, String calories) {
+    return '\"$name\" ($calories kcal) tilføjet til Kalorier!';
+  }
+
+  @override
+  String menuAddedOneMoreToCalories(String name, String count) {
+    return '+1 \"$name\" tilføjet til Kalorier (×$count)';
+  }
+
+  @override
+  String get menuAddToCaloriesBtn => 'Tilføj til kalorier';
+
+  @override
+  String get menuViewRecipeBtn => 'Se opskrift';
+
+  @override
+  String get menuPlanThisMealBtn => 'Planlæg dette måltid';
+
+  @override
+  String get menuRemoveFromPlanTooltip => 'Fjern fra plan';
+
+  @override
+  String get menuNoSuggestionsToday =>
+      'Ingen forslag i dag, tjek din forbindelse.';
+
+  @override
+  String exerciseForceLabel(String force) {
+    return 'Kraft: $force';
+  }
+
+  @override
+  String get activityTypeRunning => 'Løb';
+
+  @override
+  String get activityTypeWalking => 'Gang';
+
+  @override
+  String get activityTypeStrength => 'Styrketræning';
+
+  @override
+  String get activityTypeCycling => 'Cykling';
+
+  @override
+  String get activityTypeYoga => 'Yoga';
+
+  @override
+  String get activityTypeSwimming => 'Svømning';
+
+  @override
+  String get activityDescriptionLabel => 'Beskrivelse';
+
+  @override
+  String get activitySportNameOptional => 'Sportsnavn (valgfrit)';
+
+  @override
+  String get activityEditTitle => 'Rediger aktivitet';
+
+  @override
+  String get activityNameLabel => 'Aktivitetsnavn';
+
+  @override
+  String get activityCaloriesCustomLabel =>
+      'Forbrændte kalorier (brugerdefineret)';
+
+  @override
+  String get activityAiPlanVipTitle => 'Din AI-træningsplan (VIP)';
+
+  @override
+  String get activityAiPlanLoading => 'AI forbereder din træningsplan...';
+
+  @override
+  String get activityGenerateTodayPlan => 'Generer en plan for i dag';
+
+  @override
+  String get activityClearPlan => 'Ryd plan';
+
+  @override
+  String get activityDescribeForAi => 'Beskriv din aktivitet til AI';
+
+  @override
+  String get activityDescribeExample => 'F.eks. \"45 min intens bakkeløb\"';
+
+  @override
+  String get activityAiAnalyzing => 'AI analyserer din træning...';
+
+  @override
+  String get aiThinkingBackground => 'AI tænker i baggrunden...';
+
+  @override
+  String get commonApplyChanges => 'Anvend ændringer';
+
+  @override
+  String get commonSaveChanges => 'Gem ændringer';
+
+  @override
+  String get commonSaveGoals => 'Gem mål';
+
+  @override
+  String get commonFinish => 'Afslut';
+
+  @override
+  String get commonOptions => 'Indstillinger';
+
+  @override
+  String get commonName => 'Navn';
+
+  @override
+  String get streakKeepGoingBtn => 'Fortsæt det gode arbejde';
+
+  @override
+  String streakReachDays(String days) {
+    return 'Nå $days dage';
+  }
+
+  @override
+  String get dashboardAdd1Liter => '+ 1 liter (Flaske)';
+
+  @override
+  String get dashboardFullAiReview => 'Få en fuld AI-gennemgang';
+
+  @override
+  String get dashboardAiPreparingChallenge =>
+      'AI forbereder din daglige udfordring...';
+
+  @override
+  String get dashboardMysteryChallenge => 'Mysterieudfordring';
+
+  @override
+  String get dashboardAiLimitToday => 'Daglig grænse for AI-kald nået.';
+
+  @override
+  String dashboardAiError(String error) {
+    return 'Ups, AI stødte på en fejl: $error';
+  }
+
+  @override
+  String get fastingOvertimeTitle => 'Faste over målet!';
+
+  @override
+  String fastingOvertimeBy(String duration) {
+    return 'Overskredet med $duration';
+  }
+
+  @override
+  String fastingStartedOn(String date) {
+    return 'Startet $date';
+  }
+
+  @override
+  String fastingEndAtTime(String time) {
+    return 'Slut: $time';
+  }
+
+  @override
+  String get fastingUpcomingStage => 'Kommende fase...';
+
+  @override
+  String get fastingBrokenAdvice =>
+      'Faste brudt. Spis forsigtigt igen (bouillon, kogte grøntsager).';
+
+  @override
+  String get foodNameLabel => 'Fødevarenavn';
+
+  @override
+  String get foodCarbsG => 'Kulhydrater (g)';
+
+  @override
+  String get foodFatsG => 'Fedt (g)';
+
+  @override
+  String get foodManualAddTitle => 'Manuel tilføjelse';
+
+  @override
+  String get foodEditTitle => 'Rediger fødevare';
+
+  @override
+  String get foodEstimateBtn => 'Estimer';
+
+  @override
+  String get foodTakePhoto => 'Tag et billede';
+
+  @override
+  String get foodChooseGallery => 'Vælg fra galleri';
+
+  @override
+  String get foodAnalyzingPhoto => 'AI analyserer din tallerken...';
+
+  @override
+  String get foodPhotoLimitToday => 'Daglig grænse på 1 AI-fotoanalyse nået.';
+
+  @override
+  String foodUpdatedToast(String name, String calories) {
+    return '\"$name\" opdateret ($calories kcal).';
+  }
+
+  @override
+  String get scanRescan => 'Scan igen';
+
+  @override
+  String get scanAiAnalyzing => 'AI sundheds- & miljøanalyse...';
+
+  @override
+  String get scanIngredientsAiTitle => 'AI Ingrediensanalyse';
+
+  @override
+  String get scanClickImpactDetail => 'Tryk for at se detaljer om påvirkning';
+
+  @override
+  String get profileMealsPerDayLabel => 'Hvor mange måltider om dagen?';
+
+  @override
+  String profileMealsCount(String count) {
+    return '$count måltider';
+  }
+
+  @override
+  String get profileGoalTypeLabel => 'Måltype';
+
+  @override
+  String get profileConfirmPasswordTitle => 'Bekræft din adgangskode';
+
+  @override
+  String get recipeNameHint => 'Opskriftsnavn (f.eks. Lasagne)';
+
+  @override
+  String get recipeIngredientName => 'Ingrediensnavn';
+
+  @override
+  String get recipeMissingFields =>
+      'Giv opskriften et navn og tilføj mindst én ingrediens.';
+
+  @override
+  String get subOpenManagement => 'Åbn administration';
+
+  @override
+  String get subSave20AnnualSubtitle =>
+      'Spar op til 20 % sammenlignet med månedlig';
+
+  @override
+  String subStartAnnualBtn(String price) {
+    return 'Start med 20 % rabat ($price/år)';
+  }
+
+  @override
+  String get subTermsShort => 'Vilkår & EULA';
+
+  @override
+  String get evolutionEnterValidWeight => 'Indtast venligst en gyldig vægt.';
+
+  @override
+  String get evolutionStartVisualJournal =>
+      'Tag et billede i dag for at starte din visuelle dagbog!';
+
+  @override
+  String get fastingPlan1212Desc =>
+      'Det ideelle udgangspunkt for at opdage periodisk faste og afstemme dit biologiske ur.';
+
+  @override
+  String get fastingPlan1410Desc =>
+      'Et blidt skridt til gradvist at øge fastetiden og dens fordele.';
+
+  @override
+  String get fastingPlan168Desc =>
+      'Den mest populære plan, afbalanceret til vægttab og metabolisk velvære.';
+
+  @override
+  String get fastingPlan186Desc =>
+      'Uddyb fordelene ved 16:8 med et kortere spisevindue.';
+
+  @override
+  String get fastingPlan204Desc =>
+      'En mere intens faste for at maksimere autofagi og fedttab.';
+
+  @override
+  String get fastingPlanOmadDesc =>
+      'Ét måltid om dagen. Maksimerer fasteeffekten. Anbefales til erfarne.';
+
+  @override
+  String get fastingPlan36hDesc =>
+      'En forlænget faste for en dyb metabolisk nulstilling. Kun lejlighedsvis.';
+
+  @override
+  String get fastingStageAnabolismDesc =>
+      'Kroppen fordøjer og bruger energi fra sidste måltid. Insulinniveauet er højt.';
+
+  @override
+  String get fastingStageCatabolismDesc =>
+      'Fordøjelsen er færdig. Glykogendepoter bruges til energi. Insulin falder.';
+
+  @override
+  String get fastingStageKetosisDesc =>
+      'Glykogendepoterne tømmes. Kroppen begynder at forbrænde lagret fedt (ketoner).';
+
+  @override
+  String get fastingStageAutophagyDesc =>
+      'Cellulær udrensning begynder og genbruger gamle celler til regenerering.';
+
+  @override
+  String get fastingStageGrowthHormoneTitle => 'Væksthormon (24t+)';
+
+  @override
+  String get fastingStageGrowthHormoneDesc =>
+      'Top i væksthormonproduktion, der støtter muskelreparation og fedtforbrænding.';
+
+  @override
+  String get fastingStageRegenerationDesc =>
+      'Autofagi er på sit højeste og fremmer dyb cellulær regenerering.';
 }

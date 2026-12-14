@@ -1,5 +1,7 @@
 import 'dart:io';
+import 'dart:ui';
 import 'package:flutter/foundation.dart';
+import '../l10n/app_localizations.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -24,6 +26,15 @@ class NotificationService {
       'nutrizen_fasting_ongoing_channel';
   static const String channelSocialId = 'nutrizen_social_channel';
   static const int ongoingFastingNotificationId = 998;
+
+  AppLocalizations _l10n() {
+    final deviceLocale = PlatformDispatcher.instance.locale;
+    final matched = AppLocalizations.supportedLocales.firstWhere(
+      (l) => l.languageCode == deviceLocale.languageCode,
+      orElse: () => const Locale('en'),
+    );
+    return lookupAppLocalizations(matched);
+  }
 
   Future<void> init() async {
     if (kIsWeb) return;
@@ -85,21 +96,22 @@ class NotificationService {
             AndroidFlutterLocalNotificationsPlugin>();
 
     if (androidImpl != null) {
+      final l10n = _l10n();
       await androidImpl.createNotificationChannel(
-        const AndroidNotificationChannel(
+        AndroidNotificationChannel(
           channelHealthId,
-          'Santé & Métabolisme',
-          description: 'Conseils nutritionnels et prévention',
+          l10n.notifChannelHealthName,
+          description: l10n.notifChannelHealthDesc,
           importance: Importance.high,
           enableVibration: true,
         ),
       );
 
       await androidImpl.createNotificationChannel(
-        const AndroidNotificationChannel(
+        AndroidNotificationChannel(
           channelFastingId,
-          'Suivi du Jeûne',
-          description: 'Alertes de début, fin et étapes métaboliques du jeûne',
+          l10n.notifChannelFastingName,
+          description: l10n.notifChannelFastingDesc,
           importance: Importance.max,
           enableVibration: true,
           playSound: true,
@@ -107,10 +119,10 @@ class NotificationService {
       );
 
       await androidImpl.createNotificationChannel(
-        const AndroidNotificationChannel(
+        AndroidNotificationChannel(
           channelFastingOngoingId,
-          'Jeûne en cours (silencieux)',
-          description: 'Notification persistante avec compte à rebours du jeûne',
+          l10n.notifChannelFastingOngoingName,
+          description: l10n.notifChannelFastingOngoingDesc,
           importance: Importance.low,
           enableVibration: false,
           playSound: false,
@@ -118,10 +130,10 @@ class NotificationService {
       );
 
       await androidImpl.createNotificationChannel(
-        const AndroidNotificationChannel(
+        AndroidNotificationChannel(
           channelSocialId,
-          'Social & Duels',
-          description: 'Défis reçus, encouragements et victoires entre amis',
+          l10n.notifChannelSocialName,
+          description: l10n.notifChannelSocialDesc,
           importance: Importance.high,
           enableVibration: true,
         ),
@@ -194,13 +206,14 @@ class NotificationService {
     String? payload,
   }) async {
     if (kIsWeb) return;
+    final l10n = _l10n();
     final AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
       channelId,
       channelId == channelFastingId
-          ? 'Suivi du Jeûne'
+          ? l10n.notifChannelFastingName
           : (channelId == channelSocialId
-              ? 'Social & Duels'
-              : 'Santé & Métabolisme'),
+              ? l10n.notifChannelSocialName
+              : l10n.notifChannelHealthName),
       importance: Importance.max,
       priority: Priority.high,
       styleInformation: BigTextStyleInformation(body),
@@ -237,10 +250,11 @@ class NotificationService {
     if (kIsWeb) return;
     if (scheduledDate.isBefore(DateTime.now())) return;
 
+    final l10n = _l10n();
     final details = NotificationDetails(
       android: AndroidNotificationDetails(
         channelId,
-        'Suivi du Jeûne',
+        l10n.notifChannelFastingName,
         importance: Importance.max,
         priority: Priority.high,
         styleInformation: BigTextStyleInformation(body),
@@ -297,17 +311,18 @@ class NotificationService {
             .round()
         : 0;
 
+    final l10n = _l10n();
     final String endHour = targetEndTime.hour.toString().padLeft(2, '0');
     final String endMin = targetEndTime.minute.toString().padLeft(2, '0');
+    final String formattedEnd = '$endHour:$endMin';
     final String bodyText = isGoalReached
-        ? 'Objectif atteint ($endHour:$endMin) • Vous pouvez rompre le jeûne'
-        : 'Fin prévue à $endHour:$endMin • Progression : $progressPercent%';
+        ? l10n.notifFastingGoalReachedBody(formattedEnd)
+        : l10n.notifFastingOngoingBody(formattedEnd, '$progressPercent');
 
     final AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
       channelFastingOngoingId,
-      'Jeûne en cours (silencieux)',
-      channelDescription:
-          'Notification persistante avec compte à rebours du jeûne',
+      l10n.notifChannelFastingOngoingName,
+      channelDescription: l10n.notifChannelFastingOngoingDesc,
       importance: Importance.low,
       priority: Priority.low,
       ongoing: true,
@@ -333,7 +348,9 @@ class NotificationService {
 
     await _localPlugin.show(
       id: ongoingFastingNotificationId,
-      title: isGoalReached ? 'Jeûne terminé 🎉' : 'Jeûne en cours ⏱️',
+      title: isGoalReached
+          ? l10n.notifFastingGoalReachedTitle
+          : l10n.notifFastingOngoingTitle,
       body: bodyText,
       notificationDetails: platformDetails,
       payload: 'fasting_ongoing',
