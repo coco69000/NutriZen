@@ -174,7 +174,7 @@ exports.callAI = functions
       userContent = prompt;
     }
 
-    const systemPrompt = "Tu es un assistant IA expert en santé et nutrition. Tu t'exprimes en français parfait, clair, naturel et sans aucune faute d'orthographe ni répétition. Tu réponds UNIQUEMENT au format json valide.";
+    const systemPrompt = "You are an expert AI health, fitness, and nutrition assistant. Follow any language directive in the user prompt (defaulting to the prompt's language). Be clear, natural, accurate, and avoid repetition. Respond ONLY in valid JSON format.";
 
     const messages = [
       { role: "system", content: systemPrompt },
@@ -393,13 +393,13 @@ exports.evaluateAndAwardBadges = functions.https.onCall(async (data, context) =>
 
   const [
     userDoc,
-    foodsCount,
-    fastsCount,
-    warriorFastSnap,
+    foodsSnap,
+    fastsSnap,
     activitiesSnap,
     burn500Snap,
     scansCount,
     ecoScansSnap,
+    nutriAScansSnap,
     friendsCount,
     duelWinsSnap,
     duelCreatorSnap,
@@ -414,15 +414,15 @@ exports.evaluateAndAwardBadges = functions.https.onCall(async (data, context) =>
     existingBadgesSnap
   ] = await Promise.all([
     userRef.get(),
-    userRef.collection('foodEntries').count().get(),
-    userRef.collection('fastingSessions').count().get(),
-    userRef.collection('fastingSessions').where('durationSeconds', '>=', 72000).limit(1).get(),
+    userRef.collection('foodEntries').get(),
+    userRef.collection('fastingSessions').get(),
     userRef.collection('activities').get(),
     userRef.collection('activities').where('caloriesBurned', '>=', 500).limit(1).get(),
     userRef.collection('scannedProducts').count().get(),
     userRef.collection('scannedProducts').where('ecoScore', 'in', ['A', 'B']).get(),
+    userRef.collection('scannedProducts').where('nutriScore', '==', 'A').get(),
     userRef.collection('friends').count().get(),
-    db.collection('challenges').where('winnerUid', '==', uid).limit(1).get(),
+    db.collection('challenges').where('winnerUid', '==', uid).get(),
     db.collection('challenges').where('creatorUid', '==', uid).limit(1).get(),
     db.collection('challenges').where('opponentUid', '==', uid).limit(1).get(),
     userRef.collection('customRecipes').count().get(),
@@ -439,15 +439,33 @@ exports.evaluateAndAwardBadges = functions.https.onCall(async (data, context) =>
   const userData = userDoc.data();
   const streak = userData.loginStreak || 0;
 
-  const foodTotal = foodsCount.data().count;
-  const fastTotal = fastsCount.data().count;
-  const hasWarriorFast = warriorFastSnap.size > 0;
+  const foodTotal = foodsSnap.size;
+  const foodDaysSet = new Set();
+  for (const doc of foodsSnap.docs) {
+    const ts = doc.data().timestamp && doc.data().timestamp.toDate ? doc.data().timestamp.toDate() : null;
+    if (ts) foodDaysSet.add(ts.toISOString().split('T')[0]);
+  }
+  const nutritionDaysTotal = foodDaysSet.size;
+
+  const fastTotal = fastsSnap.size;
+  let hasWarriorFast = false;
+  let hasAutophagyFast = false;
+  let totalFastingHours = 0;
+  for (const doc of fastsSnap.docs) {
+    const dur = Number(doc.data().durationSeconds || 0);
+    if (dur >= 72000) hasWarriorFast = true;
+    if (dur >= 86400) hasAutophagyFast = true;
+    totalFastingHours += dur / 3600;
+  }
+
   const workoutTotal = activitiesSnap.size;
   const hasBurned500 = burn500Snap.size > 0;
   const scanTotal = scansCount.data().count;
   const ecoScansCount = ecoScansSnap.size;
+  const nutriACount = nutriAScansSnap.size;
   const friendsTotal = friendsCount.data().count;
-  const hasDuelWin = duelWinsSnap.size > 0;
+  const duelWinsTotal = duelWinsSnap.size;
+  const hasDuelWin = duelWinsTotal > 0;
   const hasChallengeJoin = duelCreatorSnap.size > 0 || duelOpponentSnap.size > 0;
   const hasCustomRecipe = recipesCount.data().count > 0;
   const hasProgressPhoto = photosCount.data().count > 0;
@@ -458,17 +476,22 @@ exports.evaluateAndAwardBadges = functions.https.onCall(async (data, context) =>
   });
   const weightsTotal = weightsCount.data().count;
 
-  // Pas max sur une journée (Marche_Auto)
+  // Pas max sur une journée (Marche_Auto) + calories totales brûlées
   let maxStepsDay = 0;
+  let totalCaloriesBurned = 0;
   for (const doc of activitiesSnap.docs) {
     const d = doc.data();
+    totalCaloriesBurned += Number(d.caloriesBurned || 0);
     if (d.activityType === 'Marche_Auto') {
-      const desc = String(d.description || '').replace(/[\s,.]/g, '');
-      const match = /(\d+)pas/i.exec(desc);
-      if (match) {
-        const steps = parseInt(match[1], 10);
-        if (steps > maxStepsDay) maxStepsDay = steps;
+      let steps = 0;
+      if (typeof d.steps === 'number' && d.steps > 0) {
+        steps = Math.floor(d.steps);
+      } else {
+        const desc = String(d.description || '').replace(/[\s,.]/g, '');
+        const match = /(\d+)(?:pas|steps?|歩|걸음)?/i.exec(desc);
+        if (match) steps = parseInt(match[1], 10);
       }
+      if (steps > maxStepsDay) maxStepsDay = steps;
     }
   }
 
@@ -530,14 +553,47 @@ exports.evaluateAndAwardBadges = functions.https.onCall(async (data, context) =>
     { id: 'workout_streak_5', progress: Math.min(workoutTotal, 5), unlocked: workoutTotal >= 5 },
     { id: 'scan_master_20', progress: Math.min(scanTotal, 20), unlocked: scanTotal >= 20 },
     { id: 'weight_tracker_5', progress: Math.min(weightsTotal, 5), unlocked: weightsTotal >= 5 },
+    // Nouveaux badges
+    { id: 'hydration_hero_30', progress: Math.min(waterGoalDays, 30), unlocked: waterGoalDays >= 30 },
+    { id: 'nutrition_streak_7', progress: Math.min(nutritionDaysTotal, 7), unlocked: nutritionDaysTotal >= 7 },
+    { id: 'autophagy_master', progress: hasAutophagyFast ? 1 : 0, unlocked: hasAutophagyFast },
+    { id: 'fasting_hours_100', progress: Math.min(Math.floor(totalFastingHours), 100), unlocked: totalFastingHours >= 100 },
+    { id: 'calorie_titan_5000', progress: Math.min(Math.floor(totalCaloriesBurned), 5000), unlocked: totalCaloriesBurned >= 5000 },
+    { id: 'workout_pro_25', progress: Math.min(workoutTotal, 25), unlocked: workoutTotal >= 25 },
+    { id: 'nutri_a_hunter', progress: Math.min(nutriACount, 10), unlocked: nutriACount >= 10 },
+    { id: 'streak_60', progress: Math.min(streak, 60), unlocked: streak >= 60 },
+    { id: 'social_squad_5', progress: Math.min(friendsTotal, 5), unlocked: friendsTotal >= 5 },
+    { id: 'social_duel_champ_3', progress: Math.min(duelWinsTotal, 3), unlocked: duelWinsTotal >= 3 },
   ];
 
-  // Optionnel: client peut signaler macro_master / social_cheer validés
-  if (data && data.macroMasterAchieved === true) {
+  // Vérification serveur macro_master si non fourni par le client (au moins 1 journée proche des objectifs)
+  const targetCals = goalsDoc.exists ? Number(goalsDoc.data().targetCalories || 0) : 0;
+  const targetProt = goalsDoc.exists ? Number(goalsDoc.data().targetProteins || 0) : 0;
+  let serverMacroMaster = false;
+  if (targetCals > 0 && targetProt > 0) {
+    const dayTotals = {};
+    for (const doc of foodsSnap.docs) {
+      const fd = doc.data();
+      const ts = fd.timestamp && fd.timestamp.toDate ? fd.timestamp.toDate() : null;
+      if (ts) {
+        const k = ts.toISOString().split('T')[0];
+        if (!dayTotals[k]) dayTotals[k] = { cal: 0, prot: 0 };
+        dayTotals[k].cal += Number(fd.calories || 0);
+        dayTotals[k].prot += Number(fd.proteins || 0);
+      }
+    }
+    serverMacroMaster = Object.values(dayTotals).some(
+      (t) => t.cal >= targetCals * 0.85 && t.cal <= targetCals * 1.15 && t.prot >= targetProt * 0.85
+    );
+  }
+  if (serverMacroMaster || (data && data.macroMasterAchieved === true)) {
     badgeStates.push({ id: 'macro_master', progress: 1, unlocked: true });
   }
   if (data && data.socialCheerSent === true) {
     badgeStates.push({ id: 'social_cheer', progress: 1, unlocked: true });
+  }
+  if (data && data.socialPodiumAchieved === true) {
+    badgeStates.push({ id: 'social_podium', progress: 1, unlocked: true });
   }
 
   const batch = db.batch();
@@ -694,9 +750,13 @@ exports.evaluateDuel = functions.https.onCall(async (data, context) => {
         const d = doc.data();
         if (c.type === 'steps') {
           if (d.activityType === 'Marche_Auto') {
-            const desc = String(d.description || '').replace(/[\s,.]/g, '');
-            const match = /(\d+)pas/i.exec(desc);
-            if (match) total += parseFloat(match[1]) || 0;
+            if (typeof d.steps === 'number' && d.steps > 0) {
+              total += d.steps;
+            } else {
+              const desc = String(d.description || '').replace(/[\s,.]/g, '');
+              const match = /(\d+)(?:pas|steps?|歩|걸음)?/i.exec(desc);
+              if (match) total += parseFloat(match[1]) || 0;
+            }
           }
         } else {
           total += Number(d.caloriesBurned || 0);

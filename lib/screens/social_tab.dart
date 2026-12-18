@@ -51,6 +51,8 @@ class _SocialTabState extends State<SocialTab>
   List<SocialChallenge> _duels = [];
   List<FriendActivityFeed> _activityFeed = [];
   bool _isLoading = true;
+  bool _hasLoadedOnce = false;
+  final Set<String> _likingFeedIds = {};
 
   final TextEditingController _emailController = TextEditingController();
 
@@ -85,12 +87,25 @@ class _SocialTabState extends State<SocialTab>
     return DateFormat('d MMM', locale).format(timestamp);
   }
 
+  String _formatRemainingTime(DateTime endDate, AppLocalizations l10n) {
+    final diff = endDate.difference(DateTime.now());
+    if (diff.isNegative || diff.inMinutes < 60) {
+      return l10n.socialTimeEndingSoon;
+    }
+    if (diff.inDays >= 1) {
+      return l10n.socialTimeLeftDaysHours(diff.inDays, diff.inHours % 24);
+    }
+    return l10n.socialTimeLeftHours(diff.inHours);
+  }
+
   Future<void> _loadSocialData() async {
-    setState(() => _isLoading = true);
+    if (!_hasLoadedOnce && mounted) {
+      setState(() => _isLoading = true);
+    }
     final friends = await widget.socialService.getFriends();
     final duels = await widget.socialService.getMyDuels();
     final feed = await widget.socialService.getFriendActivityFeed();
-    await widget.socialService.checkFriendsInactivity();
+    await widget.socialService.checkFriendsInactivity(cachedFriends: friends);
 
     if (mounted) {
       setState(() {
@@ -98,11 +113,97 @@ class _SocialTabState extends State<SocialTab>
         _duels = duels;
         _activityFeed = feed;
         _isLoading = false;
+        _hasLoadedOnce = true;
       });
     }
   }
 
-  void _showAddFriendDialog() {
+  void _showBlockedUsersDialog() {
+    final l10n = AppLocalizations.of(context)!;
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return FutureBuilder<List<Map<String, String>>>(
+          future: widget.socialService.getBlockedUsers(),
+          builder: (context, snapshot) {
+            final blockedList = snapshot.data ?? [];
+            return AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              title: Row(
+                children: [
+                  const Icon(Icons.block, color: Colors.redAccent),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(l10n.socialBlockedUsersTitle)),
+                ],
+              ),
+              content: SizedBox(
+                width: double.maxFinite,
+                child:
+                    snapshot.connectionState == ConnectionState.waiting
+                        ? const SizedBox(
+                          height: 80,
+                          child: Center(child: CircularProgressIndicator()),
+                        )
+                        : blockedList.isEmpty
+                        ? Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          child: Text(
+                            l10n.socialNoBlockedUsers,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.grey),
+                          ),
+                        )
+                        : ListView.separated(
+                          shrinkWrap: true,
+                          itemCount: blockedList.length,
+                          separatorBuilder: (_, __) => const Divider(height: 1),
+                          itemBuilder: (_, idx) {
+                            final item = blockedList[idx];
+                            return ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(
+                                item['displayName'] ??
+                                    l10n.socialDefaultFriendName,
+                              ),
+                              trailing: TextButton(
+                                onPressed: () async {
+                                  await widget.socialService.unblockUser(
+                                    item['uid']!,
+                                  );
+                                  if (ctx.mounted) Navigator.pop(ctx);
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(
+                                      this.context,
+                                    ).showSnackBar(
+                                      SnackBar(
+                                        content: Text(l10n.socialUserUnblocked),
+                                      ),
+                                    );
+                                    _loadSocialData();
+                                  }
+                                },
+                                child: Text(l10n.socialUnblockAction),
+                              ),
+                            );
+                          },
+                        ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: Text(l10n.commonClose),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _confirmRemoveFriend(SocialFriend friend) {
     final l10n = AppLocalizations.of(context)!;
     showDialog(
       context: context,
@@ -111,71 +212,135 @@ class _SocialTabState extends State<SocialTab>
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
             ),
-            title: Row(
-              children: [
-                Icon(Icons.person_add, color: Theme.of(context).primaryColor),
-                const SizedBox(width: 10),
-                Text(l10n.socialAddFriend),
-              ],
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.socialAddFriendDesc,
-                  style: const TextStyle(fontSize: 13, color: Colors.grey),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _emailController,
-                  decoration: InputDecoration(
-                    labelText: l10n.socialUsernameLabel,
-                    hintText: l10n.socialUsernameHint,
-                    prefixIcon: const Icon(Icons.person_search),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            title: Text(l10n.socialRemoveFriend),
+            content: Text(l10n.socialRemoveFriendConfirm(friend.displayName)),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
                 child: Text(l10n.cancel),
               ),
               ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red,
+                  foregroundColor: Colors.white,
+                ),
                 onPressed: () async {
-                  final query = _emailController.text.trim();
-                  if (query.isNotEmpty) {
-                    final success = await widget.socialService.addFriend(query);
-                    if (ctx.mounted) {
-                      Navigator.pop(ctx);
-                      _emailController.clear();
-                      if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              success
-                                  ? l10n.socialFriendAdded
-                                  : l10n.socialUserNotFound,
-                            ),
-                            backgroundColor:
-                                success ? Colors.green : Colors.red,
-                          ),
-                        );
-                      }
-                      if (success) {
-                        widget.onSocialActionCompleted?.call();
-                      }
-                      _loadSocialData();
-                    }
+                  Navigator.pop(ctx);
+                  await widget.socialService.removeFriend(friend.uid);
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(l10n.socialFriendRemoved)),
+                    );
+                    _loadSocialData();
                   }
                 },
-                child: Text(l10n.commonAdd),
+                child: Text(l10n.delete),
               ),
             ],
+          ),
+    );
+  }
+
+  void _showAddFriendDialog() {
+    final l10n = AppLocalizations.of(context)!;
+    bool isSubmitting = false;
+    showDialog(
+      context: context,
+      builder:
+          (ctx) => StatefulBuilder(
+            builder:
+                (context, setDialogState) => AlertDialog(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  title: Row(
+                    children: [
+                      Icon(
+                        Icons.person_add,
+                        color: Theme.of(context).primaryColor,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text(l10n.socialAddFriend)),
+                    ],
+                  ),
+                  content: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.socialAddFriendDesc,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Colors.grey,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      TextField(
+                        controller: _emailController,
+                        enabled: !isSubmitting,
+                        decoration: InputDecoration(
+                          labelText: l10n.socialUsernameLabel,
+                          hintText: l10n.socialUsernameHint,
+                          prefixIcon: const Icon(Icons.person_search),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
+                      child: Text(l10n.cancel),
+                    ),
+                    ElevatedButton(
+                      onPressed:
+                          isSubmitting
+                              ? null
+                              : () async {
+                                final query = _emailController.text.trim();
+                                if (query.isEmpty) return;
+                                setDialogState(() => isSubmitting = true);
+                                final success = await widget.socialService
+                                    .addFriend(query);
+                                if (ctx.mounted) {
+                                  Navigator.pop(ctx);
+                                  _emailController.clear();
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(
+                                      this.context,
+                                    ).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          success
+                                              ? l10n.socialFriendAdded
+                                              : l10n.socialUserNotFound,
+                                        ),
+                                        backgroundColor:
+                                            success ? Colors.green : Colors.red,
+                                      ),
+                                    );
+                                  }
+                                  if (success) {
+                                    widget.onSocialActionCompleted?.call();
+                                  }
+                                  _loadSocialData();
+                                }
+                              },
+                      child:
+                          isSubmitting
+                              ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                              : Text(l10n.commonAdd),
+                    ),
+                  ],
+                ),
           ),
     );
   }
@@ -192,9 +357,13 @@ class _SocialTabState extends State<SocialTab>
       return;
     }
 
-    SocialFriend selectedFriend = preselectedFriend ?? _friends.first;
+    SocialFriend selectedFriend =
+        preselectedFriend != null && _friends.contains(preselectedFriend)
+            ? preselectedFriend
+            : _friends.first;
     ChallengeType selectedType = ChallengeType.steps;
     int durationDays = 3;
+    bool isSubmitting = false;
     final targetController = TextEditingController(text: '10000');
     final wagerController = TextEditingController(
       text: l10n.duelLoserPaysCoffee,
@@ -213,7 +382,7 @@ class _SocialTabState extends State<SocialTab>
                   children: [
                     const Icon(Icons.sports_kabaddi, color: Colors.deepOrange),
                     const SizedBox(width: 10),
-                    Text(l10n.newDuel),
+                    Expanded(child: Text(l10n.newDuel)),
                   ],
                 ),
                 content: SingleChildScrollView(
@@ -222,7 +391,7 @@ class _SocialTabState extends State<SocialTab>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${l10n.duelOpponent} :',
+                        l10n.duelOpponent,
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 6),
@@ -245,8 +414,9 @@ class _SocialTabState extends State<SocialTab>
                               );
                             }).toList(),
                         onChanged: (val) {
-                          if (val != null)
+                          if (val != null) {
                             setDialogState(() => selectedFriend = val);
+                          }
                         },
                       ),
                       const SizedBox(height: 14),
@@ -303,7 +473,9 @@ class _SocialTabState extends State<SocialTab>
                       ),
                       const SizedBox(height: 14),
                       Text(
-                        l10n.socialDuelGoalLabel(selectedType.unit),
+                        l10n.socialDuelGoalLabel(
+                          selectedType.localizedUnit(l10n),
+                        ),
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 6),
@@ -314,7 +486,7 @@ class _SocialTabState extends State<SocialTab>
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          suffixText: selectedType.unit,
+                          suffixText: selectedType.localizedUnit(l10n),
                         ),
                       ),
                       const SizedBox(height: 14),
@@ -341,7 +513,7 @@ class _SocialTabState extends State<SocialTab>
                       ),
                       const SizedBox(height: 14),
                       Text(
-                        '${l10n.duelWager} 🏆 :',
+                        '${l10n.duelWager} 🏆',
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 6),
@@ -359,7 +531,7 @@ class _SocialTabState extends State<SocialTab>
                 ),
                 actions: [
                   TextButton(
-                    onPressed: () => Navigator.pop(ctx),
+                    onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
                     child: Text(l10n.cancel),
                   ),
                   ElevatedButton(
@@ -367,54 +539,91 @@ class _SocialTabState extends State<SocialTab>
                       backgroundColor: Colors.deepOrange,
                       foregroundColor: Colors.white,
                     ),
-                    onPressed: () async {
-                      final targetVal =
-                          double.tryParse(targetController.text.trim()) ??
-                          10000;
-                      final startDate = DateTime.now();
-                      final endDate = startDate.add(
-                        Duration(days: durationDays),
-                      );
+                    onPressed:
+                        isSubmitting
+                            ? null
+                            : () async {
+                              final targetVal = double.tryParse(
+                                targetController.text.trim().replaceAll(
+                                  ',',
+                                  '.',
+                                ),
+                              );
+                              if (targetVal == null || targetVal <= 0) {
+                                ScaffoldMessenger.of(this.context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      l10n.socialInvalidTargetError,
+                                    ),
+                                    backgroundColor: Colors.orange,
+                                  ),
+                                );
+                                return;
+                              }
+                              setDialogState(() => isSubmitting = true);
+                              final startDate = DateTime.now();
+                              final endDate = startDate.add(
+                                Duration(days: durationDays),
+                              );
 
-                      final challengeId = await widget.socialService.createDuel(
-                        opponentUid: selectedFriend.uid,
-                        opponentName: selectedFriend.displayName,
-                        type: selectedType,
-                        targetValue: targetVal,
-                        startDate: startDate,
-                        endDate: endDate,
-                        wager: wagerController.text.trim(),
-                      );
+                              final challengeId = await widget.socialService
+                                  .createDuel(
+                                    opponentUid: selectedFriend.uid,
+                                    opponentName: selectedFriend.displayName,
+                                    type: selectedType,
+                                    targetValue: targetVal,
+                                    startDate: startDate,
+                                    endDate: endDate,
+                                    wager: wagerController.text.trim(),
+                                  );
 
-                      if (ctx.mounted) {
-                        Navigator.pop(ctx);
-                        if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                challengeId != null
-                                    ? l10n.socialDuelLaunched(
-                                      selectedFriend.displayName,
-                                    )
-                                    : l10n.socialDuelLaunchError,
+                              if (ctx.mounted) {
+                                Navigator.pop(ctx);
+                                if (mounted) {
+                                  ScaffoldMessenger.of(
+                                    this.context,
+                                  ).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        challengeId != null
+                                            ? l10n.socialDuelLaunched(
+                                              selectedFriend.displayName,
+                                            )
+                                            : l10n.socialDuelLaunchError,
+                                      ),
+                                      backgroundColor:
+                                          challengeId != null
+                                              ? Colors.green
+                                              : Colors.red,
+                                    ),
+                                  );
+                                }
+                                if (challengeId != null) {
+                                  widget.onSocialActionCompleted?.call();
+                                }
+                                _loadSocialData();
+                              }
+                            },
+                    child:
+                        isSubmitting
+                            ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
                               ),
-                              backgroundColor:
-                                  challengeId != null
-                                      ? Colors.green
-                                      : Colors.red,
-                            ),
-                          );
-                        }
-                        _loadSocialData();
-                      }
-                    },
-                    child: Text(l10n.socialLaunchDuel),
+                            )
+                            : Text(l10n.socialLaunchDuel),
                   ),
                 ],
               );
             },
           ),
-    );
+    ).whenComplete(() {
+      targetController.dispose();
+      wagerController.dispose();
+    });
   }
 
   @override
@@ -493,6 +702,12 @@ class _SocialTabState extends State<SocialTab>
                         onPressed: () => _showCreateDuelDialog(),
                       ),
                     ),
+                    const SizedBox(width: 6),
+                    IconButton(
+                      icon: const Icon(Icons.block_outlined, size: 20),
+                      tooltip: l10n.socialBlockedUsersTitle,
+                      onPressed: _showBlockedUsersDialog,
+                    ),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -533,7 +748,55 @@ class _SocialTabState extends State<SocialTab>
                     unselectedLabelStyle: const TextStyle(fontSize: 12),
                     tabs: [
                       Tab(text: l10n.rankingFriends),
-                      Tab(text: l10n.socialTabDuels),
+                      Builder(
+                        builder: (context) {
+                          final incomingCount =
+                              _duels
+                                  .where(
+                                    (d) =>
+                                        d.status == ChallengeStatus.pending &&
+                                        d.opponentUid ==
+                                            widget.socialService.userId,
+                                  )
+                                  .length;
+                          if (incomingCount == 0) {
+                            return Tab(text: l10n.socialTabDuels);
+                          }
+                          return Tab(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    l10n.socialTabDuels,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 5,
+                                    vertical: 1,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.redAccent,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(
+                                    '$incomingCount',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
                       Tab(text: l10n.socialTabRanking),
                       Tab(text: l10n.socialTabSuccess),
                     ],
@@ -628,7 +891,7 @@ class _SocialTabState extends State<SocialTab>
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '${widget.userCurrentSteps.toInt()} • ${widget.userCaloriesBurned.toInt()} kcal • ${widget.userWeight} kg',
+                                '${widget.userCurrentSteps.toInt()} ${l10n.socialStepsUnitShort} • ${widget.userCaloriesBurned.toInt()} kcal • ${widget.userWeight} kg',
                                 style: const TextStyle(
                                   color: Colors.white70,
                                   fontSize: 13,
@@ -735,7 +998,10 @@ class _SocialTabState extends State<SocialTab>
 
                   final double friendProgress =
                       (duelResult['progressB'] as double);
-                  final bool isAhead = userProgressPercent >= friendProgress;
+                  final bool isTied =
+                      (userProgressPercent - friendProgress).abs() < 0.5;
+                  final bool isAhead =
+                      !isTied && userProgressPercent > friendProgress;
 
                   return Card(
                     margin: const EdgeInsets.only(bottom: 12),
@@ -768,8 +1034,8 @@ class _SocialTabState extends State<SocialTab>
                               const SizedBox(width: 12),
                               Expanded(
                                 child: InkWell(
-                                  onTap: () {
-                                    Navigator.push(
+                                  onTap: () async {
+                                    final blocked = await Navigator.push<bool>(
                                       context,
                                       MaterialPageRoute(
                                         builder:
@@ -781,6 +1047,9 @@ class _SocialTabState extends State<SocialTab>
                                             ),
                                       ),
                                     );
+                                    if (blocked == true && mounted) {
+                                      _loadSocialData();
+                                    }
                                   },
                                   child: Column(
                                     crossAxisAlignment:
@@ -794,7 +1063,7 @@ class _SocialTabState extends State<SocialTab>
                                         ),
                                       ),
                                       Text(
-                                        '${friend.currentSteps.toInt()} pas • ${friend.caloriesBurned.toInt()} kcal',
+                                        '${friend.currentSteps.toInt()} ${l10n.socialStepsUnitShort} • ${friend.caloriesBurned.toInt()} kcal',
                                         style: TextStyle(
                                           fontSize: 12,
                                           color: Colors.grey.shade600,
@@ -821,21 +1090,179 @@ class _SocialTabState extends State<SocialTab>
                                   color: Colors.amber,
                                 ),
                                 tooltip: l10n.socialSendStrength,
-                                onPressed: () {
-                                  widget.socialService.sendEncouragement(
-                                    friend.uid,
-                                    friend.displayName,
+                                onPressed: () async {
+                                  final messenger = ScaffoldMessenger.of(
+                                    context,
                                   );
-                                  ScaffoldMessenger.of(context).showSnackBar(
+                                  final sent = await widget.socialService
+                                      .sendEncouragement(
+                                        friend.uid,
+                                        friend.displayName,
+                                      );
+                                  if (!mounted) return;
+                                  if (sent) {
+                                    widget.onSocialActionCompleted?.call();
+                                  }
+                                  messenger.showSnackBar(
                                     SnackBar(
                                       content: Text(
-                                        l10n.socialStrengthSent(
-                                          friend.displayName,
-                                        ),
+                                        sent
+                                            ? l10n.socialStrengthSent(
+                                              friend.displayName,
+                                            )
+                                            : l10n.socialEncourageError,
                                       ),
+                                      backgroundColor: sent ? null : Colors.red,
                                     ),
                                   );
                                 },
+                              ),
+                              PopupMenuButton<String>(
+                                icon: const Icon(Icons.more_vert, size: 20),
+                                tooltip: l10n.publicProfileModeration,
+                                onSelected: (val) async {
+                                  if (val == 'profile') {
+                                    final blocked = await Navigator.push<bool>(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder:
+                                            (_) => PublicUserProfileScreen(
+                                              uid: friend.uid,
+                                              myUid: widget.myUid,
+                                              rankingService:
+                                                  widget.rankingService,
+                                            ),
+                                      ),
+                                    );
+                                    if (blocked == true && mounted) {
+                                      _loadSocialData();
+                                    }
+                                  } else if (val == 'remove') {
+                                    _confirmRemoveFriend(friend);
+                                  } else if (val == 'report') {
+                                    _showReportContentDialog(
+                                      reportedUid: friend.uid,
+                                      reportedName: friend.displayName,
+                                      contentType: 'user_profile',
+                                      contentDetails: friend.displayName,
+                                    );
+                                  } else if (val == 'block') {
+                                    _showBlockUserDialog(
+                                      targetUid: friend.uid,
+                                      targetName: friend.displayName,
+                                    );
+                                  }
+                                },
+                                itemBuilder:
+                                    (_) => [
+                                      PopupMenuItem(
+                                        value: 'profile',
+                                        child: ListTile(
+                                          leading: const Icon(
+                                            Icons.person_outline,
+                                          ),
+                                          title: Text(l10n.socialViewProfile),
+                                          contentPadding: EdgeInsets.zero,
+                                        ),
+                                      ),
+                                      PopupMenuItem(
+                                        value: 'remove',
+                                        child: ListTile(
+                                          leading: const Icon(
+                                            Icons.person_remove_outlined,
+                                            color: Colors.orange,
+                                          ),
+                                          title: Text(l10n.socialRemoveFriend),
+                                          contentPadding: EdgeInsets.zero,
+                                        ),
+                                      ),
+                                      PopupMenuItem(
+                                        value: 'report',
+                                        child: ListTile(
+                                          leading: const Icon(
+                                            Icons.flag_outlined,
+                                            color: Colors.orange,
+                                          ),
+                                          title: Text(l10n.report),
+                                          contentPadding: EdgeInsets.zero,
+                                        ),
+                                      ),
+                                      PopupMenuItem(
+                                        value: 'block',
+                                        child: ListTile(
+                                          leading: const Icon(
+                                            Icons.block,
+                                            color: Colors.red,
+                                          ),
+                                          title: Text(
+                                            l10n.moderationBlockUserAction,
+                                          ),
+                                          contentPadding: EdgeInsets.zero,
+                                        ),
+                                      ),
+                                    ],
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '${l10n.socialYouLabel}: ${userProgressPercent.clamp(0, 999).toStringAsFixed(0)}%',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(4),
+                                      child: LinearProgressIndicator(
+                                        value: (userProgressPercent / 100)
+                                            .clamp(0.0, 1.0),
+                                        minHeight: 6,
+                                        color: Theme.of(context).primaryColor,
+                                        backgroundColor: Theme.of(
+                                          context,
+                                        ).primaryColor.withValues(alpha: 0.15),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Text(
+                                      '${friend.displayName}: ${friendProgress.clamp(0, 999).toStringAsFixed(0)}%',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    const SizedBox(height: 3),
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(4),
+                                      child: LinearProgressIndicator(
+                                        value: (friendProgress / 100).clamp(
+                                          0.0,
+                                          1.0,
+                                        ),
+                                        minHeight: 6,
+                                        color: Colors.orange,
+                                        backgroundColor: Colors.orange
+                                            .withValues(alpha: 0.15),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ],
                           ),
@@ -1021,7 +1448,7 @@ class _SocialTabState extends State<SocialTab>
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          '${duel.targetValue.toInt()} ${duel.unit} (${duel.typeLabel})',
+                          '${duel.targetValue.toInt()} ${duel.localizedUnit(l10n)} (${duel.localizedLabel(l10n)})',
                           style: TextStyle(
                             color:
                                 isDark
@@ -1032,7 +1459,7 @@ class _SocialTabState extends State<SocialTab>
                         if (duel.wager.isNotEmpty) ...[
                           const SizedBox(height: 4),
                           Text(
-                            '${l10n.duelWager} 🏆 : ${duel.wager}',
+                            '${l10n.duelWager} 🏆 ${duel.wager}',
                             style: const TextStyle(
                               fontWeight: FontWeight.bold,
                               color: Colors.deepOrange,
@@ -1072,12 +1499,48 @@ class _SocialTabState extends State<SocialTab>
                             ],
                           )
                         else
-                          Text(
-                            l10n.socialWaitingFriend,
-                            style: const TextStyle(
-                              fontStyle: FontStyle.italic,
-                              color: Colors.grey,
-                            ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  l10n.socialWaitingFriend,
+                                  style: const TextStyle(
+                                    fontStyle: FontStyle.italic,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                              ),
+                              TextButton.icon(
+                                onPressed: () async {
+                                  await widget.socialService.cancelDuel(
+                                    duel.id,
+                                  );
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(
+                                      this.context,
+                                    ).showSnackBar(
+                                      SnackBar(
+                                        content: Text(l10n.socialDuelCancelled),
+                                      ),
+                                    );
+                                  }
+                                  _loadSocialData();
+                                },
+                                icon: const Icon(
+                                  Icons.close,
+                                  size: 16,
+                                  color: Colors.redAccent,
+                                ),
+                                label: Text(
+                                  l10n.socialCancelDuel,
+                                  style: const TextStyle(
+                                    color: Colors.redAccent,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                       ],
                     ),
@@ -1105,12 +1568,45 @@ class _SocialTabState extends State<SocialTab>
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(24.0),
-                  child: Center(
-                    child: Text(
-                      l10n.socialNoRecentActivityTitle,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.grey),
-                    ),
+                  child: Column(
+                    children: [
+                      const Icon(
+                        Icons.sports_kabaddi,
+                        size: 40,
+                        color: Colors.deepOrange,
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        l10n.socialNoActiveDuelsTitle,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        l10n.socialNoActiveDuelsSubtitle,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.grey,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.deepOrange,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: () => _showCreateDuelDialog(),
+                        icon: const Icon(Icons.add, size: 18),
+                        label: Text(l10n.socialLaunchDuelCta),
+                      ),
+                    ],
                   ),
                 ),
               )
@@ -1134,7 +1630,8 @@ class _SocialTabState extends State<SocialTab>
                         ? (opponentScore / duel.targetValue).clamp(0.0, 1.0)
                         : 0.0;
 
-                final bool iAmLeading = myScore >= opponentScore;
+                final bool isTied = (myScore - opponentScore).abs() < 0.01;
+                final bool iAmLeading = !isTied && myScore > opponentScore;
 
                 return Card(
                   margin: const EdgeInsets.only(bottom: 14),
@@ -1149,11 +1646,13 @@ class _SocialTabState extends State<SocialTab>
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              duel.typeLabel,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
+                            Expanded(
+                              child: Text(
+                                duel.localizedLabel(l10n),
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                             Row(
@@ -1161,19 +1660,25 @@ class _SocialTabState extends State<SocialTab>
                               children: [
                                 Chip(
                                   label: Text(
-                                    iAmLeading
-                                        ? l10n.socialYouLead
-                                        : '👑 $opponentName',
+                                    isTied
+                                        ? l10n.socialTiedLabel
+                                        : (iAmLeading
+                                            ? l10n.socialYouLead
+                                            : '👑 $opponentName'),
                                   ),
                                   backgroundColor:
-                                      iAmLeading
-                                          ? Colors.green.shade50
-                                          : Colors.orange.shade50,
+                                      isTied
+                                          ? Colors.blueGrey.shade50
+                                          : (iAmLeading
+                                              ? Colors.green.shade50
+                                              : Colors.orange.shade50),
                                   labelStyle: TextStyle(
                                     color:
-                                        iAmLeading
-                                            ? Colors.green.shade800
-                                            : Colors.orange.shade800,
+                                        isTied
+                                            ? Colors.blueGrey.shade800
+                                            : (iAmLeading
+                                                ? Colors.green.shade800
+                                                : Colors.orange.shade800),
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -1238,7 +1743,7 @@ class _SocialTabState extends State<SocialTab>
                         if (duel.wager.isNotEmpty) ...[
                           const SizedBox(height: 4),
                           Text(
-                            '${l10n.duelWager} 🏆 : ${duel.wager}',
+                            '${l10n.duelWager} 🏆 ${duel.wager}',
                             style: const TextStyle(
                               color: Colors.deepOrange,
                               fontWeight: FontWeight.w600,
@@ -1254,7 +1759,7 @@ class _SocialTabState extends State<SocialTab>
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    '${l10n.commonMe} : ${myScore.toInt()} ${duel.unit}',
+                                    '${l10n.commonMe}: ${myScore.toInt()} ${duel.localizedUnit(l10n)}',
                                     style: const TextStyle(
                                       fontWeight: FontWeight.bold,
                                     ),
@@ -1285,7 +1790,7 @@ class _SocialTabState extends State<SocialTab>
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
                                   Text(
-                                    '$opponentName : ${opponentScore.toInt()} ${duel.unit}',
+                                    '$opponentName: ${opponentScore.toInt()} ${duel.localizedUnit(l10n)}',
                                     style: const TextStyle(
                                       fontWeight: FontWeight.bold,
                                     ),
@@ -1309,15 +1814,40 @@ class _SocialTabState extends State<SocialTab>
                                 Localizations.maybeLocaleOf(
                                   context,
                                 )?.toString();
-                            return Text(
-                              DateFormat(
-                                'd MMM HH:mm',
-                                locale,
-                              ).format(duel.endDate),
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: Colors.grey.shade600,
-                              ),
+                            return Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  DateFormat(
+                                    'd MMM HH:mm',
+                                    locale,
+                                  ).format(duel.endDate),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: Colors.grey.shade600,
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(
+                                      context,
+                                    ).primaryColor.withValues(alpha: 0.1),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    '⏱️ ${_formatRemainingTime(duel.endDate, l10n)}',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: Theme.of(context).primaryColor,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             );
                           },
                         ),
@@ -1338,13 +1868,25 @@ class _SocialTabState extends State<SocialTab>
               ),
               const SizedBox(height: 10),
               ...finishedDuels.map((duel) {
+                final bool isCreator =
+                    duel.creatorUid == widget.socialService.userId;
+                final double myScore =
+                    isCreator ? duel.creatorScore : duel.opponentScore;
+                final double oppScore =
+                    isCreator ? duel.opponentScore : duel.creatorScore;
                 final bool isDraw = duel.winnerUid == 'draw';
                 final bool iWon =
                     !isDraw && duel.winnerUid == widget.socialService.userId;
                 final String otherName =
-                    duel.creatorUid == widget.socialService.userId
-                        ? duel.opponentName
-                        : duel.creatorName;
+                    isCreator ? duel.opponentName : duel.creatorName;
+                final String otherUid =
+                    isCreator ? duel.opponentUid : duel.creatorUid;
+                final String scoreLine =
+                    '${myScore.toInt()} vs ${oppScore.toInt()} ${duel.localizedUnit(l10n)}';
+                final String subtitleText =
+                    duel.wager.isNotEmpty
+                        ? '$scoreLine • ${l10n.duelWager}: ${duel.wager}'
+                        : scoreLine;
                 return Card(
                   margin: const EdgeInsets.only(bottom: 10),
                   child: ListTile(
@@ -1371,8 +1913,53 @@ class _SocialTabState extends State<SocialTab>
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                     subtitle: Text(
-                      '${duel.creatorScore.toInt()} vs ${duel.opponentScore.toInt()} • ${l10n.duelWager} : ${duel.wager}',
+                      subtitleText,
                       style: const TextStyle(fontSize: 12),
+                    ),
+                    trailing: PopupMenuButton<String>(
+                      icon: const Icon(Icons.more_vert, size: 20),
+                      tooltip: l10n.publicProfileModeration,
+                      onSelected: (val) {
+                        if (val == 'report') {
+                          _showReportContentDialog(
+                            reportedUid: otherUid,
+                            reportedName: otherName,
+                            contentType: 'duel_wager',
+                            contentDetails:
+                                '${duel.targetValue} ${duel.localizedUnit(l10n)}, ${duel.wager}',
+                          );
+                        } else if (val == 'block') {
+                          _showBlockUserDialog(
+                            targetUid: otherUid,
+                            targetName: otherName,
+                          );
+                        }
+                      },
+                      itemBuilder:
+                          (_) => [
+                            PopupMenuItem(
+                              value: 'report',
+                              child: ListTile(
+                                leading: const Icon(
+                                  Icons.flag_outlined,
+                                  color: Colors.orange,
+                                ),
+                                title: Text(l10n.report),
+                                contentPadding: EdgeInsets.zero,
+                              ),
+                            ),
+                            PopupMenuItem(
+                              value: 'block',
+                              child: ListTile(
+                                leading: const Icon(
+                                  Icons.block,
+                                  color: Colors.red,
+                                ),
+                                title: Text(l10n.moderationBlockUserAction),
+                                contentPadding: EdgeInsets.zero,
+                              ),
+                            ),
+                          ],
                     ),
                   ),
                 );
@@ -1419,135 +2006,173 @@ class _SocialTabState extends State<SocialTab>
       );
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(16.0),
-      itemCount: _activityFeed.length,
-      itemBuilder: (context, index) {
-        final activity = _activityFeed[index];
-        return Card(
-          margin: const EdgeInsets.only(bottom: 12),
-          child: ListTile(
-            leading: const CircleAvatar(
-              backgroundColor: Colors.amber,
-              child: Icon(Icons.workspace_premium, color: Colors.white),
-            ),
-            title: Text(
-              l10n.socialFriendUnlockedBadge(
-                activity.friendName,
-                activity.badgeTitle,
+    return RefreshIndicator(
+      onRefresh: _loadSocialData,
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16.0),
+        itemCount: _activityFeed.length,
+        itemBuilder: (context, index) {
+          final activity = _activityFeed[index];
+          final bool isLiking = _likingFeedIds.contains(activity.id);
+          return Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            child: ListTile(
+              leading: const CircleAvatar(
+                backgroundColor: Colors.amber,
+                child: Icon(Icons.workspace_premium, color: Colors.white),
               ),
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-            ),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 4),
-                Text(
-                  activity.description,
-                  style: const TextStyle(fontSize: 13),
+              title: Text(
+                l10n.socialFriendUnlockedBadge(
+                  activity.friendName,
+                  activity.badgeTitle,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  _getTimeAgo(activity.timestamp),
-                  style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
                 ),
-              ],
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  icon: Icon(
-                    activity.isLiked ? Icons.favorite : Icons.favorite_border,
-                    color: activity.isLiked ? Colors.red : Colors.grey,
+              ),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 4),
+                  Text(
+                    activity.description,
+                    style: const TextStyle(fontSize: 13),
                   ),
-                  onPressed: () async {
-                    final messenger = ScaffoldMessenger.of(context);
-                    final bool wasLiked = activity.isLiked;
-                    final int prevCount = activity.likesCount;
-                    setState(() {
-                      activity.isLiked = !wasLiked;
-                      activity.likesCount = (prevCount +
-                              (activity.isLiked ? 1 : -1))
-                          .clamp(0, 1000000);
-                    });
-
-                    final serverRes = await widget.socialService
-                        .toggleLikeOnFeed(activity.id, wasLiked);
-                    if (mounted) {
-                      if (serverRes != null) {
-                        setState(() {
-                          activity.isLiked = serverRes['isLiked'] == true;
-                          activity.likesCount =
-                              (serverRes['likesCount'] as num?)?.toInt() ??
-                              activity.likesCount;
-                        });
-                      } else {
-                        setState(() {
-                          activity.isLiked = wasLiked;
-                          activity.likesCount = prevCount;
-                        });
-                      }
-                    }
-
-                    messenger.showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          activity.isLiked
-                              ? l10n.socialCongratsSent(activity.friendName)
-                              : l10n.socialLikeRemoved,
+                  const SizedBox(height: 4),
+                  Text(
+                    _getTimeAgo(activity.timestamp),
+                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                  ),
+                ],
+              ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (activity.likesCount > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 2),
+                      child: Text(
+                        '${activity.likesCount}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: activity.isLiked ? Colors.red : Colors.grey,
                         ),
                       ),
-                    );
-                  },
-                ),
-                PopupMenuButton<String>(
-                  icon: const Icon(Icons.more_vert, size: 20),
-                  tooltip: l10n.publicProfileModeration,
-                  onSelected: (val) {
-                    if (val == 'report') {
-                      _showReportContentDialog(
-                        reportedUid: activity.friendId,
-                        reportedName: activity.friendName,
-                        contentType: 'feed_activity',
-                        contentDetails:
-                            '${activity.badgeTitle} - ${activity.description}',
-                      );
-                    } else if (val == 'block') {
-                      _showBlockUserDialog(
-                        targetUid: activity.friendId,
-                        targetName: activity.friendName,
-                      );
-                    }
-                  },
-                  itemBuilder:
-                      (ctx) => [
-                        PopupMenuItem(
-                          value: 'report',
-                          child: ListTile(
-                            leading: const Icon(
-                              Icons.flag_outlined,
-                              color: Colors.orange,
+                    ),
+                  IconButton(
+                    icon: Icon(
+                      activity.isLiked ? Icons.favorite : Icons.favorite_border,
+                      color: activity.isLiked ? Colors.red : Colors.grey,
+                    ),
+                    onPressed:
+                        isLiking
+                            ? null
+                            : () async {
+                              final messenger = ScaffoldMessenger.of(context);
+                              final bool wasLiked = activity.isLiked;
+                              final int prevCount = activity.likesCount;
+                              setState(() {
+                                _likingFeedIds.add(activity.id);
+                                activity.isLiked = !wasLiked;
+                                activity.likesCount = (prevCount +
+                                        (activity.isLiked ? 1 : -1))
+                                    .clamp(0, 1000000);
+                              });
+
+                              final serverRes = await widget.socialService
+                                  .toggleLikeOnFeed(activity.id, wasLiked);
+                              if (mounted) {
+                                if (serverRes != null) {
+                                  setState(() {
+                                    activity.isLiked =
+                                        serverRes['isLiked'] == true;
+                                    activity.likesCount =
+                                        (serverRes['likesCount'] as num?)
+                                            ?.toInt() ??
+                                        activity.likesCount;
+                                    _likingFeedIds.remove(activity.id);
+                                  });
+                                  messenger.showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        activity.isLiked
+                                            ? l10n.socialCongratsSent(
+                                              activity.friendName,
+                                            )
+                                            : l10n.socialLikeRemoved,
+                                      ),
+                                    ),
+                                  );
+                                } else {
+                                  setState(() {
+                                    activity.isLiked = wasLiked;
+                                    activity.likesCount = prevCount;
+                                    _likingFeedIds.remove(activity.id);
+                                  });
+                                  messenger.showSnackBar(
+                                    SnackBar(
+                                      content: Text(l10n.socialLikeError),
+                                      backgroundColor: Colors.red,
+                                    ),
+                                  );
+                                }
+                              }
+                            },
+                  ),
+                  PopupMenuButton<String>(
+                    icon: const Icon(Icons.more_vert, size: 20),
+                    tooltip: l10n.publicProfileModeration,
+                    onSelected: (val) {
+                      if (val == 'report') {
+                        _showReportContentDialog(
+                          reportedUid: activity.friendId,
+                          reportedName: activity.friendName,
+                          contentType: 'feed_activity',
+                          contentDetails:
+                              '${activity.badgeTitle} - ${activity.description}',
+                        );
+                      } else if (val == 'block') {
+                        _showBlockUserDialog(
+                          targetUid: activity.friendId,
+                          targetName: activity.friendName,
+                        );
+                      }
+                    },
+                    itemBuilder:
+                        (ctx) => [
+                          PopupMenuItem(
+                            value: 'report',
+                            child: ListTile(
+                              leading: const Icon(
+                                Icons.flag_outlined,
+                                color: Colors.orange,
+                              ),
+                              title: Text(l10n.report),
+                              contentPadding: EdgeInsets.zero,
                             ),
-                            title: Text(l10n.report),
-                            contentPadding: EdgeInsets.zero,
                           ),
-                        ),
-                        PopupMenuItem(
-                          value: 'block',
-                          child: ListTile(
-                            leading: const Icon(Icons.block, color: Colors.red),
-                            title: Text(l10n.block),
-                            contentPadding: EdgeInsets.zero,
+                          PopupMenuItem(
+                            value: 'block',
+                            child: ListTile(
+                              leading: const Icon(
+                                Icons.block,
+                                color: Colors.red,
+                              ),
+                              title: Text(l10n.block),
+                              contentPadding: EdgeInsets.zero,
+                            ),
                           ),
-                        ),
-                      ],
-                ),
-              ],
+                        ],
+                  ),
+                ],
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
@@ -1702,7 +2327,10 @@ class _SocialTabState extends State<SocialTab>
                   Navigator.pop(ctx);
                   try {
                     if (targetUid.isNotEmpty) {
-                      await widget.socialService.blockUser(targetUid);
+                      await widget.socialService.blockUser(
+                        targetUid,
+                        displayName: targetName,
+                      );
                     }
                     if (mounted) {
                       messenger.showSnackBar(

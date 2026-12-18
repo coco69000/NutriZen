@@ -5311,6 +5311,594 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'L\'autophagie est à son maximum, favorisant une régénération cellulaire profonde.'**
   String get fastingStageRegenerationDesc;
+
+  /// No description provided for @badgeHydrationHero30Title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Héros de l\'Hydratation'**
+  String get badgeHydrationHero30Title;
+
+  /// No description provided for @badgeHydrationHero30Desc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Atteignez votre objectif d\'eau pendant 30 jours.'**
+  String get badgeHydrationHero30Desc;
+
+  /// No description provided for @badgeNutritionStreak7Title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Assidu Nutrition'**
+  String get badgeNutritionStreak7Title;
+
+  /// No description provided for @badgeNutritionStreak7Desc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrez vos repas pendant 7 jours distincts.'**
+  String get badgeNutritionStreak7Desc;
+
+  /// No description provided for @badgeAutophagyMasterTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Maître Autophagie'**
+  String get badgeAutophagyMasterTitle;
+
+  /// No description provided for @badgeAutophagyMasterDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Complétez un jeûne de 24 heures ou plus.'**
+  String get badgeAutophagyMasterDesc;
+
+  /// No description provided for @badgeFastingHours100Title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Centurion du Jeûne'**
+  String get badgeFastingHours100Title;
+
+  /// No description provided for @badgeFastingHours100Desc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cumulez 100 heures de jeûne au total.'**
+  String get badgeFastingHours100Desc;
+
+  /// No description provided for @badgeCalorieTitan5000Title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fournaise 5 000'**
+  String get badgeCalorieTitan5000Title;
+
+  /// No description provided for @badgeCalorieTitan5000Desc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Brûlez 5 000 kcal cumulées grâce à vos activités.'**
+  String get badgeCalorieTitan5000Desc;
+
+  /// No description provided for @badgeWorkoutPro25Title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Athlète Confirmé'**
+  String get badgeWorkoutPro25Title;
+
+  /// No description provided for @badgeWorkoutPro25Desc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrez 25 séances d\'activité physique.'**
+  String get badgeWorkoutPro25Desc;
+
+  /// No description provided for @badgeNutriAHunterTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chasseur Nutri-Score A'**
+  String get badgeNutriAHunterTitle;
+
+  /// No description provided for @badgeNutriAHunterDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Scannez 10 produits notés Nutri-Score A.'**
+  String get badgeNutriAHunterDesc;
+
+  /// No description provided for @badgeStreak60Title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Légende 60 Jours'**
+  String get badgeStreak60Title;
+
+  /// No description provided for @badgeStreak60Desc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Maintenez une série de 60 jours de connexion.'**
+  String get badgeStreak60Desc;
+
+  /// No description provided for @badgeSocialSquad5Title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Escouade NutriZen'**
+  String get badgeSocialSquad5Title;
+
+  /// No description provided for @badgeSocialSquad5Desc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajoutez 5 amis dans votre cercle social.'**
+  String get badgeSocialSquad5Desc;
+
+  /// No description provided for @badgeSocialDuelChamp3Title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Triple Champion'**
+  String get badgeSocialDuelChamp3Title;
+
+  /// No description provided for @badgeSocialDuelChamp3Desc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Remportez 3 duels contre vos amis.'**
+  String get badgeSocialDuelChamp3Desc;
+
+  /// No description provided for @badgeSocialCheerTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supporter n°1'**
+  String get badgeSocialCheerTitle;
+
+  /// No description provided for @badgeSocialCheerDesc.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyez un encouragement à un ami.'**
+  String get badgeSocialCheerDesc;
+
+  /// No description provided for @paywallSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Atteignez vos objectifs plus rapidement avec le Coach IA'**
+  String get paywallSubtitle;
+
+  /// No description provided for @paywallAutoRenewDisclosure.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'abonnement se renouvelle automatiquement sauf annulation au moins 24 h avant la fin de la période en cours. Gérez ou annulez à tout moment dans les paramètres Google Play.'**
+  String get paywallAutoRenewDisclosure;
+
+  /// No description provided for @paywallPrivacyLink.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confidentialité'**
+  String get paywallPrivacyLink;
+
+  /// No description provided for @paywallRestoreSuccess.
+  ///
+  /// In fr, this message translates to:
+  /// **'Abonnement Premium restauré avec succès !'**
+  String get paywallRestoreSuccess;
+
+  /// No description provided for @paywallRestoreNone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun abonnement actif trouvé sur ce compte.'**
+  String get paywallRestoreNone;
+
+  /// No description provided for @paywallPurchasePending.
+  ///
+  /// In fr, this message translates to:
+  /// **'Achat enregistré et en attente de validation. Votre accès sera activé sous peu.'**
+  String get paywallPurchasePending;
+
+  /// No description provided for @paywallFairUseNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Usage équitable quotidien : 100 IA texte, 30 photos IA, 50 scans IA / jour'**
+  String get paywallFairUseNote;
+
+  /// No description provided for @subFeatureScanFree.
+  ///
+  /// In fr, this message translates to:
+  /// **'5 analyses IA / jour (gratuit)'**
+  String get subFeatureScanFree;
+
+  /// No description provided for @subFeatureScanVip.
+  ///
+  /// In fr, this message translates to:
+  /// **'50 analyses IA / jour + détails avancés'**
+  String get subFeatureScanVip;
+
+  /// No description provided for @subFeatureAiTextVip.
+  ///
+  /// In fr, this message translates to:
+  /// **'100 appels IA / jour (usage équitable)'**
+  String get subFeatureAiTextVip;
+
+  /// No description provided for @subFeatureAiPhotoVip.
+  ///
+  /// In fr, this message translates to:
+  /// **'30 analyses photo / jour'**
+  String get subFeatureAiPhotoVip;
+
+  /// No description provided for @aiDisclaimerText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les estimations et conseils de l\'IA sont purement indicatifs et ne remplacent pas un avis médical ou nutritionnel professionnel.'**
+  String get aiDisclaimerText;
+
+  /// No description provided for @medicalDisclaimerBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'NutriZen fournit des informations nutritionnelles, sportives et de suivi à titre purement informatif. Ces données ne constituent pas un avis médical, un diagnostic ou un traitement. Consultez un professionnel de santé avant de modifier votre alimentation, pratiquer le jeûne ou démarrer un programme sportif.'**
+  String get medicalDisclaimerBody;
+
+  /// No description provided for @aiErrorNetworkOrMaintenance.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le service IA est temporairement indisponible. Réessayez dans quelques instants.'**
+  String get aiErrorNetworkOrMaintenance;
+
+  /// No description provided for @aiErrorUpdateRequired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Veuillez mettre à jour l\'application pour continuer à utiliser le Coach IA.'**
+  String get aiErrorUpdateRequired;
+
+  /// No description provided for @socialTiedLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Égalité 🤝'**
+  String get socialTiedLabel;
+
+  /// No description provided for @socialNoActiveDuelsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun duel en cours'**
+  String get socialNoActiveDuelsTitle;
+
+  /// No description provided for @socialNoActiveDuelsSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Défiez un ami pour booster votre motivation !'**
+  String get socialNoActiveDuelsSubtitle;
+
+  /// No description provided for @socialLaunchDuelCta.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lancer un duel'**
+  String get socialLaunchDuelCta;
+
+  /// No description provided for @socialCancelDuel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annuler l\'invitation'**
+  String get socialCancelDuel;
+
+  /// No description provided for @socialDuelCancelled.
+  ///
+  /// In fr, this message translates to:
+  /// **'Invitation de duel annulée.'**
+  String get socialDuelCancelled;
+
+  /// No description provided for @socialRemoveFriend.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer cet ami'**
+  String get socialRemoveFriend;
+
+  /// No description provided for @socialRemoveFriendConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voulez-vous vraiment retirer {name} de votre liste d\'amis ?'**
+  String socialRemoveFriendConfirm(String name);
+
+  /// No description provided for @socialFriendRemoved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ami retiré de votre liste.'**
+  String get socialFriendRemoved;
+
+  /// No description provided for @socialBlockedUsersTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Utilisateurs bloqués'**
+  String get socialBlockedUsersTitle;
+
+  /// No description provided for @socialNoBlockedUsers.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun utilisateur bloqué.'**
+  String get socialNoBlockedUsers;
+
+  /// No description provided for @socialUnblockAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Débloquer'**
+  String get socialUnblockAction;
+
+  /// No description provided for @socialUserUnblocked.
+  ///
+  /// In fr, this message translates to:
+  /// **'Utilisateur débloqué.'**
+  String get socialUserUnblocked;
+
+  /// No description provided for @socialViewProfile.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir le profil'**
+  String get socialViewProfile;
+
+  /// No description provided for @socialStepsUnitShort.
+  ///
+  /// In fr, this message translates to:
+  /// **'pas'**
+  String get socialStepsUnitShort;
+
+  /// No description provided for @socialDaysShort.
+  ///
+  /// In fr, this message translates to:
+  /// **'j'**
+  String get socialDaysShort;
+
+  /// No description provided for @socialTimeLeftDaysHours.
+  ///
+  /// In fr, this message translates to:
+  /// **'{days}j {hours}h restantes'**
+  String socialTimeLeftDaysHours(int days, int hours);
+
+  /// No description provided for @socialTimeLeftHours.
+  ///
+  /// In fr, this message translates to:
+  /// **'{hours}h restantes'**
+  String socialTimeLeftHours(int hours);
+
+  /// No description provided for @socialTimeEndingSoon.
+  ///
+  /// In fr, this message translates to:
+  /// **'Se termine bientôt'**
+  String get socialTimeEndingSoon;
+
+  /// No description provided for @socialInvalidTargetError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Veuillez saisir un objectif supérieur à 0.'**
+  String get socialInvalidTargetError;
+
+  /// No description provided for @socialEncourageError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d\'envoyer l\'encouragement pour le moment.'**
+  String get socialEncourageError;
+
+  /// No description provided for @socialLikeError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de mettre à jour le j\'aime.'**
+  String get socialLikeError;
+
+  /// No description provided for @socialProactiveTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Soutien Proactif 🤝'**
+  String get socialProactiveTitle;
+
+  /// No description provided for @socialProactiveBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'{name} semble inactif depuis 3 jours. Envoyez-lui de la force !'**
+  String socialProactiveBody(String name);
+
+  /// No description provided for @socialDefaultFriendName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ami NutriZen'**
+  String get socialDefaultFriendName;
+
+  /// No description provided for @socialYouLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous'**
+  String get socialYouLabel;
+
+  /// No description provided for @goalsFocusHeaderTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Zoom sur mes Objectifs'**
+  String get goalsFocusHeaderTitle;
+
+  /// No description provided for @goalsEstimatedDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Objectif estimé vers le {date}'**
+  String goalsEstimatedDate(String date);
+
+  /// No description provided for @goalsWeightRemaining.
+  ///
+  /// In fr, this message translates to:
+  /// **'{kg} kg restants'**
+  String goalsWeightRemaining(String kg);
+
+  /// No description provided for @goalsWeightReachedBanner.
+  ///
+  /// In fr, this message translates to:
+  /// **'Objectif de poids atteint ! 🎉'**
+  String get goalsWeightReachedBanner;
+
+  /// No description provided for @goalsMacroBalanceTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Répartition des Macros'**
+  String get goalsMacroBalanceTitle;
+
+  /// No description provided for @goalsMacroCaloriesCheck.
+  ///
+  /// In fr, this message translates to:
+  /// **'Total macros : {macroKcal} kcal (cible : {targetKcal} kcal)'**
+  String goalsMacroCaloriesCheck(int macroKcal, int targetKcal);
+
+  /// No description provided for @goalsPresetBalanced.
+  ///
+  /// In fr, this message translates to:
+  /// **'Équilibré'**
+  String get goalsPresetBalanced;
+
+  /// No description provided for @goalsPresetHighProtein.
+  ///
+  /// In fr, this message translates to:
+  /// **'Hyper-Protéiné'**
+  String get goalsPresetHighProtein;
+
+  /// No description provided for @goalsPresetLowCarb.
+  ///
+  /// In fr, this message translates to:
+  /// **'Low-Carb'**
+  String get goalsPresetLowCarb;
+
+  /// No description provided for @goalsAutoRecalcButton.
+  ///
+  /// In fr, this message translates to:
+  /// **'Recalculer (TDEE)'**
+  String get goalsAutoRecalcButton;
+
+  /// No description provided for @goalsAutoRecalcDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Objectifs recalculés selon votre profil !'**
+  String get goalsAutoRecalcDone;
+
+  /// No description provided for @goalsInvalidPositiveNumber.
+  ///
+  /// In fr, this message translates to:
+  /// **'Entrez une valeur valide (> 0)'**
+  String get goalsInvalidPositiveNumber;
+
+  /// No description provided for @goalsAiQuotaRemaining.
+  ///
+  /// In fr, this message translates to:
+  /// **'{remaining}/{limit} appels IA restants aujourd\'hui'**
+  String goalsAiQuotaRemaining(int remaining, int limit);
+
+  /// No description provided for @profileHeroBmiLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'IMC'**
+  String get profileHeroBmiLabel;
+
+  /// No description provided for @profileHeroBmrLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Métabolisme (BMR)'**
+  String get profileHeroBmrLabel;
+
+  /// No description provided for @profileHeroTdeeLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dépense (TDEE)'**
+  String get profileHeroTdeeLabel;
+
+  /// No description provided for @profileGenderLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sexe biologique'**
+  String get profileGenderLabel;
+
+  /// No description provided for @profileActivityLevelLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Niveau d\'activité'**
+  String get profileActivityLevelLabel;
+
+  /// No description provided for @profileHeightCmLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Taille (cm)'**
+  String get profileHeightCmLabel;
+
+  /// No description provided for @profileQuickGoalsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mes Objectifs & Macros'**
+  String get profileQuickGoalsTitle;
+
+  /// No description provided for @profileQuickGoalsSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'{kcal} kcal • P {p}g / G {c}g / L {f}g • Cible {weight} kg'**
+  String profileQuickGoalsSubtitle(
+    int kcal,
+    int p,
+    int c,
+    int f,
+    String weight,
+  );
+
+  /// No description provided for @profileOpenGoalsCta.
+  ///
+  /// In fr, this message translates to:
+  /// **'Zoomer'**
+  String get profileOpenGoalsCta;
+
+  /// No description provided for @profilePasswordRequired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Veuillez saisir votre mot de passe.'**
+  String get profilePasswordRequired;
+
+  /// No description provided for @profilePasswordIncorrect.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe incorrect.'**
+  String get profilePasswordIncorrect;
+
+  /// No description provided for @profileInvalidNumber.
+  ///
+  /// In fr, this message translates to:
+  /// **'Veuillez entrer un nombre valide.'**
+  String get profileInvalidNumber;
+
+  /// No description provided for @profileReauthRequired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour votre sécurité, veuillez vous reconnecter avant de supprimer votre compte.'**
+  String get profileReauthRequired;
+
+  /// No description provided for @ratingPromptMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre avis nous aide énormément à améliorer NutriZen !'**
+  String get ratingPromptMessage;
+
+  /// No description provided for @ratingThanksHigh.
+  ///
+  /// In fr, this message translates to:
+  /// **'Merci ! Touchez ci-dessous pour noter 5★ sur le Play Store.'**
+  String get ratingThanksHigh;
+
+  /// No description provided for @ratingThanksFeedback.
+  ///
+  /// In fr, this message translates to:
+  /// **'Merci pour votre retour ! Nous travaillons chaque jour à améliorer l\'application.'**
+  String get ratingThanksFeedback;
+
+  /// No description provided for @menuFridgeAiLoading.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'IA concocte votre recette Vide-Frigo...'**
+  String get menuFridgeAiLoading;
+
+  /// No description provided for @dashboardDailyHistory.
+  ///
+  /// In fr, this message translates to:
+  /// **'Historique journalier'**
+  String get dashboardDailyHistory;
+
+  /// No description provided for @dashboardLast7Days.
+  ///
+  /// In fr, this message translates to:
+  /// **'7 derniers jours'**
+  String get dashboardLast7Days;
+
+  /// No description provided for @dashboardLongestStreak.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus long'**
+  String get dashboardLongestStreak;
+
+  /// No description provided for @goalsStatusModified.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifié'**
+  String get goalsStatusModified;
 }
 
 class _AppLocalizationsDelegate

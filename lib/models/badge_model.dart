@@ -117,6 +117,28 @@ class BadgeItem {
         return l10n.badgeScanMaster20Title;
       case 'weight_tracker_5':
         return l10n.badgeWeightTracker5Title;
+      case 'hydration_hero_30':
+        return l10n.badgeHydrationHero30Title;
+      case 'nutrition_streak_7':
+        return l10n.badgeNutritionStreak7Title;
+      case 'autophagy_master':
+        return l10n.badgeAutophagyMasterTitle;
+      case 'fasting_hours_100':
+        return l10n.badgeFastingHours100Title;
+      case 'calorie_titan_5000':
+        return l10n.badgeCalorieTitan5000Title;
+      case 'workout_pro_25':
+        return l10n.badgeWorkoutPro25Title;
+      case 'nutri_a_hunter':
+        return l10n.badgeNutriAHunterTitle;
+      case 'streak_60':
+        return l10n.badgeStreak60Title;
+      case 'social_squad_5':
+        return l10n.badgeSocialSquad5Title;
+      case 'social_duel_champ_3':
+        return l10n.badgeSocialDuelChamp3Title;
+      case 'social_cheer':
+        return l10n.badgeSocialCheerTitle;
       default:
         return title;
     }
@@ -178,6 +200,28 @@ class BadgeItem {
         return l10n.badgeScanMaster20Desc;
       case 'weight_tracker_5':
         return l10n.badgeWeightTracker5Desc;
+      case 'hydration_hero_30':
+        return l10n.badgeHydrationHero30Desc;
+      case 'nutrition_streak_7':
+        return l10n.badgeNutritionStreak7Desc;
+      case 'autophagy_master':
+        return l10n.badgeAutophagyMasterDesc;
+      case 'fasting_hours_100':
+        return l10n.badgeFastingHours100Desc;
+      case 'calorie_titan_5000':
+        return l10n.badgeCalorieTitan5000Desc;
+      case 'workout_pro_25':
+        return l10n.badgeWorkoutPro25Desc;
+      case 'nutri_a_hunter':
+        return l10n.badgeNutriAHunterDesc;
+      case 'streak_60':
+        return l10n.badgeStreak60Desc;
+      case 'social_squad_5':
+        return l10n.badgeSocialSquad5Desc;
+      case 'social_duel_champ_3':
+        return l10n.badgeSocialDuelChamp3Desc;
+      case 'social_cheer':
+        return l10n.badgeSocialCheerDesc;
       default:
         return description;
     }
@@ -442,6 +486,106 @@ class BadgeCatalog {
       color: Colors.blueGrey,
       category: BadgeCategory.streak,
       maxProgress: 5,
+    ),
+    // --- NOUVEAUX BADGES V2 ---
+    BadgeItem(
+      id: 'hydration_hero_30',
+      title: 'Héros de l\'Hydratation',
+      description: 'Atteignez votre objectif d\'eau pendant 30 jours.',
+      icon: Icons.waves_rounded,
+      color: Colors.lightBlue.shade700,
+      category: BadgeCategory.nutrition,
+      maxProgress: 30,
+    ),
+    BadgeItem(
+      id: 'nutrition_streak_7',
+      title: 'Assidu Nutrition',
+      description: 'Enregistrez vos repas pendant 7 jours distincts.',
+      icon: Icons.restaurant_menu_rounded,
+      color: Colors.deepOrange.shade400,
+      category: BadgeCategory.nutrition,
+      maxProgress: 7,
+    ),
+    BadgeItem(
+      id: 'autophagy_master',
+      title: 'Maître Autophagie',
+      description: 'Complétez un jeûne de 24 heures ou plus.',
+      icon: Icons.auto_awesome_rounded,
+      color: Colors.teal.shade800,
+      category: BadgeCategory.fasting,
+      maxProgress: 1,
+    ),
+    BadgeItem(
+      id: 'fasting_hours_100',
+      title: 'Centurion du Jeûne',
+      description: 'Cumulez 100 heures de jeûne au total.',
+      icon: Icons.timelapse_rounded,
+      color: Colors.green.shade600,
+      category: BadgeCategory.fasting,
+      maxProgress: 100,
+    ),
+    BadgeItem(
+      id: 'calorie_titan_5000',
+      title: 'Fournaise 5 000',
+      description: 'Brûlez 5 000 kcal cumulées grâce à vos activités.',
+      icon: Icons.whatshot_rounded,
+      color: Colors.red.shade700,
+      category: BadgeCategory.activity,
+      maxProgress: 5000,
+    ),
+    BadgeItem(
+      id: 'workout_pro_25',
+      title: 'Athlète Confirmé',
+      description: 'Enregistrez 25 séances d\'activité physique.',
+      icon: Icons.sports_gymnastics_rounded,
+      color: Colors.purple.shade700,
+      category: BadgeCategory.activity,
+      maxProgress: 25,
+    ),
+    BadgeItem(
+      id: 'nutri_a_hunter',
+      title: 'Chasseur Nutri-Score A',
+      description: 'Scannez 10 produits notés Nutri-Score A.',
+      icon: Icons.verified_rounded,
+      color: Colors.green.shade800,
+      category: BadgeCategory.ecoScan,
+      maxProgress: 10,
+    ),
+    BadgeItem(
+      id: 'streak_60',
+      title: 'Légende 60 Jours',
+      description: 'Maintenez une série de 60 jours de connexion.',
+      icon: Icons.diamond_rounded,
+      color: Colors.amber.shade800,
+      category: BadgeCategory.streak,
+      maxProgress: 60,
+    ),
+    BadgeItem(
+      id: 'social_squad_5',
+      title: 'Escouade NutriZen',
+      description: 'Ajoutez 5 amis dans votre cercle social.',
+      icon: Icons.diversity_3_rounded,
+      color: Colors.blue.shade700,
+      category: BadgeCategory.social,
+      maxProgress: 5,
+    ),
+    BadgeItem(
+      id: 'social_duel_champ_3',
+      title: 'Triple Champion',
+      description: 'Remportez 3 duels contre vos amis.',
+      icon: Icons.emoji_events_outlined,
+      color: Colors.orange.shade800,
+      category: BadgeCategory.social,
+      maxProgress: 3,
+    ),
+    BadgeItem(
+      id: 'social_cheer',
+      title: 'Supporter n°1',
+      description: 'Envoyez un encouragement à un ami.',
+      icon: Icons.volunteer_activism_rounded,
+      color: Colors.pinkAccent,
+      category: BadgeCategory.social,
+      maxProgress: 1,
     ),
   ];
 }

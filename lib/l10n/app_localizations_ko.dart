@@ -1335,7 +1335,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get menuMeal => '식사';
 
   @override
-  String get menuNoInstructions => '조리법 정보가 없습니다.';
+  String get menuNoInstructions => '조리 방법이 없습니다.';
 
   @override
   String get menuShoppingListTitle => '🛒 나의 장보기 목록';
@@ -2795,4 +2795,325 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get fastingStageRegenerationDesc => '자가포식이 최고조에 달해 깊은 세포 재생을 촉진합니다.';
+
+  @override
+  String get badgeHydrationHero30Title => '수분 섭취 히어로';
+
+  @override
+  String get badgeHydrationHero30Desc => '30일 동안 일일 수분 섭취 목표를 달성하세요.';
+
+  @override
+  String get badgeNutritionStreak7Title => '영양 기록 모범생';
+
+  @override
+  String get badgeNutritionStreak7Desc => '서로 다른 7일 동안 식사를 기록하세요.';
+
+  @override
+  String get badgeAutophagyMasterTitle => '자가포식 마스터';
+
+  @override
+  String get badgeAutophagyMasterDesc => '24시간 이상의 단식을 완료하세요.';
+
+  @override
+  String get badgeFastingHours100Title => '단식 100시간 달성';
+
+  @override
+  String get badgeFastingHours100Desc => '누적 100시간의 단식을 달성하세요.';
+
+  @override
+  String get badgeCalorieTitan5000Title => '5,000kcal 버너';
+
+  @override
+  String get badgeCalorieTitan5000Desc => '활동을 통해 누적 5,000kcal를 소모하세요.';
+
+  @override
+  String get badgeWorkoutPro25Title => '베테랑 애슬리트';
+
+  @override
+  String get badgeWorkoutPro25Desc => '운동 세션을 25회 기록하세요.';
+
+  @override
+  String get badgeNutriAHunterTitle => '뉴트리스코어 A 헌터';
+
+  @override
+  String get badgeNutriAHunterDesc => '뉴트리스코어 A 등급 제품을 10개 스캔하세요.';
+
+  @override
+  String get badgeStreak60Title => '60일 연속 레전드';
+
+  @override
+  String get badgeStreak60Desc => '60일 연속 로그인 스트릭을 유지하세요.';
+
+  @override
+  String get badgeSocialSquad5Title => 'NutriZen 스쿼드';
+
+  @override
+  String get badgeSocialSquad5Desc => '소셜 서클에 친구 5명을 추가하세요.';
+
+  @override
+  String get badgeSocialDuelChamp3Title => '트리플 챔피언';
+
+  @override
+  String get badgeSocialDuelChamp3Desc => '친구와의 대결에서 3번 승리하세요.';
+
+  @override
+  String get badgeSocialCheerTitle => '최고의 서포터';
+
+  @override
+  String get badgeSocialCheerDesc => '친구에게 응원 메시지를 보내세요.';
+
+  @override
+  String get paywallSubtitle => 'AI 코치와 함께 목표를 더 빠르게 달성하세요';
+
+  @override
+  String get paywallAutoRenewDisclosure =>
+      '현재 구독 기간이 끝나기 최소 24시간 전에 취소하지 않으면 구독이 자동으로 갱신됩니다. Google Play 설정에서 언제든지 관리하거나 취소할 수 있습니다.';
+
+  @override
+  String get paywallPrivacyLink => '개인정보 처리방침';
+
+  @override
+  String get paywallRestoreSuccess => '프리미엄 구독이 성공적으로 복원되었습니다!';
+
+  @override
+  String get paywallRestoreNone => '이 계정에서 활성화된 구독을 찾을 수 없습니다.';
+
+  @override
+  String get paywallPurchasePending => '구매가 접수되어 확인 대기 중입니다. 곧 액세스가 활성화됩니다.';
+
+  @override
+  String get paywallFairUseNote =>
+      '일일 공정 사용 한도: 텍스트 AI 100회, 사진 AI 30회, 스캔 AI 50회';
+
+  @override
+  String get subFeatureScanFree => '하루 5회 AI 스캔 분석 (무료)';
+
+  @override
+  String get subFeatureScanVip => '하루 50회 AI 스캔 분석 + 상세 리포트';
+
+  @override
+  String get subFeatureAiTextVip => '하루 100회 AI 호출 (공정 사용)';
+
+  @override
+  String get subFeatureAiPhotoVip => '하루 30회 사진 분석';
+
+  @override
+  String get aiDisclaimerText =>
+      'AI의 추정치와 조언은 참고용이며 전문적인 의학적 또는 영양학적 조언을 대체하지 않습니다.';
+
+  @override
+  String get medicalDisclaimerBody =>
+      'NutriZen은 정보 제공 목적으로만 영양, 운동 및 추적 정보를 제공합니다. 이는 의학적 조언, 진단 또는 치료가 아닙니다. 식단 변경, 단식 또는 운동 프로그램 시작 전에 의료 전문가와 상담하세요.';
+
+  @override
+  String get aiErrorNetworkOrMaintenance =>
+      'AI 서비스를 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도해 주세요.';
+
+  @override
+  String get aiErrorUpdateRequired => 'AI 코치를 계속 사용하려면 앱을 업데이트해 주세요.';
+
+  @override
+  String get socialTiedLabel => '동점 🤝';
+
+  @override
+  String get socialNoActiveDuelsTitle => '진행 중인 대결이 없습니다';
+
+  @override
+  String get socialNoActiveDuelsSubtitle => '친구에게 도전해 동기부여를 높여보세요!';
+
+  @override
+  String get socialLaunchDuelCta => '대결 시작';
+
+  @override
+  String get socialCancelDuel => '초대 취소';
+
+  @override
+  String get socialDuelCancelled => '대결 초대가 취소되었습니다.';
+
+  @override
+  String get socialRemoveFriend => '친구 삭제';
+
+  @override
+  String socialRemoveFriendConfirm(String name) {
+    return '$name님을 친구 목록에서 삭제하시겠습니까?';
+  }
+
+  @override
+  String get socialFriendRemoved => '친구 목록에서 삭제되었습니다.';
+
+  @override
+  String get socialBlockedUsersTitle => '차단된 사용자';
+
+  @override
+  String get socialNoBlockedUsers => '차단된 사용자가 없습니다.';
+
+  @override
+  String get socialUnblockAction => '차단 해제';
+
+  @override
+  String get socialUserUnblocked => '차단이 해제되었습니다.';
+
+  @override
+  String get socialViewProfile => '프로필 보기';
+
+  @override
+  String get socialStepsUnitShort => '걸음';
+
+  @override
+  String get socialDaysShort => '일';
+
+  @override
+  String socialTimeLeftDaysHours(int days, int hours) {
+    return '$days일 $hours시간 남음';
+  }
+
+  @override
+  String socialTimeLeftHours(int hours) {
+    return '$hours시간 남음';
+  }
+
+  @override
+  String get socialTimeEndingSoon => '곧 종료';
+
+  @override
+  String get socialInvalidTargetError => '0보다 큰 목표 값을 입력하세요.';
+
+  @override
+  String get socialEncourageError => '지금은 응원을 보낼 수 없습니다.';
+
+  @override
+  String get socialLikeError => '좋아요를 업데이트할 수 없습니다.';
+
+  @override
+  String get socialProactiveTitle => '응원 알림 🤝';
+
+  @override
+  String socialProactiveBody(String name) {
+    return '$name님이 3일 동안 활동이 없습니다. 응원의 힘을 보내주세요!';
+  }
+
+  @override
+  String get socialDefaultFriendName => 'NutriZen 친구';
+
+  @override
+  String get socialYouLabel => '나';
+
+  @override
+  String get goalsFocusHeaderTitle => '목표 집중 보기';
+
+  @override
+  String goalsEstimatedDate(String date) {
+    return '예상 목표 달성일: $date경';
+  }
+
+  @override
+  String goalsWeightRemaining(String kg) {
+    return '$kg kg 남음';
+  }
+
+  @override
+  String get goalsWeightReachedBanner => '목표 체중을 달성했습니다! 🎉';
+
+  @override
+  String get goalsMacroBalanceTitle => '영양소 비율 (탄단지)';
+
+  @override
+  String goalsMacroCaloriesCheck(int macroKcal, int targetKcal) {
+    return '영양소 합계: $macroKcal kcal (목표: $targetKcal kcal)';
+  }
+
+  @override
+  String get goalsPresetBalanced => '균형 식단';
+
+  @override
+  String get goalsPresetHighProtein => '고단백';
+
+  @override
+  String get goalsPresetLowCarb => '저탄수화물';
+
+  @override
+  String get goalsAutoRecalcButton => '자동 계산 (TDEE)';
+
+  @override
+  String get goalsAutoRecalcDone => '프로필을 바탕으로 목표를 다시 계산했습니다!';
+
+  @override
+  String get goalsInvalidPositiveNumber => '유효한 값(> 0)을 입력하세요';
+
+  @override
+  String goalsAiQuotaRemaining(int remaining, int limit) {
+    return '오늘 남은 AI 호출: $remaining/$limit';
+  }
+
+  @override
+  String get profileHeroBmiLabel => 'BMI';
+
+  @override
+  String get profileHeroBmrLabel => '기초대사량 (BMR)';
+
+  @override
+  String get profileHeroTdeeLabel => '일일 소비량 (TDEE)';
+
+  @override
+  String get profileGenderLabel => '성별';
+
+  @override
+  String get profileActivityLevelLabel => '활동 수준';
+
+  @override
+  String get profileHeightCmLabel => '키 (cm)';
+
+  @override
+  String get profileQuickGoalsTitle => '내 목표 & 영양소';
+
+  @override
+  String profileQuickGoalsSubtitle(
+    int kcal,
+    int p,
+    int c,
+    int f,
+    String weight,
+  ) {
+    return '$kcal kcal • 단 ${p}g / 탄 ${c}g / 지 ${f}g • 목표 $weight kg';
+  }
+
+  @override
+  String get profileOpenGoalsCta => '자세히 보기';
+
+  @override
+  String get profilePasswordRequired => '비밀번호를 입력해 주세요.';
+
+  @override
+  String get profilePasswordIncorrect => '비밀번호가 올바르지 않습니다.';
+
+  @override
+  String get profileInvalidNumber => '유효한 숫자를 입력해 주세요.';
+
+  @override
+  String get profileReauthRequired => '보안을 위해 계정을 삭제하기 전에 다시 로그인해 주세요.';
+
+  @override
+  String get ratingPromptMessage => '여러분의 소중한 의견이 NutriZen을 개선하는 데 큰 힘이 됩니다!';
+
+  @override
+  String get ratingThanksHigh => '감사합니다! 아래를 눌러 Play 스토어에서 별점 5★를 남겨주세요.';
+
+  @override
+  String get ratingThanksFeedback =>
+      '소중한 의견 감사합니다! 더 나은 앱을 만들기 위해 매일 노력하고 있습니다.';
+
+  @override
+  String get menuFridgeAiLoading => 'AI가 냉장고 파먹기 레시피를 만들고 있습니다...';
+
+  @override
+  String get dashboardDailyHistory => '일일 기록';
+
+  @override
+  String get dashboardLast7Days => '최근 7일';
+
+  @override
+  String get dashboardLongestStreak => '최장 기록';
+
+  @override
+  String get goalsStatusModified => '수정됨';
 }

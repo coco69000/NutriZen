@@ -1335,7 +1335,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get menuMeal => '食事';
 
   @override
-  String get menuNoInstructions => '作り方の手順がありません。';
+  String get menuNoInstructions => '手順がありません。';
 
   @override
   String get menuShoppingListTitle => '🛒 マイ買い物リスト';
@@ -2792,4 +2792,324 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get fastingStageRegenerationDesc => 'オートファジーが最大化し、深い細胞再生が促進されます。';
+
+  @override
+  String get badgeHydrationHero30Title => '水分補給ヒーロー';
+
+  @override
+  String get badgeHydrationHero30Desc => '30日間、1日の水分補給目標を達成しましょう。';
+
+  @override
+  String get badgeNutritionStreak7Title => '栄養記録マスター';
+
+  @override
+  String get badgeNutritionStreak7Desc => '7日間にわたって食事を記録しましょう。';
+
+  @override
+  String get badgeAutophagyMasterTitle => 'オートファジーの達人';
+
+  @override
+  String get badgeAutophagyMasterDesc => '24時間以上の断食を完了しましょう。';
+
+  @override
+  String get badgeFastingHours100Title => '断食100時間達成';
+
+  @override
+  String get badgeFastingHours100Desc => '合計100時間の断食を達成しましょう。';
+
+  @override
+  String get badgeCalorieTitan5000Title => '5,000kcal バーナー';
+
+  @override
+  String get badgeCalorieTitan5000Desc => 'アクティビティで累計5,000kcalを消費しましょう。';
+
+  @override
+  String get badgeWorkoutPro25Title => 'ベテランアスリート';
+
+  @override
+  String get badgeWorkoutPro25Desc => '運動セッションを25回記録しましょう。';
+
+  @override
+  String get badgeNutriAHunterTitle => 'ニュートリスコアAハンター';
+
+  @override
+  String get badgeNutriAHunterDesc => 'ニュートリスコアAの商品を10個スキャンしましょう。';
+
+  @override
+  String get badgeStreak60Title => '60日連続レジェンド';
+
+  @override
+  String get badgeStreak60Desc => '60日連続でログインを維持しましょう。';
+
+  @override
+  String get badgeSocialSquad5Title => 'NutriZen スクワッド';
+
+  @override
+  String get badgeSocialSquad5Desc => 'ソーシャルサークルに友達を5人追加しましょう。';
+
+  @override
+  String get badgeSocialDuelChamp3Title => 'トリプルチャンピオン';
+
+  @override
+  String get badgeSocialDuelChamp3Desc => '友達とのデュエルで3勝しましょう。';
+
+  @override
+  String get badgeSocialCheerTitle => '一番のサポーター';
+
+  @override
+  String get badgeSocialCheerDesc => '友達に応援メッセージを送りましょう。';
+
+  @override
+  String get paywallSubtitle => 'AIコーチと一緒により早く目標を達成しましょう';
+
+  @override
+  String get paywallAutoRenewDisclosure =>
+      '現在の期間終了の24時間前までにキャンセルしない限り、サブスクリプションは自動更新されます。Google Playの設定からいつでも管理・キャンセルできます。';
+
+  @override
+  String get paywallPrivacyLink => 'プライバシー';
+
+  @override
+  String get paywallRestoreSuccess => 'プレミアムサブスクリプションを復元しました！';
+
+  @override
+  String get paywallRestoreNone => 'このアカウントで有効なサブスクリプションは見つかりませんでした。';
+
+  @override
+  String get paywallPurchasePending => '購入が記録され確認待ちです。まもなくアクセスが有効になります。';
+
+  @override
+  String get paywallFairUseNote =>
+      '1日のフェアユース上限：テキストAI 100回、写真AI 30回、スキャンAI 50回';
+
+  @override
+  String get subFeatureScanFree => '1日5回のAIスキャン分析（無料）';
+
+  @override
+  String get subFeatureScanVip => '1日50回のAIスキャン分析＋詳細レポート';
+
+  @override
+  String get subFeatureAiTextVip => '1日100回のAIコール（フェアユース）';
+
+  @override
+  String get subFeatureAiPhotoVip => '1日30回の写真分析';
+
+  @override
+  String get aiDisclaimerText =>
+      'AIによる推定値やアドバイスは参考情報であり、医師や栄養士による専門的な助言に代わるものではありません。';
+
+  @override
+  String get medicalDisclaimerBody =>
+      'NutriZenは情報提供のみを目的として栄養・運動・記録データを提供します。医療上の助言、診断、治療ではありません。食事の変更、断食、運動プログラムの開始前に医療専門家にご相談ください。';
+
+  @override
+  String get aiErrorNetworkOrMaintenance =>
+      'AIサービスが一時的に利用できません。しばらくしてからもう一度お試しください。';
+
+  @override
+  String get aiErrorUpdateRequired => 'AIコーチを引き続き利用するにはアプリを更新してください。';
+
+  @override
+  String get socialTiedLabel => '引き分け 🤝';
+
+  @override
+  String get socialNoActiveDuelsTitle => '進行中のデュエルはありません';
+
+  @override
+  String get socialNoActiveDuelsSubtitle => '友達に挑戦してモチベーションを上げましょう！';
+
+  @override
+  String get socialLaunchDuelCta => 'デュエルを開始';
+
+  @override
+  String get socialCancelDuel => '招待をキャンセル';
+
+  @override
+  String get socialDuelCancelled => 'デュエルの招待をキャンセルしました。';
+
+  @override
+  String get socialRemoveFriend => '友達を削除';
+
+  @override
+  String socialRemoveFriendConfirm(String name) {
+    return '$nameさんを友達リストから削除してもよろしいですか？';
+  }
+
+  @override
+  String get socialFriendRemoved => '友達リストから削除しました。';
+
+  @override
+  String get socialBlockedUsersTitle => 'ブロック中のユーザー';
+
+  @override
+  String get socialNoBlockedUsers => 'ブロック中のユーザーはいません。';
+
+  @override
+  String get socialUnblockAction => 'ブロック解除';
+
+  @override
+  String get socialUserUnblocked => 'ブロックを解除しました。';
+
+  @override
+  String get socialViewProfile => 'プロフィールを見る';
+
+  @override
+  String get socialStepsUnitShort => '歩';
+
+  @override
+  String get socialDaysShort => '日';
+
+  @override
+  String socialTimeLeftDaysHours(int days, int hours) {
+    return '残り $days日 $hours時間';
+  }
+
+  @override
+  String socialTimeLeftHours(int hours) {
+    return '残り $hours時間';
+  }
+
+  @override
+  String get socialTimeEndingSoon => 'まもなく終了';
+
+  @override
+  String get socialInvalidTargetError => '0より大きい目標値を入力してください。';
+
+  @override
+  String get socialEncourageError => '現在応援を送信できません。';
+
+  @override
+  String get socialLikeError => 'いいねを更新できませんでした。';
+
+  @override
+  String get socialProactiveTitle => 'プロアクティブサポート 🤝';
+
+  @override
+  String socialProactiveBody(String name) {
+    return '$nameさんが3日間活動していないようです。応援を送りましょう！';
+  }
+
+  @override
+  String get socialDefaultFriendName => 'NutriZen フレンド';
+
+  @override
+  String get socialYouLabel => 'あなた';
+
+  @override
+  String get goalsFocusHeaderTitle => '目標フォーカス';
+
+  @override
+  String goalsEstimatedDate(String date) {
+    return '目標達成予定：$date頃';
+  }
+
+  @override
+  String goalsWeightRemaining(String kg) {
+    return '残り $kg kg';
+  }
+
+  @override
+  String get goalsWeightReachedBanner => '目標体重を達成しました！🎉';
+
+  @override
+  String get goalsMacroBalanceTitle => 'PFCバランス';
+
+  @override
+  String goalsMacroCaloriesCheck(int macroKcal, int targetKcal) {
+    return 'マクロ合計：$macroKcal kcal（目標：$targetKcal kcal）';
+  }
+
+  @override
+  String get goalsPresetBalanced => 'バランス型';
+
+  @override
+  String get goalsPresetHighProtein => '高タンパク';
+
+  @override
+  String get goalsPresetLowCarb => '低糖質';
+
+  @override
+  String get goalsAutoRecalcButton => '自動計算 (TDEE)';
+
+  @override
+  String get goalsAutoRecalcDone => 'プロフィールから目標を再計算しました！';
+
+  @override
+  String get goalsInvalidPositiveNumber => '有効な数値（0より大）を入力してください';
+
+  @override
+  String goalsAiQuotaRemaining(int remaining, int limit) {
+    return '本日のAI残り回数：$remaining/$limit';
+  }
+
+  @override
+  String get profileHeroBmiLabel => 'BMI';
+
+  @override
+  String get profileHeroBmrLabel => '基礎代謝 (BMR)';
+
+  @override
+  String get profileHeroTdeeLabel => '消費カロリー (TDEE)';
+
+  @override
+  String get profileGenderLabel => '性別';
+
+  @override
+  String get profileActivityLevelLabel => '活動レベル';
+
+  @override
+  String get profileHeightCmLabel => '身長 (cm)';
+
+  @override
+  String get profileQuickGoalsTitle => 'マイ目標＆マクロ';
+
+  @override
+  String profileQuickGoalsSubtitle(
+    int kcal,
+    int p,
+    int c,
+    int f,
+    String weight,
+  ) {
+    return '$kcal kcal • P ${p}g / C ${c}g / F ${f}g • 目標 $weight kg';
+  }
+
+  @override
+  String get profileOpenGoalsCta => '詳細を見る';
+
+  @override
+  String get profilePasswordRequired => 'パスワードを入力してください。';
+
+  @override
+  String get profilePasswordIncorrect => 'パスワードが正しくありません。';
+
+  @override
+  String get profileInvalidNumber => '有効な数値を入力してください。';
+
+  @override
+  String get profileReauthRequired => 'セキュリティのため、アカウントを削除する前に再度ログインしてください。';
+
+  @override
+  String get ratingPromptMessage => 'あなたのご意見がNutriZenの改善にとても役立ちます！';
+
+  @override
+  String get ratingThanksHigh => 'ありがとうございます！下をタップしてPlayストアで5★評価をお願いします。';
+
+  @override
+  String get ratingThanksFeedback => 'ご意見ありがとうございます！アプリの改善に日々取り組んでいます。';
+
+  @override
+  String get menuFridgeAiLoading => 'AIが冷蔵庫の残り物レシピを作成中...';
+
+  @override
+  String get dashboardDailyHistory => '日別履歴';
+
+  @override
+  String get dashboardLast7Days => '過去7日間';
+
+  @override
+  String get dashboardLongestStreak => '最長記録';
+
+  @override
+  String get goalsStatusModified => '更新済み';
 }

@@ -98,17 +98,34 @@ service cloud.firestore {
       );
       allow create: if isAuthenticated()
         && request.resource.data.creatorUid == request.auth.uid
-        && request.resource.data.status == 'pending';
+        && request.resource.data.opponentUid is string
+        && request.resource.data.opponentUid != request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.targetValue is number
+        && request.resource.data.targetValue > 0
+        && (!('creatorScore' in request.resource.data) || request.resource.data.creatorScore == 0)
+        && (!('opponentScore' in request.resource.data) || request.resource.data.opponentScore == 0)
+        && (!('winnerUid' in request.resource.data) || request.resource.data.winnerUid == null);
       allow update: if isAuthenticated() && (
         request.auth.uid == resource.data.creatorUid ||
         request.auth.uid == resource.data.opponentUid
       ) && !('creatorScore' in request.resource.data.diff(resource.data).affectedKeys())
         && !('opponentScore' in request.resource.data.diff(resource.data).affectedKeys())
-        && !('winnerUid' in request.resource.data.diff(resource.data).affectedKeys());
-      allow delete: if isAuthenticated() && (
-        request.auth.uid == resource.data.creatorUid ||
-        request.auth.uid == resource.data.opponentUid
-      );
+        && !('winnerUid' in request.resource.data.diff(resource.data).affectedKeys())
+        && !('creatorUid' in request.resource.data.diff(resource.data).affectedKeys())
+        && !('opponentUid' in request.resource.data.diff(resource.data).affectedKeys())
+        && !('targetValue' in request.resource.data.diff(resource.data).affectedKeys())
+        && !('type' in request.resource.data.diff(resource.data).affectedKeys())
+        && !('wager' in request.resource.data.diff(resource.data).affectedKeys())
+        && (
+          // Seul l'adversaire peut accepter un duel en attente (et ajuster startDate/endDate au moment de l'acceptation)
+          (resource.data.status == 'pending' && request.resource.data.status == 'active' && request.auth.uid == resource.data.opponentUid)
+          // L'un ou l'autre peut refuser/annuler un duel en attente ou abandonner
+          || (request.resource.data.status == 'declined' && resource.data.status in ['pending', 'active'])
+        );
+      allow delete: if isAuthenticated()
+        && resource.data.status == 'pending'
+        && request.auth.uid == resource.data.creatorUid;
     }
 
     // Fil d'actualité Social (likes gérés par Cloud Function toggleFeedLike)

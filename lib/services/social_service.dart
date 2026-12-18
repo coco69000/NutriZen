@@ -26,6 +26,13 @@ class SocialFriend {
     required this.lastActive,
   });
 
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || (other is SocialFriend && other.uid == uid);
+
+  @override
+  int get hashCode => uid.hashCode;
+
   factory SocialFriend.fromFirestore(Map<String, dynamic> data, String id) {
     return SocialFriend(
       uid: id,
@@ -140,6 +147,10 @@ class SocialChallenge {
 
   String get unit => type.unit;
 
+  String localizedUnit(AppLocalizations l10n) => type.localizedUnit(l10n);
+
+  String localizedLabel(AppLocalizations l10n) => type.localizedLabel(l10n);
+
   String get typeLabel {
     switch (type) {
       case ChallengeType.steps:
@@ -210,10 +221,20 @@ class SocialService {
 
   SocialService({
     required this.userId,
-    required NotificationService notificationService,
-    required LongTermMemoryService memoryService,
-  }) : _notificationService = notificationService,
-       _memoryService = memoryService;
+    NotificationService? notificationService,
+    LongTermMemoryService? memoryService,
+  }) : _notificationService = notificationService ?? NotificationService(),
+       _memoryService = memoryService ?? LongTermMemoryService();
+
+  AppLocalizations _resolveL10n() {
+    return lookupAppLocalizations(
+      AppLocalizations.supportedLocales.firstWhere(
+        (l) =>
+            l.languageCode == PlatformDispatcher.instance.locale.languageCode,
+        orElse: () => const Locale('en'),
+      ),
+    );
+  }
 
   Future<Set<String>> getBlockedUserIds() async {
     if (userId.isEmpty) return {};
@@ -226,21 +247,82 @@ class SocialService {
     }
   }
 
-  Future<void> blockUser(String targetUid) async {
+  Future<List<Map<String, String>>> getBlockedUsers() async {
+    if (userId.isEmpty) return [];
+    try {
+      final snap =
+          await _db.collection('users').doc(userId).collection('blocked').get();
+      final fallbackName = _resolveL10n().socialDefaultFriendName;
+      return snap.docs.map((d) {
+        final data = d.data();
+        final name = (data['displayName'] ?? '').toString().trim();
+        return {
+          'uid': d.id,
+          'displayName': name.isNotEmpty ? name : fallbackName,
+        };
+      }).toList();
+    } catch (e) {
+      debugPrint('Erreur chargement utilisateurs bloqués: $e');
+      return [];
+    }
+  }
+
+  Future<void> unblockUser(String targetUid) async {
     if (userId.isEmpty || targetUid.isEmpty) return;
     await _db
         .collection('users')
         .doc(userId)
         .collection('blocked')
         .doc(targetUid)
-        .set({'blockedAt': FieldValue.serverTimestamp()});
-    // Retirer également des amis
+        .delete();
+  }
+
+  Future<void> removeFriend(String friendUid) async {
+    if (userId.isEmpty || friendUid.isEmpty) return;
     await _db
         .collection('users')
         .doc(userId)
         .collection('friends')
-        .doc(targetUid)
+        .doc(friendUid)
         .delete();
+  }
+
+  Future<void> blockUser(String targetUid, {String displayName = ''}) async {
+    if (userId.isEmpty || targetUid.isEmpty) return;
+    await _db
+        .collection('users')
+        .doc(userId)
+        .collection('blocked')
+        .doc(targetUid)
+        .set({
+          'blockedAt': FieldValue.serverTimestamp(),
+          if (displayName.isNotEmpty) 'displayName': displayName,
+        });
+    // Retirer également des amis
+    await removeFriend(targetUid);
+    // Décliner les duels actifs ou en attente avec l'utilisateur bloqué
+    try {
+      final asCreator =
+          await _db
+              .collection('challenges')
+              .where('creatorUid', isEqualTo: userId)
+              .where('opponentUid', isEqualTo: targetUid)
+              .get();
+      final asOpponent =
+          await _db
+              .collection('challenges')
+              .where('creatorUid', isEqualTo: targetUid)
+              .where('opponentUid', isEqualTo: userId)
+              .get();
+      for (final doc in [...asCreator.docs, ...asOpponent.docs]) {
+        final status = doc.data()['status'];
+        if (status == 'pending' || status == 'active') {
+          await doc.reference.update({'status': ChallengeStatus.declined.name});
+        }
+      }
+    } catch (e) {
+      debugPrint('Nettoyage duels après blocage: $e');
+    }
   }
 
   /// Ajoute un ami par pseudo, e-mail ou UID via Cloud Function sécurisée (avec fallback public_profiles)
@@ -343,50 +425,37 @@ class SocialService {
       if (friendIds.isEmpty) return [];
 
       final List<SocialFriend> friends = [];
+      final defaultFriendName = _resolveL10n().socialDefaultFriendName;
       for (var i = 0; i < friendIds.length; i += 30) {
         final chunk = friendIds.sublist(
           i,
           i + 30 > friendIds.length ? friendIds.length : i + 30,
         );
-        final pubQuery =
-            await _db
-                .collection('public_profiles')
-                .where(FieldPath.documentId, whereIn: chunk)
-                .get();
-
         final foundIds = <String>{};
-        for (var doc in pubQuery.docs) {
-          foundIds.add(doc.id);
-          final d = doc.data();
-          if (d['privacyFriends'] == true || d['privacyWorld'] == true) {
-            friends.add(SocialFriend.fromFirestore(d, doc.id));
-          } else {
-            // L'ami n'a pas activé le partage de ses stats : n'afficher que son nom
-            friends.add(
-              SocialFriend(
-                uid: doc.id,
-                displayName:
-                    (d['displayName'] ??
-                            friendDocsMap[doc.id]?['displayName'] ??
-                            'Ami NutriZen')
-                        .toString(),
-                currentSteps: 0,
-                targetSteps: 10000,
-                caloriesBurned: 0,
-                currentWeight: 70.0,
-                lastActive: DateTime.now(),
-              ),
-            );
+        try {
+          // Filtre explicite privacyFriends == true pour respecter les règles Firestore
+          final pubQuery =
+              await _db
+                  .collection('public_profiles')
+                  .where(FieldPath.documentId, whereIn: chunk)
+                  .where('privacyFriends', isEqualTo: true)
+                  .get();
+
+          for (var doc in pubQuery.docs) {
+            foundIds.add(doc.id);
+            friends.add(SocialFriend.fromFirestore(doc.data(), doc.id));
           }
+        } catch (e) {
+          debugPrint("Fallback amis privés (chunk): $e");
         }
-        // Fallback si l'ami n'a pas encore de public_profile
+        // Fallback pour les amis qui n'ont pas activé le partage ou sans public_profile
         for (final id in chunk) {
           if (!foundIds.contains(id)) {
             friends.add(
               SocialFriend(
                 uid: id,
                 displayName:
-                    (friendDocsMap[id]?['displayName'] ?? 'Ami NutriZen')
+                    (friendDocsMap[id]?['displayName'] ?? defaultFriendName)
                         .toString(),
                 currentSteps: 0,
                 targetSteps: 10000,
@@ -455,7 +524,10 @@ class SocialService {
       await _notificationService.showInstantNotification(
         id: notificationId,
         title: l10n.notifDuelCreatedTitle,
-        body: l10n.notifDuelCreatedBody(opponentName, type.localizedLabel(l10n)),
+        body: l10n.notifDuelCreatedBody(
+          opponentName,
+          type.localizedLabel(l10n),
+        ),
       );
 
       return docRef.id;
@@ -467,17 +539,25 @@ class SocialService {
 
   Future<void> acceptDuel(String challengeId) async {
     try {
-      await _db.collection('challenges').doc(challengeId).update({
+      final docRef = _db.collection('challenges').doc(challengeId);
+      final snap = await docRef.get();
+      final now = DateTime.now();
+      Duration originalDuration = const Duration(days: 7);
+      if (snap.exists) {
+        final data = snap.data() ?? {};
+        final oldStart = (data['startDate'] as Timestamp?)?.toDate();
+        final oldEnd = (data['endDate'] as Timestamp?)?.toDate();
+        if (oldStart != null && oldEnd != null && oldEnd.isAfter(oldStart)) {
+          originalDuration = oldEnd.difference(oldStart);
+        }
+      }
+      await docRef.update({
         'status': ChallengeStatus.active.name,
+        'startDate': Timestamp.fromDate(now),
+        'endDate': Timestamp.fromDate(now.add(originalDuration)),
       });
 
-      final l10n = lookupAppLocalizations(
-        AppLocalizations.supportedLocales.firstWhere(
-          (l) =>
-              l.languageCode == PlatformDispatcher.instance.locale.languageCode,
-          orElse: () => const Locale('en'),
-        ),
-      );
+      final l10n = _resolveL10n();
       await _notificationService.showInstantNotification(
         id: challengeId.hashCode.abs() % 100000,
         title: l10n.notifDuelAcceptedTitle,
@@ -495,6 +575,14 @@ class SocialService {
       });
     } catch (e) {
       debugPrint("Erreur refus duel: $e");
+    }
+  }
+
+  Future<void> cancelDuel(String challengeId) async {
+    try {
+      await _db.collection('challenges').doc(challengeId).delete();
+    } catch (e) {
+      debugPrint("Erreur annulation duel: $e");
     }
   }
 
@@ -656,9 +744,12 @@ class SocialService {
     }
   }
 
-  Future<void> checkFriendsInactivity() async {
-    final friends = await getFriends();
+  Future<void> checkFriendsInactivity({
+    List<SocialFriend>? cachedFriends,
+  }) async {
+    final friends = cachedFriends ?? await getFriends();
     final now = DateTime.now();
+    final l10n = _resolveL10n();
     for (var friend in friends) {
       final daysInactive = now.difference(friend.lastActive).inDays;
       if (daysInactive >= 3) {
@@ -671,9 +762,8 @@ class SocialService {
           final notificationId = 'friend_${friend.uid}'.hashCode.abs() % 100000;
           await _notificationService.showInstantNotification(
             id: notificationId,
-            title: "Soutien Proactif 🤝",
-            body:
-                "${friend.displayName} semble inactif depuis 3j. Envoyez-lui de la force !",
+            title: l10n.socialProactiveTitle,
+            body: l10n.socialProactiveBody(friend.displayName),
           );
           await _memoryService.recordAdvice('friend_inactivity_${friend.uid}');
         }
@@ -702,32 +792,36 @@ class SocialService {
   }
 
   /// Envoie de la force (FCM Push au destinataire + confirmation locale) (Point 66)
-  Future<void> sendEncouragement(String friendUid, String friendName) async {
+  Future<bool> sendEncouragement(String friendUid, String friendName) async {
+    bool sent = false;
     try {
-      await _functions.httpsCallable('sendEncouragementPush').call({
+      final res = await _functions.httpsCallable('sendEncouragementPush').call({
         'friendUid': friendUid,
         'clientBuildNumber': CURRENT_APP_BUILD_NUMBER,
       });
+      if (res.data is Map) {
+        sent = res.data['sent'] != false;
+      } else {
+        sent = true;
+      }
     } catch (e) {
       GlobalSecurityHandler.handleFunctionsError(e);
       debugPrint("Erreur envoi push encouragement: $e");
+      return false;
     }
+
+    if (!sent) return false;
 
     final notificationId =
         'enc_${friendUid}_${DateTime.now().millisecondsSinceEpoch}'.hashCode
             .abs() %
         100000;
-    final l10n = lookupAppLocalizations(
-      AppLocalizations.supportedLocales.firstWhere(
-        (l) =>
-            l.languageCode == PlatformDispatcher.instance.locale.languageCode,
-        orElse: () => const Locale('en'),
-      ),
-    );
+    final l10n = _resolveL10n();
     await _notificationService.showInstantNotification(
       id: notificationId,
       title: l10n.notifEncouragementSentTitle,
       body: l10n.notifEncouragementSentBody(friendName),
     );
+    return true;
   }
 }

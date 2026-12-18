@@ -1233,6 +1233,7 @@ class ActivityEntry {
   final String activityType;
   final DateTime timestamp;
   final bool isAiEstimated;
+  final int? steps;
 
   ActivityEntry({
     String? id,
@@ -1242,6 +1243,7 @@ class ActivityEntry {
     required this.activityType,
     required this.timestamp,
     this.isAiEstimated = false,
+    this.steps,
   }) : id = id ?? uuid.v4();
 
   Map<String, dynamic> toFirestore() => {
@@ -1252,6 +1254,7 @@ class ActivityEntry {
     'activityType': activityType,
     'timestamp': Timestamp.fromDate(timestamp),
     'isAiEstimated': isAiEstimated,
+    if (steps != null) 'steps': steps,
   };
 
   factory ActivityEntry.fromFirestore(
@@ -1264,7 +1267,8 @@ class ActivityEntry {
     duration: Duration(seconds: json['durationSeconds']),
     activityType: json['activityType'],
     timestamp: (json['timestamp'] as Timestamp).toDate(),
-    isAiEstimated: json['isAiEstimated'],
+    isAiEstimated: json['isAiEstimated'] ?? false,
+    steps: (json['steps'] as num?)?.toInt(),
   );
 }
 
@@ -1990,12 +1994,15 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       if (result.data['success'] == true) {
         final awarded = List<String>.from(result.data['awarded'] ?? []);
         if (awarded.isNotEmpty && mounted) {
-          final catalog = {for (var b in BadgeCatalog.allBadges) b.id: b.title};
+          final l10n = AppLocalizations.of(context)!;
+          final catalog = {
+            for (var b in BadgeCatalog.allBadges) b.id: b.localizedTitle(l10n),
+          };
           final titles = awarded.map((id) => catalog[id] ?? id).join(', ');
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                AppLocalizations.of(context)!.badgesNewUnlocked(titles),
+                l10n.badgesNewUnlocked(titles),
               ),
               backgroundColor: Colors.amber.shade700,
             ),
@@ -2334,6 +2341,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
           activityType: 'Marche_Auto',
           timestamp: existingStepEntry.timestamp,
           isAiEstimated: false,
+          steps: steps,
         );
         await _firestoreService.setDocument(
           'activities',
@@ -2353,6 +2361,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
         activityType: 'Marche_Auto',
         timestamp: DateTime.now(),
         isAiEstimated: false,
+        steps: steps,
       );
       await _firestoreService.addDocument(
         'activities',
@@ -5679,6 +5688,7 @@ class _DashboardTabState extends State<DashboardTab>
         builder:
             (routeContext) => GoalsTab(
               currentGoals: widget.currentGoals,
+              userProfile: widget.userProfile,
               updateGoals: (newGoals) async {
                 if (widget.onUpdateGoals != null) {
                   await widget.onUpdateGoals!(newGoals);
@@ -5727,7 +5737,7 @@ class _DashboardTabState extends State<DashboardTab>
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    'Historique journalier',
+                    AppLocalizations.of(context)!.dashboardDailyHistory,
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -6366,7 +6376,7 @@ class _DashboardTabState extends State<DashboardTab>
             activeFastingWidget,
             if (recentSessions.isNotEmpty) ...[
               Text(
-                '7 derniers jours',
+                AppLocalizations.of(context)!.dashboardLast7Days,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 10),
@@ -6385,7 +6395,7 @@ class _DashboardTabState extends State<DashboardTab>
                   ),
                   _ImpactStat(
                     score: _formatDuration(longestFast),
-                    label: 'Plus long',
+                    label: AppLocalizations.of(context)!.dashboardLongestStreak,
                     color: Colors.blue.shade600,
                   ),
                 ],
@@ -14489,7 +14499,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       _editableGoals.weightGoalType = 'maintain';
     }
 
-    _updateGoalsFromProfile();
+    // Synchroniser les contrôleurs sans écraser les objectifs personnalisés de l'utilisateur
+    _targetCaloriesController.text = _editableGoals.targetCalories.toString();
+    _targetProteinsController.text = _editableGoals.targetProteins.toStringAsFixed(0);
+    _targetCarbsController.text = _editableGoals.targetCarbs.toStringAsFixed(0);
+    _targetFatsController.text = _editableGoals.targetFats.toStringAsFixed(0);
+    _targetWaterController.text = _editableGoals.targetWater.toStringAsFixed(1);
   }
 
   @override
@@ -14515,9 +14530,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
     final weight =
         parseLocalizedDouble(_weightController.text) ?? _editableProfile.weight;
-    final bodyFatPercentage =
-        parseLocalizedDouble(_bodyFatController.text) ??
-        _editableProfile.bodyFatPercentage;
+    final bodyFatPercentage = parseLocalizedDouble(_bodyFatController.text);
     final height =
         parseLocalizedDouble(_heightController.text) ?? _editableProfile.height;
     final age = int.tryParse(_ageController.text) ?? _editableProfile.age;
@@ -14526,6 +14539,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       weight: weight,
       height: height,
       age: age,
+      bodyFatPercentage: bodyFatPercentage ?? _editableProfile.bodyFatPercentage,
     );
 
     final double bmi = height > 0 ? weight / pow(height / 100, 2) : 22.0;
@@ -14631,7 +14645,10 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         targetProteins: targetProteins.clamp(0, double.infinity),
         targetFats: targetFats.clamp(0, double.infinity),
         targetCarbs: targetCarbs.clamp(0, double.infinity),
-        weeklyEnergyExpenditureGoal: 2500.0,
+        weeklyEnergyExpenditureGoal:
+            (_editableGoals.weeklyEnergyExpenditureGoal ?? 0) > 0
+                ? _editableGoals.weeklyEnergyExpenditureGoal
+                : 2500.0,
       );
 
       _targetCaloriesController.text = _editableGoals.targetCalories.toString();
@@ -14698,7 +14715,20 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         updatedHistory.add(newGoal);
       }
 
-      _editableProfile = _editableProfile.copyWith(goalHistory: updatedHistory);
+      final weightVal =
+          parseLocalizedDouble(_weightController.text) ?? _editableProfile.weight;
+      final heightVal =
+          parseLocalizedDouble(_heightController.text) ?? _editableProfile.height;
+      final ageVal = int.tryParse(_ageController.text) ?? _editableProfile.age;
+      final bodyFatVal = parseLocalizedDouble(_bodyFatController.text);
+
+      _editableProfile = _editableProfile.copyWith(
+        weight: weightVal,
+        height: heightVal,
+        age: ageVal,
+        bodyFatPercentage: bodyFatVal ?? _editableProfile.bodyFatPercentage,
+        goalHistory: updatedHistory,
+      );
 
       await widget.firestoreService.updateUserProfile(_editableProfile);
       _editableGoals = _editableGoals.copyWith(targetWeight: newTargetWeight);
@@ -14745,24 +14775,310 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       );
     }
 
+    final l10n = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final double bmiVal = _editableProfile.height > 0
+        ? _editableProfile.weight / pow(_editableProfile.height / 100, 2)
+        : 0.0;
+    final double bmrVal = (_editableProfile.gender == 'male')
+        ? (10 * _editableProfile.weight) +
+            (6.25 * _editableProfile.height) -
+            (5 * _editableProfile.age) +
+            5
+        : (10 * _editableProfile.weight) +
+            (6.25 * _editableProfile.height) -
+            (5 * _editableProfile.age) -
+            161;
+    final double actMult = switch (_editableProfile.activityLevel) {
+      'sedentary' => 1.2,
+      'light' => 1.375,
+      'moderate' => 1.55,
+      'active' => 1.725,
+      'very_active' => 1.9,
+      _ => 1.55,
+    };
+    final double tdeeVal = bmrVal * actMult;
+    final String fullName = [
+      _firstNameController.text.trim(),
+      _lastNameController.text.trim(),
+    ].where((s) => s.isNotEmpty).join(' ');
+    final String initials =
+        fullName.isNotEmpty ? fullName[0].toUpperCase() : 'N';
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(AppLocalizations.of(context)!.profileMyProfileAndGoals),
+        title: Text(l10n.profileMyProfileAndGoals),
       ),
       body:
           _isLoading
-              ? Center(child: CircularProgressIndicator())
+              ? const Center(child: CircularProgressIndicator())
               : Form(
                 key: _formKey,
                 child: ListView(
                   padding: const EdgeInsets.all(16.0),
                   children: [
+                    // ── CARTE HERO PROFIL (IMC / BMR / TDEE) ──
+                    Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Theme.of(context).primaryColor,
+                            Theme.of(context).colorScheme.secondary,
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Theme.of(context)
+                                .primaryColor
+                                .withValues(alpha: 0.25),
+                            blurRadius: 12,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        children: [
+                          Row(
+                            children: [
+                              CircleAvatar(
+                                radius: 28,
+                                backgroundColor: Colors.white24,
+                                child: Text(
+                                  initials,
+                                  style: const TextStyle(
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            fullName.isNotEmpty
+                                                ? fullName
+                                                : l10n.appTitle,
+                                            style: const TextStyle(
+                                              fontSize: 19,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.white,
+                                            ),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        if (widget.isPremiumUser) ...[
+                                          const SizedBox(width: 8),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 2,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: Colors.amber,
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                            ),
+                                            child: const Text(
+                                              'VIP',
+                                              style: TextStyle(
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w900,
+                                                color: Colors.black87,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '${_editableProfile.weight.toStringAsFixed(1)} kg • ${_editableProfile.height.toStringAsFixed(0)} cm • ${_editableProfile.age}',
+                                      style: const TextStyle(
+                                        color: Colors.white70,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _buildHeroMetricTile(
+                                  l10n.profileHeroBmiLabel,
+                                  bmiVal > 0 ? bmiVal.toStringAsFixed(1) : '--',
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: _buildHeroMetricTile(
+                                  l10n.profileHeroBmrLabel,
+                                  '${bmrVal.round()} kcal',
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: _buildHeroMetricTile(
+                                  l10n.profileHeroTdeeLabel,
+                                  '${tdeeVal.round()} kcal',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // ── CARTE ZOOM RAPIDE SUR LES OBJECTIFS & MACROS ──
+                    Card(
+                      elevation: 2,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(
+                          color: Theme.of(context)
+                              .primaryColor
+                              .withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.track_changes_rounded,
+                                  color: Theme.of(context).primaryColor,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    l10n.profileQuickGoalsTitle,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                ),
+                                FilledButton.icon(
+                                  style: FilledButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                  ),
+                                  onPressed: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (routeCtx) => GoalsTab(
+                                          currentGoals: _editableGoals,
+                                          userProfile: _editableProfile,
+                                          allWeightEntries:
+                                              widget.allWeightEntries,
+                                          isPremiumUser: widget.isPremiumUser,
+                                          usageTrackerService:
+                                              widget.usageTrackerService,
+                                          updateGoals: (newGoals) async {
+                                            await widget.firestoreService
+                                                .updateDailyGoals(newGoals);
+                                            if (mounted) {
+                                              setState(() {
+                                                _editableGoals =
+                                                    newGoals.copyWith();
+                                                _targetWeightController.text =
+                                                    newGoals.targetWeight
+                                                        .toStringAsFixed(1);
+                                                _targetCaloriesController.text =
+                                                    newGoals.targetCalories
+                                                        .toString();
+                                                _targetProteinsController.text =
+                                                    newGoals.targetProteins
+                                                        .toStringAsFixed(0);
+                                                _targetCarbsController.text =
+                                                    newGoals.targetCarbs
+                                                        .toStringAsFixed(0);
+                                                _targetFatsController.text =
+                                                    newGoals.targetFats
+                                                        .toStringAsFixed(0);
+                                                _targetWaterController.text =
+                                                    newGoals.targetWater
+                                                        .toStringAsFixed(1);
+                                              });
+                                            }
+                                            widget.onProfileUpdated();
+                                            if (routeCtx.mounted) {
+                                              Navigator.pop(routeCtx);
+                                            }
+                                          },
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  icon: const Icon(Icons.zoom_in_rounded, size: 18),
+                                  label: Text(l10n.profileOpenGoalsCta),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              l10n.profileQuickGoalsSubtitle(
+                                _editableGoals.targetCalories,
+                                _editableGoals.targetProteins.round(),
+                                _editableGoals.targetCarbs.round(),
+                                _editableGoals.targetFats.round(),
+                                _editableGoals.targetWeight.toStringAsFixed(1),
+                              ),
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: isDark
+                                    ? Colors.grey.shade300
+                                    : Colors.grey.shade700,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton.icon(
+                                onPressed: () {
+                                  _updateGoalsFromProfile();
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(l10n.goalsAutoRecalcDone),
+                                      backgroundColor: Colors.teal,
+                                    ),
+                                  );
+                                },
+                                icon: const Icon(Icons.calculate_outlined, size: 16),
+                                label: Text(l10n.goalsAutoRecalcButton),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
                     _buildProfileInputCard(
-                      title: 'Informations Personnelles',
+                      title: l10n.profileMyProfileAndGoals,
                       children: [
                         _GoalTextField(
-                          label:
-                              AppLocalizations.of(context)!.onboardingFirstName,
+                          label: l10n.onboardingFirstName,
                           controller: _firstNameController,
                           onSaved:
                               (v) =>
@@ -14771,8 +15087,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                   ),
                         ),
                         _GoalTextField(
-                          label:
-                              AppLocalizations.of(context)!.onboardingLastName,
+                          label: l10n.onboardingLastName,
                           controller: _lastNameController,
                           onSaved:
                               (v) =>
@@ -14780,31 +15095,115 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                     lastName: v,
                                   ),
                         ),
+                        const SizedBox(height: 8),
+                        DropdownButtonFormField<String>(
+                          isExpanded: true,
+                          value: (_editableProfile.gender == 'male' ||
+                                  _editableProfile.gender == 'female')
+                              ? _editableProfile.gender
+                              : 'male',
+                          decoration: InputDecoration(
+                            labelText: l10n.profileGenderLabel,
+                          ),
+                          items: [
+                            DropdownMenuItem(
+                              value: 'male',
+                              child: Text(l10n.genderMale),
+                            ),
+                            DropdownMenuItem(
+                              value: 'female',
+                              child: Text(l10n.genderFemale),
+                            ),
+                          ],
+                          onChanged: (v) {
+                            if (v != null) {
+                              setState(() {
+                                _editableProfile =
+                                    _editableProfile.copyWith(gender: v);
+                              });
+                            }
+                          },
+                        ),
+                        const SizedBox(height: 8),
+                        DropdownButtonFormField<String>(
+                          isExpanded: true,
+                          value: const [
+                            'sedentary',
+                            'light',
+                            'moderate',
+                            'active',
+                            'very_active',
+                          ].contains(_editableProfile.activityLevel)
+                              ? _editableProfile.activityLevel
+                              : 'moderate',
+                          decoration: InputDecoration(
+                            labelText: l10n.profileActivityLevelLabel,
+                          ),
+                          items: [
+                            DropdownMenuItem(
+                              value: 'sedentary',
+                              child: Text(l10n.activitySedentary),
+                            ),
+                            DropdownMenuItem(
+                              value: 'light',
+                              child: Text(l10n.activityLight),
+                            ),
+                            DropdownMenuItem(
+                              value: 'moderate',
+                              child: Text(l10n.activityModerate),
+                            ),
+                            DropdownMenuItem(
+                              value: 'active',
+                              child: Text(l10n.activityActive),
+                            ),
+                            DropdownMenuItem(
+                              value: 'very_active',
+                              child: Text(l10n.activityVeryActive),
+                            ),
+                          ],
+                          onChanged: (v) {
+                            if (v != null) {
+                              setState(() {
+                                _editableProfile = _editableProfile.copyWith(
+                                  activityLevel: v,
+                                );
+                              });
+                            }
+                          },
+                        ),
+                        const SizedBox(height: 8),
                         _GoalTextField(
-                          label: AppLocalizations.of(context)!.age,
+                          label: l10n.age,
                           controller: _ageController,
                           keyboardType: TextInputType.number,
-                          onChanged: (_) => _updateGoalsFromProfile(),
+                          onChanged: (_) => setState(() {}),
                         ),
                         _GoalTextField(
-                          label: AppLocalizations.of(context)!.profileWeightKg,
+                          label: l10n.profileWeightKg,
                           controller: _weightController,
                           keyboardType: TextInputType.number,
-                          onChanged: (_) => _updateGoalsFromProfile(),
+                          onChanged: (_) => setState(() {}),
                         ),
                         _GoalTextField(
-                          label: 'Pourcentage de masse grasse (% - optionnel)',
+                          label: '${l10n.onboardingBodyFatHint} (%)',
                           controller: _bodyFatController,
                           keyboardType: TextInputType.number,
-                          onChanged: (_) => _updateGoalsFromProfile(),
+                          onChanged: (v) {
+                            final parsed = parseLocalizedDouble(v);
+                            if (parsed != null) {
+                              setState(() {
+                                _editableProfile = _editableProfile.copyWith(
+                                  bodyFatPercentage: parsed,
+                                );
+                              });
+                            }
+                          },
                         ),
                         if (_editableProfile.leanBodyMass != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 8.0),
                             child: Text(
-                              AppLocalizations.of(
-                                context,
-                              )!.mainEstimatedLeanMass(
+                              l10n.mainEstimatedLeanMass(
                                 _editableProfile.leanBodyMass!.toStringAsFixed(
                                   1,
                                 ),
@@ -14816,10 +15215,10 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                             ),
                           ),
                         _GoalTextField(
-                          label: 'Taille (cm)',
+                          label: l10n.profileHeightCmLabel,
                           controller: _heightController,
                           keyboardType: TextInputType.number,
-                          onChanged: (_) => _updateGoalsFromProfile(),
+                          onChanged: (_) => setState(() {}),
                         ),
                         const SizedBox(height: 12),
                         Padding(
@@ -15343,10 +15742,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              "NutriZen ne dispense pas d'avis médical et ne constitue pas un dispositif médical. Consultez toujours un professionnel de santé avant de modifier vos habitudes alimentaires ou d'entreprendre un jeûne prolongé.",
+                              l10n.medicalDisclaimerBody,
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Colors.grey.shade700,
+                                color: isDark
+                                    ? Colors.grey.shade300
+                                    : Colors.grey.shade700,
                               ),
                             ),
                             const Divider(height: 24),
@@ -15400,10 +15801,16 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                     // ================== SUPPRESSION DE COMPTE (OBLIGATION APPLE & GOOGLE) ==================
                     Card(
                       elevation: 2.0,
-                      color: Colors.red.shade50,
+                      color: isDark
+                          ? Colors.red.shade900.withValues(alpha: 0.25)
+                          : Colors.red.shade50,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
-                        side: BorderSide(color: Colors.red.shade200),
+                        side: BorderSide(
+                          color: isDark
+                              ? Colors.red.shade700.withValues(alpha: 0.5)
+                              : Colors.red.shade200,
+                        ),
                       ),
                       child: Padding(
                         padding: const EdgeInsets.all(16.0),
@@ -15414,18 +15821,18 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                               children: [
                                 Icon(
                                   Icons.delete_forever,
-                                  color: Colors.red.shade700,
+                                  color: Colors.red.shade600,
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    AppLocalizations.of(
-                                      context,
-                                    )!.mainDeleteAccountPermanentTitle,
+                                    l10n.mainDeleteAccountPermanentTitle,
                                     style: TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 16,
-                                      color: Colors.red.shade900,
+                                      color: isDark
+                                          ? Colors.red.shade200
+                                          : Colors.red.shade900,
                                     ),
                                   ),
                                 ),
@@ -15547,7 +15954,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                   setModalState(
                                     () =>
                                         reauthError =
-                                            'Veuillez saisir votre mot de passe.',
+                                            AppLocalizations.of(context)!.profilePasswordRequired,
                                   );
                                   return;
                                 }
@@ -15596,7 +16003,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                     reauthError =
                                         e.code == 'wrong-password' ||
                                                 e.code == 'invalid-credential'
-                                            ? 'Mot de passe incorrect.'
+                                            ? AppLocalizations.of(context)!.profilePasswordIncorrect
                                             : (e.message ??
                                                 AppLocalizations.of(
                                                   context,
@@ -15814,6 +16221,38 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       ),
     );
   }
+
+  Widget _buildHeroMetricTile(String label, String value) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+            ),
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white70,
+              fontSize: 10.5,
+            ),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class GoalsTab extends StatefulWidget {
@@ -15822,6 +16261,7 @@ class GoalsTab extends StatefulWidget {
   final List<WeightEntry> allWeightEntries;
   final bool isPremiumUser;
   final UsageTrackerService usageTrackerService;
+  final UserProfile? userProfile;
 
   const GoalsTab({
     super.key,
@@ -15830,6 +16270,7 @@ class GoalsTab extends StatefulWidget {
     required this.allWeightEntries,
     required this.isPremiumUser,
     required this.usageTrackerService,
+    this.userProfile,
   });
 
   @override
@@ -15840,7 +16281,9 @@ class _GoalsTabState extends State<GoalsTab> {
   final _formKey = GlobalKey<FormState>();
   late DailyGoal _editableGoals;
   double _currentWeight = 0.0;
+  double _startWeight = 0.0;
   bool _isGoalAiLoading = false;
+  int _aiCallsUsedToday = 0;
 
   final TextEditingController _currentWeightController =
       TextEditingController();
@@ -15860,9 +16303,21 @@ class _GoalsTabState extends State<GoalsTab> {
     _currentWeight =
         widget.allWeightEntries.isNotEmpty
             ? widget.allWeightEntries.last.weight
-            : _editableGoals.targetWeight;
+            : (widget.userProfile?.weight ?? _editableGoals.targetWeight);
+    _startWeight =
+        widget.allWeightEntries.isNotEmpty
+            ? widget.allWeightEntries.first.weight
+            : _currentWeight;
     _currentWeightController.text = _currentWeight.toStringAsFixed(1);
     _syncControllersFromGoals();
+    _loadAiQuota();
+  }
+
+  Future<void> _loadAiQuota() async {
+    final used = await widget.usageTrackerService.getAiApiCallCount();
+    if (mounted) {
+      setState(() => _aiCallsUsedToday = used);
+    }
   }
 
   void _syncControllersFromGoals() {
@@ -15875,6 +16330,16 @@ class _GoalsTabState extends State<GoalsTab> {
     _targetCarbsController.text = _editableGoals.targetCarbs.toStringAsFixed(0);
     _targetFatsController.text = _editableGoals.targetFats.toStringAsFixed(0);
     _targetWaterController.text = _editableGoals.targetWater.toStringAsFixed(1);
+  }
+
+  void _applyMacroPreset(double pRatio, double cRatio, double fRatio) {
+    final kcal = _editableGoals.targetCalories.clamp(1200, 6000);
+    setState(() {
+      _editableGoals.targetProteins = (kcal * pRatio) / 4.0;
+      _editableGoals.targetCarbs = (kcal * cRatio) / 4.0;
+      _editableGoals.targetFats = (kcal * fRatio) / 9.0;
+      _syncControllersFromGoals();
+    });
   }
 
   @override
@@ -15890,45 +16355,57 @@ class _GoalsTabState extends State<GoalsTab> {
   }
 
   Future<void> _deduceWeightGoalWithIA() async {
+    final l10n = AppLocalizations.of(context)!;
     if (!widget.isPremiumUser) {
       final dailyCalls = await widget.usageTrackerService.getAiApiCallCount();
       if (dailyCalls >= widget.usageTrackerService.aiLimit) {
-        if (mounted)
+        if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(AppLocalizations.of(context)!.caloriesAiLimitFree),
+              content: Text(l10n.caloriesAiLimitFree),
               backgroundColor: Colors.red,
             ),
           );
+        }
         return;
       }
     }
 
     setState(() => _isGoalAiLoading = true);
 
+    final p = widget.userProfile;
+    final String profileContext = p != null
+        ? '''
+    - Age: ${p.age}
+    - Biological sex: ${p.gender}
+    - Height: ${p.height.toStringAsFixed(0)} cm
+    - Current weight: ${_currentWeight.toStringAsFixed(1)} kg
+    - Activity level: ${p.activityLevel}
+    ${p.bodyFatPercentage != null ? '- Body fat: ${p.bodyFatPercentage!.toStringAsFixed(1)}%' : ''}
+    '''
+        : '- Current weight: ${_currentWeight.toStringAsFixed(1)} kg';
+
     final String prompt = '''
-    Tu es un expert en nutrition et sport. Un utilisateur veut fixer un objectif.
-    Voici ses données :
-    - Poids actuel : $_currentWeight kg
-    - IMC (estimé, selon le poids et taille standard moyenne) ou informations fournies: veut une recommandation d'objectif.
-    
-    Détermine le meilleur objectif nutritionnel.
-    Aussi, calcule des macros cibles (protéines, glucides, lipides) adaptées.
-    
-    Renvoie le résultat en JSON STRICT avec:
-    - "goal": "lose", "gain" ou "maintain"
-    - "target_weight": (double) un poids cible réaliste et sain
-    - "target_calories": (int)
-    - "target_proteins": (double)
-    - "target_carbs": (double)
-    - "target_fats": (double)
-    - "message": (string) un court message explicatif
+    You are an expert in nutrition and sports science. A user wants a realistic, healthy nutrition and weight goal.
+    User profile:
+    $profileContext
+    Current selected goal type: ${_editableGoals.weightGoalType}
+
+    Determine the best nutrition goal and adapted daily macros (proteins, carbs, fats).
+    Return STRICT JSON with:
+    - "goal": "lose", "gain" or "maintain"
+    - "target_weight": (double) realistic and healthy target weight in kg
+    - "target_calories": (int) daily kcal (minimum 1200)
+    - "target_proteins": (double) grams
+    - "target_carbs": (double) grams
+    - "target_fats": (double) grams
+    - "message": (string) short motivating explanation
     ''';
 
     try {
       final result = await SL.aiService.fetchJSONResponse(
         prompt: prompt,
-        temperature: 0.5,
+        temperature: 0.4,
       );
 
       if (result != null) {
@@ -15939,7 +16416,8 @@ class _GoalsTabState extends State<GoalsTab> {
           _editableGoals.targetWeight =
               (result['target_weight'] as num?)?.toDouble() ?? _currentWeight;
           _editableGoals.targetCalories =
-              (result['target_calories'] as num?)?.round() ?? 2000;
+              ((result['target_calories'] as num?)?.round() ?? 2000)
+                  .clamp(1200, 6000);
           _editableGoals.targetProteins =
               (result['target_proteins'] as num?)?.toDouble() ?? 100.0;
           _editableGoals.targetCarbs =
@@ -15948,194 +16426,450 @@ class _GoalsTabState extends State<GoalsTab> {
               (result['target_fats'] as num?)?.toDouble() ?? 70.0;
           _syncControllersFromGoals();
         });
+        await _loadAiQuota();
 
-        if (mounted)
+        if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text("IA: ${result['message']}"),
+              content: Text("IA: ${result['message'] ?? ''}"),
               backgroundColor: Colors.blue.shade700,
               duration: const Duration(seconds: 7),
             ),
           );
-      } else {
-        if (mounted)
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text("Erreur de l'API IA."),
-              backgroundColor: Colors.red,
-            ),
-          );
+        }
+      } else if (mounted) {
+        final errCode = SL.aiService.lastErrorCode;
+        final errText = errCode == 'failed-precondition'
+            ? l10n.aiErrorUpdateRequired
+            : l10n.aiErrorNetworkOrMaintenance;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(errText), backgroundColor: Colors.red),
+        );
       }
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("Erreur: $e"), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text(l10n.commonErrorWithDetails('$e')),
+            backgroundColor: Colors.red,
+          ),
         );
+      }
     } finally {
       if (mounted) setState(() => _isGoalAiLoading = false);
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16.0),
-          children: [
-            ModernSectionHeader(
-              title: AppLocalizations.of(context)!.profileMyProfileAndGoals,
-              icon: Icons.flag_rounded,
-            ),
-            if (_isGoalAiLoading)
-              const SkeletonLoadingCard(
-                title: "L'IA calcule vos objectifs et macros...",
-                lineCount: 3,
-              ),
-            const SizedBox(height: 12),
-            _buildGoalCard(
-              context: context,
-              title: AppLocalizations.of(context)!.profileMainGoal,
-              icon: Icons.monitor_weight,
-              content: Column(
-                children: [
-                  _GoalTextField(
-                    label: AppLocalizations.of(context)!.profileCurrentWeightKg,
-                    controller: _currentWeightController,
-                    readOnly: true,
-                    onChanged: (value) {},
-                  ),
-                  const SizedBox(height: 12),
-                  _GoalTextField(
-                    label: AppLocalizations.of(context)!.profileTargetWeightKg,
-                    controller: _targetWeightController,
-                    onChanged:
-                        (value) =>
-                            _editableGoals.targetWeight =
-                                parseLocalizedDouble(value) ??
-                                _editableGoals.targetWeight,
-                  ),
-                  SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    value: _editableGoals.weightGoalType,
-                    decoration: InputDecoration(labelText: AppLocalizations.of(context)!.profileGoalTypeLabel),
-                    items: [
-                      DropdownMenuItem(
-                        value: 'lose',
-                        child: Text(AppLocalizations.of(context)!.goalLose),
-                      ),
-                      DropdownMenuItem(
-                        value: 'gain',
-                        child: Text(AppLocalizations.of(context)!.goalGain),
-                      ),
-                      DropdownMenuItem(
-                        value: 'maintain',
-                        child: Text(AppLocalizations.of(context)!.goalMaintain),
-                      ),
-                    ],
-                    onChanged: (value) {
-                      setState(() {
-                        _editableGoals.weightGoalType = value!;
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 20),
-                  ElevatedButton.icon(
-                    onPressed: _deduceWeightGoalWithIA,
-                    icon: const Icon(Icons.lightbulb_outline),
-                    label: Text(
-                      widget.isPremiumUser
-                          ? AppLocalizations.of(context)!.profileDeduceGoalAi
-                          : 'Déduire l\'objectif avec l\'IA (5/jour)',
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.amber.shade700,
-                      foregroundColor: Colors.white,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            _buildGoalCard(
-              context: context,
-              title: AppLocalizations.of(context)!.profileDailyNutritionGoals,
-              icon: Icons.track_changes,
-              content: Column(
-                children: [
-                  _GoalTextField(
-                    label: AppLocalizations.of(context)!.profileCaloriesKcal,
-                    controller: _targetCaloriesController,
-                    onChanged:
-                        (value) =>
-                            _editableGoals.targetCalories =
-                                int.tryParse(value) ??
-                                _editableGoals.targetCalories,
-                  ),
-                  const SizedBox(height: 12),
-                  _GoalTextField(
-                    label: AppLocalizations.of(context)!.profileProteinsG,
-                    controller: _targetProteinsController,
-                    onChanged:
-                        (value) =>
-                            _editableGoals.targetProteins =
-                                parseLocalizedDouble(value) ??
-                                _editableGoals.targetProteins,
-                  ),
-                  const SizedBox(height: 12),
-                  _GoalTextField(
-                    label: 'Glucides (g)',
-                    controller: _targetCarbsController,
-                    onChanged:
-                        (value) =>
-                            _editableGoals.targetCarbs =
-                                parseLocalizedDouble(value) ??
-                                _editableGoals.targetCarbs,
-                  ),
-                  const SizedBox(height: 12),
-                  _GoalTextField(
-                    label: 'Lipides (g)',
-                    controller: _targetFatsController,
-                    onChanged:
-                        (value) =>
-                            _editableGoals.targetFats =
-                                parseLocalizedDouble(value) ??
-                                _editableGoals.targetFats,
-                  ),
-                  const SizedBox(height: 12),
-                  _GoalTextField(
-                    label: AppLocalizations.of(context)!.profileWaterLiters,
-                    controller: _targetWaterController,
-                    onChanged:
-                        (value) =>
-                            _editableGoals.targetWater =
-                                parseLocalizedDouble(value) ??
-                                _editableGoals.targetWater,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-            Center(
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  if (_formKey.currentState!.validate()) {
-                    widget.updateGoals(_editableGoals);
-                  }
-                },
-                icon: const Icon(Icons.save),
-                label: Text(AppLocalizations.of(context)!.commonSaveGoals),
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 30,
-                    vertical: 12,
-                  ),
-                  textStyle: const TextStyle(fontSize: 16),
+  Widget _buildGoalFocusHero(BuildContext context, AppLocalizations l10n) {
+    final double diffKg = (_currentWeight - _editableGoals.targetWeight).abs();
+    final bool isReached = diffKg <= 0.3;
+    final double totalJourney = (_startWeight - _editableGoals.targetWeight).abs();
+    final double progress = isReached
+        ? 1.0
+        : (totalJourney > 0.1
+            ? (1.0 - (diffKg / totalJourney)).clamp(0.0, 1.0)
+            : 0.0);
+
+    // Estimation de date (rythme sain ~0.5 kg/semaine en perte, ~0.25 kg/semaine en prise)
+    final double weeklyRate =
+        _editableGoals.weightGoalType == 'gain' ? 0.25 : 0.5;
+    final int estimatedDays =
+        isReached ? 0 : ((diffKg / weeklyRate) * 7).round().clamp(1, 730);
+    final DateTime estDate = DateTime.now().add(Duration(days: estimatedDays));
+    final String locale = Localizations.maybeLocaleOf(context)?.toString() ?? 'en';
+    final String estDateStr = DateFormat('d MMM yyyy', locale).format(estDate);
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            Theme.of(context).primaryColor,
+            Theme.of(context).colorScheme.secondary,
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Theme.of(context).primaryColor.withValues(alpha: 0.25),
+            blurRadius: 12,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '${_currentWeight.toStringAsFixed(1)} kg  →  ${_editableGoals.targetWeight.toStringAsFixed(1)} kg',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 19,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.white24,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  '${(progress * 100).round()}%',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 10,
+              backgroundColor: Colors.white24,
+              valueColor: const AlwaysStoppedAnimation(Colors.amberAccent),
+            ),
+          ),
+          const SizedBox(height: 10),
+          if (isReached)
+            Text(
+              l10n.goalsWeightReachedBanner,
+              style: const TextStyle(
+                color: Colors.amberAccent,
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+              ),
+            )
+          else
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  l10n.goalsWeightRemaining(diffKg.toStringAsFixed(1)),
+                  style: const TextStyle(color: Colors.white, fontSize: 13),
+                ),
+                if (_editableGoals.weightGoalType != 'maintain')
+                  Flexible(
+                    child: Text(
+                      l10n.goalsEstimatedDate(estDateStr),
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMacroVisualBar(BuildContext context, AppLocalizations l10n) {
+    final double pKcal = _editableGoals.targetProteins * 4;
+    final double cKcal = _editableGoals.targetCarbs * 4;
+    final double fKcal = _editableGoals.targetFats * 9;
+    final double totalKcal = (pKcal + cKcal + fKcal).clamp(1.0, double.infinity);
+    final int pPct = ((pKcal / totalKcal) * 100).round();
+    final int cPct = ((cKcal / totalKcal) * 100).round();
+    final int fPct = (100 - pPct - cPct).clamp(0, 100);
+    final int macroTotalRounded = (pKcal + cKcal + fKcal).round();
+    final bool isConsistent =
+        (macroTotalRounded - _editableGoals.targetCalories).abs() <= 120;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.goalsMacroBalanceTitle,
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+        ),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: SizedBox(
+            height: 12,
+            child: Row(
+              children: [
+                if (pPct > 0)
+                  Expanded(flex: pPct, child: Container(color: Colors.teal)),
+                if (cPct > 0)
+                  Expanded(flex: cPct, child: Container(color: Colors.amber.shade600)),
+                if (fPct > 0)
+                  Expanded(flex: fPct, child: Container(color: Colors.purple.shade400)),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('P $pPct%', style: const TextStyle(fontSize: 12, color: Colors.teal, fontWeight: FontWeight.w600)),
+            Text('G/C $cPct%', style: TextStyle(fontSize: 12, color: Colors.amber.shade800, fontWeight: FontWeight.w600)),
+            Text('L/F $fPct%', style: TextStyle(fontSize: 12, color: Colors.purple.shade500, fontWeight: FontWeight.w600)),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          l10n.goalsMacroCaloriesCheck(macroTotalRounded, _editableGoals.targetCalories),
+          style: TextStyle(
+            fontSize: 11.5,
+            color: isConsistent ? Colors.green.shade700 : Colors.orange.shade800,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            ActionChip(
+              label: Text(l10n.goalsPresetBalanced, style: const TextStyle(fontSize: 12)),
+              onPressed: () => _applyMacroPreset(0.30, 0.40, 0.30),
+            ),
+            ActionChip(
+              label: Text(l10n.goalsPresetHighProtein, style: const TextStyle(fontSize: 12)),
+              onPressed: () => _applyMacroPreset(0.35, 0.40, 0.25),
+            ),
+            ActionChip(
+              label: Text(l10n.goalsPresetLowCarb, style: const TextStyle(fontSize: 12)),
+              onPressed: () => _applyMacroPreset(0.35, 0.20, 0.45),
             ),
           ],
+        ),
+      ],
+    );
+  }
+
+  String? _positiveValidator(String? val, AppLocalizations l10n) {
+    final parsed = parseLocalizedDouble(val ?? '');
+    if (parsed == null || parsed <= 0) {
+      return l10n.goalsInvalidPositiveNumber;
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final int aiLimit = widget.usageTrackerService.aiLimit;
+    final int aiRemaining = (aiLimit - _aiCallsUsedToday).clamp(0, aiLimit);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.goalsFocusHeaderTitle),
+      ),
+      body: SafeArea(
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.all(16.0),
+            children: [
+              _buildGoalFocusHero(context, l10n),
+              const SizedBox(height: 16),
+              if (_isGoalAiLoading)
+                SkeletonLoadingCard(
+                  title: l10n.profileDeduceGoalAi,
+                  lineCount: 3,
+                ),
+              _buildGoalCard(
+                context: context,
+                title: l10n.profileMainGoal,
+                icon: Icons.monitor_weight,
+                content: Column(
+                  children: [
+                    _GoalTextField(
+                      label: l10n.profileCurrentWeightKg,
+                      controller: _currentWeightController,
+                      readOnly: true,
+                      onChanged: (value) {},
+                    ),
+                    const SizedBox(height: 12),
+                    _GoalTextField(
+                      label: l10n.profileTargetWeightKg,
+                      controller: _targetWeightController,
+                      validator: (v) => _positiveValidator(v, l10n),
+                      onChanged: (value) {
+                        final parsed = parseLocalizedDouble(value);
+                        if (parsed != null && parsed > 0) {
+                          setState(() => _editableGoals.targetWeight = parsed);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      value: _editableGoals.weightGoalType,
+                      decoration: InputDecoration(
+                        labelText: l10n.profileGoalTypeLabel,
+                      ),
+                      items: [
+                        DropdownMenuItem(
+                          value: 'lose',
+                          child: Text(l10n.goalLose),
+                        ),
+                        DropdownMenuItem(
+                          value: 'gain',
+                          child: Text(l10n.goalGain),
+                        ),
+                        DropdownMenuItem(
+                          value: 'maintain',
+                          child: Text(l10n.goalMaintain),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        setState(() {
+                          _editableGoals.weightGoalType = value!;
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: _isGoalAiLoading ? null : _deduceWeightGoalWithIA,
+                        icon: const Icon(Icons.auto_awesome),
+                        label: Text(l10n.profileDeduceGoalAi),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.amber.shade700,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                      ),
+                    ),
+                    if (!widget.isPremiumUser) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        l10n.goalsAiQuotaRemaining(aiRemaining, aiLimit),
+                        style: TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.info_outline, size: 14, color: Colors.grey.shade600),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            l10n.aiDisclaimerText,
+                            style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              _buildGoalCard(
+                context: context,
+                title: l10n.profileDailyNutritionGoals,
+                icon: Icons.track_changes,
+                content: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildMacroVisualBar(context, l10n),
+                    const Divider(height: 24),
+                    _GoalTextField(
+                      label: l10n.profileCaloriesKcal,
+                      controller: _targetCaloriesController,
+                      validator: (v) => _positiveValidator(v, l10n),
+                      onChanged: (value) {
+                        final parsed = int.tryParse(value.trim());
+                        if (parsed != null && parsed > 0) {
+                          setState(() => _editableGoals.targetCalories = parsed);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    _GoalTextField(
+                      label: l10n.profileProteinsG,
+                      controller: _targetProteinsController,
+                      validator: (v) => _positiveValidator(v, l10n),
+                      onChanged: (value) {
+                        final parsed = parseLocalizedDouble(value);
+                        if (parsed != null && parsed >= 0) {
+                          setState(() => _editableGoals.targetProteins = parsed);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    _GoalTextField(
+                      label: '${l10n.carbs} (g)',
+                      controller: _targetCarbsController,
+                      validator: (v) => _positiveValidator(v, l10n),
+                      onChanged: (value) {
+                        final parsed = parseLocalizedDouble(value);
+                        if (parsed != null && parsed >= 0) {
+                          setState(() => _editableGoals.targetCarbs = parsed);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    _GoalTextField(
+                      label: '${l10n.fats} (g)',
+                      controller: _targetFatsController,
+                      validator: (v) => _positiveValidator(v, l10n),
+                      onChanged: (value) {
+                        final parsed = parseLocalizedDouble(value);
+                        if (parsed != null && parsed >= 0) {
+                          setState(() => _editableGoals.targetFats = parsed);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    _GoalTextField(
+                      label: l10n.profileWaterLiters,
+                      controller: _targetWaterController,
+                      validator: (v) => _positiveValidator(v, l10n),
+                      onChanged: (value) {
+                        final parsed = parseLocalizedDouble(value);
+                        if (parsed != null && parsed > 0) {
+                          setState(() => _editableGoals.targetWater = parsed);
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    if (_formKey.currentState!.validate()) {
+                      widget.updateGoals(_editableGoals);
+                    }
+                  },
+                  icon: const Icon(Icons.save),
+                  label: Text(l10n.commonSaveGoals),
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 30,
+                      vertical: 14,
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
         ),
       ),
     );
@@ -16159,7 +16893,9 @@ class _GoalsTabState extends State<GoalsTab> {
               children: [
                 Icon(icon, color: Theme.of(context).primaryColor, size: 28),
                 const SizedBox(width: 12),
-                Text(title, style: Theme.of(context).textTheme.titleLarge),
+                Expanded(
+                  child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+                ),
               ],
             ),
             const Divider(height: 24),
@@ -16365,26 +17101,26 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
             const SizedBox(height: 16),
             _buildFeatureCard(
               context,
-              'Appels IA (Recettes, Bilan, Menus)',
+              AppLocalizations.of(context)!.subFeatureUnlimitedAi,
               widget.isPremiumUser
-                  ? AppLocalizations.of(context)!.commonUnlimited
-                  : 'Utilisés : $_apiCallsUsed / $limitIA',
+                  ? AppLocalizations.of(context)!.subFeatureAiTextVip
+                  : '$_apiCallsUsed / $limitIA',
               widget.isPremiumUser,
             ),
             _buildFeatureCard(
               context,
-              'Analyse IA Photo',
+              AppLocalizations.of(context)!.subFeatureUnlimitedPhoto,
               widget.isPremiumUser
-                  ? AppLocalizations.of(context)!.commonUnlimited
-                  : 'Utilisés : $_photoCallsUsed / ${UserLimits.freePhotoAnalysisPerDay}',
+                  ? AppLocalizations.of(context)!.subFeatureAiPhotoVip
+                  : '$_photoCallsUsed / ${UserLimits.freePhotoAnalysisPerDay}',
               widget.isPremiumUser,
             ),
             _buildFeatureCard(
               context,
-              'Scan des produits & Analyse IA',
+              AppLocalizations.of(context)!.subFeatureUnlimitedScans,
               widget.isPremiumUser
-                  ? AppLocalizations.of(context)!.commonUnlimited
-                  : 'Scan code-barres illimité (Analyse IA en Premium)',
+                  ? AppLocalizations.of(context)!.subFeatureScanVip
+                  : AppLocalizations.of(context)!.subFeatureScanFree,
               widget.isPremiumUser,
             ),
             const SizedBox(height: 32),
@@ -16398,43 +17134,37 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
             _buildFeatureCard(
               context,
               AppLocalizations.of(context)!.subFeatureUnlimitedPhoto,
-              'Free: 1 analyse / jour\nPremium: Illimité',
+              'Free: ${UserLimits.freePhotoAnalysisPerDay}/day\nPremium: ${AppLocalizations.of(context)!.subFeatureAiPhotoVip}',
               widget.isPremiumUser,
             ),
             _buildFeatureCard(
               context,
               AppLocalizations.of(context)!.subFeatureUnlimitedScans,
-              'Free: Scans code-barres illimités (sans IA)\nPremium: Analyse IA complète + Éco-Score IA',
+              'Free: ${AppLocalizations.of(context)!.subFeatureScanFree}\nPremium: ${AppLocalizations.of(context)!.subFeatureScanVip}',
               widget.isPremiumUser,
             ),
             _buildFeatureCard(
               context,
               AppLocalizations.of(context)!.subFeatureUnlimitedAi,
-              'Free: 5 appels / jour + bonus série\nPremium: Illimité',
+              'Free: 5/day (+streak)\nPremium: ${AppLocalizations.of(context)!.subFeatureAiTextVip}',
               widget.isPremiumUser,
             ),
             _buildFeatureCard(
               context,
               AppLocalizations.of(context)!.subFeatureExtendedHistory,
-              'Free: Données des 30 derniers jours\nPremium: Historique complet',
+              AppLocalizations.of(context)!.paywallFairUseNote,
               widget.isPremiumUser,
             ),
             _buildFeatureCard(
               context,
               AppLocalizations.of(context)!.subFeatureProactiveAi,
-              'Free: Suggestions basiques\nPremium: Conseils approfondis (recettes, ajustements de plan)',
+              AppLocalizations.of(context)!.subFeatureWeeklyMenus,
               widget.isPremiumUser,
             ),
             _buildFeatureCard(
               context,
-              'Planification de repas avancée et génération de menus hebdomadaires',
-              'Free: Menus du jour basiques\nPremium: Menus récurrents, listes de courses générées par l\'IA',
-              widget.isPremiumUser,
-            ),
-            _buildFeatureCard(
-              context,
-              'Programmes d\'entrainements et jeûne avancés',
-              'Free: Outils manuels simples\nPremium: Programmes IA (expert), jeûnes longs (>20h)',
+              AppLocalizations.of(context)!.subFeatureAdvancedFasting,
+              AppLocalizations.of(context)!.activityAiPlanVipTitle,
               widget.isPremiumUser,
             ),
             const SizedBox(height: 24),
@@ -16743,7 +17473,7 @@ class _GoalTextField extends StatelessWidget {
               if (keyboardType == TextInputType.number &&
                   (value != null && value.isNotEmpty) &&
                   parseLocalizedDouble(value) == null) {
-                return 'Veuillez entrer un nombre valide.';
+                return AppLocalizations.of(context)!.profileInvalidNumber;
               }
               return null;
             },
@@ -18277,11 +19007,12 @@ class _VipPaywallDialogState extends State<VipPaywallDialog> {
       final CustomerInfo customerInfo = purchaseResult.customerInfo;
 
       final isVip =
-          customerInfo
-              .entitlements
-              .all[SubscriptionService.entitlementId]
-              ?.isActive ??
-          false;
+          (customerInfo
+                  .entitlements
+                  .all[SubscriptionService.entitlementId]
+                  ?.isActive ??
+              false) ||
+          customerInfo.entitlements.active.isNotEmpty;
 
       if (isVip) {
         await FirebaseAuth.instance.currentUser?.getIdToken(true);
@@ -18296,6 +19027,13 @@ class _VipPaywallDialogState extends State<VipPaywallDialog> {
             ),
           );
         }
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context)!.paywallPurchasePending),
+            backgroundColor: Colors.blueGrey,
+          ),
+        );
       }
     } on PlatformException catch (e) {
       final errorCode = PurchasesErrorHelper.getErrorCode(e);
@@ -18303,7 +19041,11 @@ class _VipPaywallDialogState extends State<VipPaywallDialog> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text("Erreur d'achat : ${e.message}"),
+              content: Text(
+                AppLocalizations.of(context)!.commonErrorWithDetails(
+                  e.message ?? e.code,
+                ),
+              ),
               backgroundColor: Colors.red,
             ),
           );
@@ -18387,7 +19129,7 @@ class _VipPaywallDialogState extends State<VipPaywallDialog> {
                       ),
                     ),
                     Text(
-                      "Atteignez vos objectifs 2x plus vite",
+                      AppLocalizations.of(context)!.paywallSubtitle,
                       style: TextStyle(
                         color: Colors.grey.shade600,
                         fontSize: 13,
@@ -18508,20 +19250,78 @@ class _VipPaywallDialogState extends State<VipPaywallDialog> {
               ),
             ),
           const SizedBox(height: 10),
+          // Mention légale obligatoire Google Play (renouvellement auto + annulation + usage équitable)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Text(
+              '${AppLocalizations.of(context)!.paywallAutoRenewDisclosure}\n${AppLocalizations.of(context)!.paywallFairUseNote}',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 10.5,
+                height: 1.35,
+                color: Colors.grey.shade600,
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
 
           // Liens Légaux & Restaurer
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               TextButton(
-                onPressed: () async {
-                  await Purchases.restorePurchases();
-                  if (!context.mounted) return;
-                  Navigator.pop(context);
-                },
+                onPressed: _isPurchasing
+                    ? null
+                    : () async {
+                        final l10n = AppLocalizations.of(context)!;
+                        final messenger = ScaffoldMessenger.of(context);
+                        setState(() => _isPurchasing = true);
+                        try {
+                          final info = await Purchases.restorePurchases();
+                          final restoredVip =
+                              (info
+                                      .entitlements
+                                      .all[SubscriptionService.entitlementId]
+                                      ?.isActive ??
+                                  false) ||
+                              info.entitlements.active.isNotEmpty;
+                          if (restoredVip) {
+                            await FirebaseAuth.instance.currentUser?.getIdToken(true);
+                            if (mounted) {
+                              Navigator.pop(context);
+                              widget.onPurchaseSuccess();
+                              messenger.showSnackBar(
+                                SnackBar(
+                                  content: Text(l10n.paywallRestoreSuccess),
+                                  backgroundColor: Colors.green,
+                                ),
+                              );
+                            }
+                          } else if (mounted) {
+                            messenger.showSnackBar(
+                              SnackBar(
+                                content: Text(l10n.paywallRestoreNone),
+                                backgroundColor: Colors.orange,
+                              ),
+                            );
+                          }
+                        } catch (e) {
+                          if (mounted) {
+                            messenger.showSnackBar(
+                              SnackBar(
+                                content: Text(l10n.commonErrorWithDetails('$e')),
+                                backgroundColor: Colors.red,
+                              ),
+                            );
+                          }
+                        } finally {
+                          if (mounted) setState(() => _isPurchasing = false);
+                        }
+                      },
                 child: Text(
                   AppLocalizations.of(context)!.restorePurchases,
-                  style: TextStyle(fontSize: 12),
+                  style: const TextStyle(fontSize: 12),
                 ),
               ),
               const Text("•", style: TextStyle(color: Colors.grey)),
@@ -18529,8 +19329,24 @@ class _VipPaywallDialogState extends State<VipPaywallDialog> {
                 onPressed:
                     () => launchUrl(
                       Uri.parse('https://parrel.vercel.app/nutrizen/terms'),
+                      mode: LaunchMode.externalApplication,
                     ),
-                child: Text(AppLocalizations.of(context)!.subTermsShort, style: const TextStyle(fontSize: 12)),
+                child: Text(
+                  AppLocalizations.of(context)!.subTermsShort,
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+              const Text("•", style: TextStyle(color: Colors.grey)),
+              TextButton(
+                onPressed:
+                    () => launchUrl(
+                      Uri.parse('https://parrel.vercel.app/nutrizen/privacy'),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                child: Text(
+                  AppLocalizations.of(context)!.paywallPrivacyLink,
+                  style: const TextStyle(fontSize: 12),
+                ),
               ),
             ],
           ),

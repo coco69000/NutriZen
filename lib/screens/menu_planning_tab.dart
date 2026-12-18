@@ -1023,7 +1023,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
     setState(() {
       _isProcessing = true;
       _processingTitle =
-          "L'IA concocte votre recette Vide-Frigo (${fridgeIngredients.take(3).join(', ')})...";
+          "${AppLocalizations.of(context)?.menuFridgeAiLoading ?? "AI is crafting your Fridge-Clear recipe..."} (${fridgeIngredients.take(3).join(', ')})";
     });
 
     try {

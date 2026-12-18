@@ -2947,4 +2947,340 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get fastingStageRegenerationDesc =>
       'La autofagia está en su punto máximo, promoviendo una regeneración celular profunda.';
+
+  @override
+  String get badgeHydrationHero30Title => 'Héroe de la Hidratación';
+
+  @override
+  String get badgeHydrationHero30Desc =>
+      'Alcanza tu objetivo diario de agua durante 30 días.';
+
+  @override
+  String get badgeNutritionStreak7Title => 'Constancia Nutricional';
+
+  @override
+  String get badgeNutritionStreak7Desc =>
+      'Registra tus comidas durante 7 días distintos.';
+
+  @override
+  String get badgeAutophagyMasterTitle => 'Maestro de la Autofagia';
+
+  @override
+  String get badgeAutophagyMasterDesc => 'Completa un ayuno de 24 horas o más.';
+
+  @override
+  String get badgeFastingHours100Title => 'Centurión del Ayuno';
+
+  @override
+  String get badgeFastingHours100Desc => 'Acumula 100 horas totales de ayuno.';
+
+  @override
+  String get badgeCalorieTitan5000Title => 'Horno 5.000 kcal';
+
+  @override
+  String get badgeCalorieTitan5000Desc =>
+      'Quema 5.000 kcal acumuladas con tus actividades.';
+
+  @override
+  String get badgeWorkoutPro25Title => 'Atleta Consolidado';
+
+  @override
+  String get badgeWorkoutPro25Desc =>
+      'Registra 25 sesiones de actividad física.';
+
+  @override
+  String get badgeNutriAHunterTitle => 'Cazador Nutri-Score A';
+
+  @override
+  String get badgeNutriAHunterDesc => 'Escanea 10 productos con Nutri-Score A.';
+
+  @override
+  String get badgeStreak60Title => 'Leyenda 60 Días';
+
+  @override
+  String get badgeStreak60Desc => 'Mantén una racha de 60 días de conexión.';
+
+  @override
+  String get badgeSocialSquad5Title => 'Escuadrón NutriZen';
+
+  @override
+  String get badgeSocialSquad5Desc => 'Añade 5 amigos a tu círculo social.';
+
+  @override
+  String get badgeSocialDuelChamp3Title => 'Triple Campeón';
+
+  @override
+  String get badgeSocialDuelChamp3Desc => 'Gana 3 duelos contra tus amigos.';
+
+  @override
+  String get badgeSocialCheerTitle => 'Fan n.º 1';
+
+  @override
+  String get badgeSocialCheerDesc => 'Envía un mensaje de ánimo a un amigo.';
+
+  @override
+  String get paywallSubtitle =>
+      'Alcanza tus objetivos más rápido con el Coach IA';
+
+  @override
+  String get paywallAutoRenewDisclosure =>
+      'La suscripción se renueva automáticamente salvo cancelación al menos 24 h antes del final del periodo. Gestiona o cancela en cualquier momento en Google Play.';
+
+  @override
+  String get paywallPrivacyLink => 'Privacidad';
+
+  @override
+  String get paywallRestoreSuccess =>
+      '¡Suscripción Premium restaurada con éxito!';
+
+  @override
+  String get paywallRestoreNone =>
+      'No se encontró ninguna suscripción activa en esta cuenta.';
+
+  @override
+  String get paywallPurchasePending =>
+      'Compra registrada y pendiente de confirmación. Tu acceso se activará pronto.';
+
+  @override
+  String get paywallFairUseNote =>
+      'Uso justo diario: 100 IA texto, 30 fotos IA, 50 escaneos IA / día';
+
+  @override
+  String get subFeatureScanFree => '5 análisis IA / día (gratis)';
+
+  @override
+  String get subFeatureScanVip => '50 análisis IA / día + detalles avanzados';
+
+  @override
+  String get subFeatureAiTextVip => '100 consultas IA / día (uso justo)';
+
+  @override
+  String get subFeatureAiPhotoVip => '30 análisis de fotos / día';
+
+  @override
+  String get aiDisclaimerText =>
+      'Las estimaciones y consejos de la IA son orientativos y no sustituyen el asesoramiento médico o nutricional profesional.';
+
+  @override
+  String get medicalDisclaimerBody =>
+      'NutriZen ofrece información nutricional, deportiva y de seguimiento solo con fines informativos. No constituye consejo médico, diagnóstico ni tratamiento. Consulta a un profesional de la salud antes de cambiar tu dieta, ayunar o iniciar un plan deportivo.';
+
+  @override
+  String get aiErrorNetworkOrMaintenance =>
+      'El servicio de IA no está disponible temporalmente. Inténtalo de nuevo en unos instantes.';
+
+  @override
+  String get aiErrorUpdateRequired =>
+      'Actualiza la aplicación para seguir usando el Coach IA.';
+
+  @override
+  String get socialTiedLabel => 'Empate 🤝';
+
+  @override
+  String get socialNoActiveDuelsTitle => 'Ningún duelo activo';
+
+  @override
+  String get socialNoActiveDuelsSubtitle =>
+      '¡Desafía a un amigo para aumentar tu motivación!';
+
+  @override
+  String get socialLaunchDuelCta => 'Lanzar un duelo';
+
+  @override
+  String get socialCancelDuel => 'Cancelar invitación';
+
+  @override
+  String get socialDuelCancelled => 'Invitación de duelo cancelada.';
+
+  @override
+  String get socialRemoveFriend => 'Eliminar amigo';
+
+  @override
+  String socialRemoveFriendConfirm(String name) {
+    return '¿Seguro que quieres eliminar a $name de tu lista de amigos?';
+  }
+
+  @override
+  String get socialFriendRemoved => 'Amigo eliminado de tu lista.';
+
+  @override
+  String get socialBlockedUsersTitle => 'Usuarios bloqueados';
+
+  @override
+  String get socialNoBlockedUsers => 'No hay usuarios bloqueados.';
+
+  @override
+  String get socialUnblockAction => 'Desbloquear';
+
+  @override
+  String get socialUserUnblocked => 'Usuario desbloqueado.';
+
+  @override
+  String get socialViewProfile => 'Ver perfil';
+
+  @override
+  String get socialStepsUnitShort => 'pasos';
+
+  @override
+  String get socialDaysShort => 'd';
+
+  @override
+  String socialTimeLeftDaysHours(int days, int hours) {
+    return 'Quedan ${days}d ${hours}h';
+  }
+
+  @override
+  String socialTimeLeftHours(int hours) {
+    return 'Quedan ${hours}h';
+  }
+
+  @override
+  String get socialTimeEndingSoon => 'Termina pronto';
+
+  @override
+  String get socialInvalidTargetError => 'Introduce un objetivo mayor que 0.';
+
+  @override
+  String get socialEncourageError =>
+      'No se pudo enviar el ánimo en este momento.';
+
+  @override
+  String get socialLikeError => 'No se pudo actualizar el me gusta.';
+
+  @override
+  String get socialProactiveTitle => 'Apoyo Proactivo 🤝';
+
+  @override
+  String socialProactiveBody(String name) {
+    return '$name parece inactivo desde hace 3 días. ¡Envíale ánimos!';
+  }
+
+  @override
+  String get socialDefaultFriendName => 'Amigo NutriZen';
+
+  @override
+  String get socialYouLabel => 'Tú';
+
+  @override
+  String get goalsFocusHeaderTitle => 'Enfoque en Objetivos';
+
+  @override
+  String goalsEstimatedDate(String date) {
+    return 'Objetivo estimado alrededor del $date';
+  }
+
+  @override
+  String goalsWeightRemaining(String kg) {
+    return 'Faltan $kg kg';
+  }
+
+  @override
+  String get goalsWeightReachedBanner => '¡Objetivo de peso alcanzado! 🎉';
+
+  @override
+  String get goalsMacroBalanceTitle => 'Distribución de Macros';
+
+  @override
+  String goalsMacroCaloriesCheck(int macroKcal, int targetKcal) {
+    return 'Total macros: $macroKcal kcal (objetivo: $targetKcal kcal)';
+  }
+
+  @override
+  String get goalsPresetBalanced => 'Equilibrado';
+
+  @override
+  String get goalsPresetHighProtein => 'Alto en Proteínas';
+
+  @override
+  String get goalsPresetLowCarb => 'Bajo en Carbos';
+
+  @override
+  String get goalsAutoRecalcButton => 'Recalcular (TDEE)';
+
+  @override
+  String get goalsAutoRecalcDone => '¡Objetivos recalculados según tu perfil!';
+
+  @override
+  String get goalsInvalidPositiveNumber => 'Introduce un valor válido (> 0)';
+
+  @override
+  String goalsAiQuotaRemaining(int remaining, int limit) {
+    return '$remaining/$limit consultas IA restantes hoy';
+  }
+
+  @override
+  String get profileHeroBmiLabel => 'IMC';
+
+  @override
+  String get profileHeroBmrLabel => 'Metabolismo (TMB)';
+
+  @override
+  String get profileHeroTdeeLabel => 'Gasto diario (TDEE)';
+
+  @override
+  String get profileGenderLabel => 'Sexo biológico';
+
+  @override
+  String get profileActivityLevelLabel => 'Nivel de actividad';
+
+  @override
+  String get profileHeightCmLabel => 'Altura (cm)';
+
+  @override
+  String get profileQuickGoalsTitle => 'Mis Objetivos y Macros';
+
+  @override
+  String profileQuickGoalsSubtitle(
+    int kcal,
+    int p,
+    int c,
+    int f,
+    String weight,
+  ) {
+    return '$kcal kcal • P ${p}g / C ${c}g / G ${f}g • Meta $weight kg';
+  }
+
+  @override
+  String get profileOpenGoalsCta => 'Ampliar';
+
+  @override
+  String get profilePasswordRequired => 'Por favor, introduce tu contraseña.';
+
+  @override
+  String get profilePasswordIncorrect => 'Contraseña incorrecta.';
+
+  @override
+  String get profileInvalidNumber => 'Introduce un número válido.';
+
+  @override
+  String get profileReauthRequired =>
+      'Por tu seguridad, vuelve a iniciar sesión antes de eliminar tu cuenta.';
+
+  @override
+  String get ratingPromptMessage =>
+      '¡Tu opinión nos ayuda muchísimo a mejorar NutriZen!';
+
+  @override
+  String get ratingThanksHigh =>
+      '¡Gracias! Toca abajo para valorar con 5★ en Play Store.';
+
+  @override
+  String get ratingThanksFeedback =>
+      '¡Gracias por tus comentarios! Trabajamos cada día para mejorar la app.';
+
+  @override
+  String get menuFridgeAiLoading =>
+      'La IA está creando tu receta de aprovechamiento...';
+
+  @override
+  String get dashboardDailyHistory => 'Historial diario';
+
+  @override
+  String get dashboardLast7Days => 'Últimos 7 días';
+
+  @override
+  String get dashboardLongestStreak => 'Más larga';
+
+  @override
+  String get goalsStatusModified => 'Actualizado';
 }

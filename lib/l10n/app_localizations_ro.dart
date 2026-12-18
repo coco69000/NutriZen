@@ -1393,7 +1393,7 @@ class AppLocalizationsRo extends AppLocalizations {
   String get menuMeal => 'Masă';
 
   @override
-  String get menuNoInstructions => 'Nicio instrucțiune disponibilă.';
+  String get menuNoInstructions => 'Nu există instrucțiuni disponibile.';
 
   @override
   String get menuShoppingListTitle => '🛒 Lista mea de cumpărături';
@@ -2942,4 +2942,345 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String get fastingStageRegenerationDesc =>
       'Autofagia este la apogeu, susținând regenerarea celulară profundă.';
+
+  @override
+  String get badgeHydrationHero30Title => 'Eroul Hidratării';
+
+  @override
+  String get badgeHydrationHero30Desc =>
+      'Atinge obiectivul zilnic de apă timp de 30 de zile.';
+
+  @override
+  String get badgeNutritionStreak7Title => 'Consecvență Nutrițională';
+
+  @override
+  String get badgeNutritionStreak7Desc =>
+      'Înregistrează mesele tale în 7 zile distincte.';
+
+  @override
+  String get badgeAutophagyMasterTitle => 'Maestru Autofagie';
+
+  @override
+  String get badgeAutophagyMasterDesc =>
+      'Finalizează un post de 24 de ore sau mai mult.';
+
+  @override
+  String get badgeFastingHours100Title => 'Centurionul Postului';
+
+  @override
+  String get badgeFastingHours100Desc =>
+      'Acumulează 100 de ore totale de post.';
+
+  @override
+  String get badgeCalorieTitan5000Title => 'Arzător 5.000 kcal';
+
+  @override
+  String get badgeCalorieTitan5000Desc =>
+      'Arde 5.000 kcal cumulate prin activitățile tale.';
+
+  @override
+  String get badgeWorkoutPro25Title => 'Atlet Experimentat';
+
+  @override
+  String get badgeWorkoutPro25Desc =>
+      'Înregistrează 25 de sesiuni de activitate fizică.';
+
+  @override
+  String get badgeNutriAHunterTitle => 'Vânător Nutri-Score A';
+
+  @override
+  String get badgeNutriAHunterDesc => 'Scanează 10 produse cu Nutri-Score A.';
+
+  @override
+  String get badgeStreak60Title => 'Legenda celor 60 de Zile';
+
+  @override
+  String get badgeStreak60Desc => 'Menține o serie de 60 de zile de conectare.';
+
+  @override
+  String get badgeSocialSquad5Title => 'Echipa NutriZen';
+
+  @override
+  String get badgeSocialSquad5Desc => 'Adaugă 5 prieteni în cercul tău social.';
+
+  @override
+  String get badgeSocialDuelChamp3Title => 'Triplu Campion';
+
+  @override
+  String get badgeSocialDuelChamp3Desc =>
+      'Câștigă 3 dueluri împotriva prietenilor tăi.';
+
+  @override
+  String get badgeSocialCheerTitle => 'Susținătorul nr. 1';
+
+  @override
+  String get badgeSocialCheerDesc => 'Trimite o încurajare unui prieten.';
+
+  @override
+  String get paywallSubtitle =>
+      'Atinge-ți obiectivele mai rapid cu Antrenorul AI';
+
+  @override
+  String get paywallAutoRenewDisclosure =>
+      'Abonamentul se reînnoiește automat dacă nu este anulat cu cel puțin 24 h înainte de expirare. Gestionează sau anulează oricând în Google Play.';
+
+  @override
+  String get paywallPrivacyLink => 'Confidențialitate';
+
+  @override
+  String get paywallRestoreSuccess =>
+      'Abonamentul Premium a fost restaurat cu succes!';
+
+  @override
+  String get paywallRestoreNone =>
+      'Nu s-a găsit niciun abonament activ pe acest cont.';
+
+  @override
+  String get paywallPurchasePending =>
+      'Achiziția este înregistrată și așteaptă confirmarea. Accesul va fi activat în curând.';
+
+  @override
+  String get paywallFairUseNote =>
+      'Utilizare echitabilă zilnică: 100 AI text, 30 foto AI, 50 scanări AI / zi';
+
+  @override
+  String get subFeatureScanFree => '5 analize AI / zi (gratuit)';
+
+  @override
+  String get subFeatureScanVip => '50 analize AI / zi + detalii avansate';
+
+  @override
+  String get subFeatureAiTextVip =>
+      '100 apeluri AI / zi (utilizare echitabilă)';
+
+  @override
+  String get subFeatureAiPhotoVip => '30 analize foto / zi';
+
+  @override
+  String get aiDisclaimerText =>
+      'Estimările și sfaturile AI sunt pur orientative și nu înlocuiesc un aviz medical sau nutrițional profesionist.';
+
+  @override
+  String get medicalDisclaimerBody =>
+      'NutriZen oferă informații nutriționale, sportive și de monitorizare strict informativ. Nu reprezintă sfat medical, diagnostic sau tratament. Consultați un medic înainte de a schimba dieta, a ține post sau a începe un program sportiv.';
+
+  @override
+  String get aiErrorNetworkOrMaintenance =>
+      'Serviciul AI este temporar indisponibil. Încearcă din nou în câteva momente.';
+
+  @override
+  String get aiErrorUpdateRequired =>
+      'Te rugăm să actualizezi aplicația pentru a continua să folosești Antrenorul AI.';
+
+  @override
+  String get socialTiedLabel => 'Egalitate 🤝';
+
+  @override
+  String get socialNoActiveDuelsTitle => 'Niciun duel activ';
+
+  @override
+  String get socialNoActiveDuelsSubtitle =>
+      'Provoacă un prieten pentru a-ți crește motivația!';
+
+  @override
+  String get socialLaunchDuelCta => 'Lansează un duel';
+
+  @override
+  String get socialCancelDuel => 'Anulează invitația';
+
+  @override
+  String get socialDuelCancelled => 'Invitația la duel a fost anulată.';
+
+  @override
+  String get socialRemoveFriend => 'Elimină prietenul';
+
+  @override
+  String socialRemoveFriendConfirm(String name) {
+    return 'Sigur dorești să elimini pe $name din lista de prieteni?';
+  }
+
+  @override
+  String get socialFriendRemoved => 'Prietenul a fost eliminat din listă.';
+
+  @override
+  String get socialBlockedUsersTitle => 'Utilizatori blocați';
+
+  @override
+  String get socialNoBlockedUsers => 'Niciun utilizator blocat.';
+
+  @override
+  String get socialUnblockAction => 'Deblochează';
+
+  @override
+  String get socialUserUnblocked => 'Utilizator deblocat.';
+
+  @override
+  String get socialViewProfile => 'Vezi profilul';
+
+  @override
+  String get socialStepsUnitShort => 'pași';
+
+  @override
+  String get socialDaysShort => 'z';
+
+  @override
+  String socialTimeLeftDaysHours(int days, int hours) {
+    return '${days}z ${hours}h rămase';
+  }
+
+  @override
+  String socialTimeLeftHours(int hours) {
+    return '${hours}h rămase';
+  }
+
+  @override
+  String get socialTimeEndingSoon => 'Se termină curând';
+
+  @override
+  String get socialInvalidTargetError =>
+      'Introdu un obiectiv mai mare decât 0.';
+
+  @override
+  String get socialEncourageError => 'Nu s-a putut trimite încurajarea acum.';
+
+  @override
+  String get socialLikeError => 'Nu s-a putut actualiza aprecierea.';
+
+  @override
+  String get socialProactiveTitle => 'Sprijin Proactiv 🤝';
+
+  @override
+  String socialProactiveBody(String name) {
+    return '$name pare inactiv de 3 zile. Trimite-i puțină energie!';
+  }
+
+  @override
+  String get socialDefaultFriendName => 'Prieten NutriZen';
+
+  @override
+  String get socialYouLabel => 'Tu';
+
+  @override
+  String get goalsFocusHeaderTitle => 'Focus pe Obiective';
+
+  @override
+  String goalsEstimatedDate(String date) {
+    return 'Obiectiv estimat în jurul datei $date';
+  }
+
+  @override
+  String goalsWeightRemaining(String kg) {
+    return '$kg kg rămași';
+  }
+
+  @override
+  String get goalsWeightReachedBanner =>
+      'Obiectivul de greutate a fost atins! 🎉';
+
+  @override
+  String get goalsMacroBalanceTitle => 'Distribuția Macronutrienților';
+
+  @override
+  String goalsMacroCaloriesCheck(int macroKcal, int targetKcal) {
+    return 'Total macro: $macroKcal kcal (țintă: $targetKcal kcal)';
+  }
+
+  @override
+  String get goalsPresetBalanced => 'Echilibrat';
+
+  @override
+  String get goalsPresetHighProtein => 'Hiperproteic';
+
+  @override
+  String get goalsPresetLowCarb => 'Low-Carb';
+
+  @override
+  String get goalsAutoRecalcButton => 'Recalculează (TDEE)';
+
+  @override
+  String get goalsAutoRecalcDone =>
+      'Obiective recalculate conform profilului tău!';
+
+  @override
+  String get goalsInvalidPositiveNumber => 'Introdu o valoare validă (> 0)';
+
+  @override
+  String goalsAiQuotaRemaining(int remaining, int limit) {
+    return '$remaining/$limit apeluri AI rămase azi';
+  }
+
+  @override
+  String get profileHeroBmiLabel => 'IMC';
+
+  @override
+  String get profileHeroBmrLabel => 'Metabolism (BMR)';
+
+  @override
+  String get profileHeroTdeeLabel => 'Consum zilnic (TDEE)';
+
+  @override
+  String get profileGenderLabel => 'Sex biologic';
+
+  @override
+  String get profileActivityLevelLabel => 'Nivel de activitate';
+
+  @override
+  String get profileHeightCmLabel => 'Înălțime (cm)';
+
+  @override
+  String get profileQuickGoalsTitle => 'Obiectivele & Macro-urile mele';
+
+  @override
+  String profileQuickGoalsSubtitle(
+    int kcal,
+    int p,
+    int c,
+    int f,
+    String weight,
+  ) {
+    return '$kcal kcal • P ${p}g / C ${c}g / G ${f}g • Țintă $weight kg';
+  }
+
+  @override
+  String get profileOpenGoalsCta => 'Detaliază';
+
+  @override
+  String get profilePasswordRequired => 'Te rugăm să introduci parola.';
+
+  @override
+  String get profilePasswordIncorrect => 'Parolă incorectă.';
+
+  @override
+  String get profileInvalidNumber => 'Te rugăm să introduci un număr valid.';
+
+  @override
+  String get profileReauthRequired =>
+      'Pentru securitatea ta, reconectează-te înainte de a șterge contul.';
+
+  @override
+  String get ratingPromptMessage =>
+      'Părerea ta ne ajută enorm să îmbunătățim NutriZen!';
+
+  @override
+  String get ratingThanksHigh =>
+      'Mulțumim! Atinge mai jos pentru a oferi 5★ pe Play Store.';
+
+  @override
+  String get ratingThanksFeedback =>
+      'Mulțumim pentru feedback! Lucrăm zilnic pentru a îmbunătăți aplicația.';
+
+  @override
+  String get menuFridgeAiLoading => 'AI pregătește rețeta ta din frigider...';
+
+  @override
+  String get dashboardDailyHistory => 'Istoric zilnic';
+
+  @override
+  String get dashboardLast7Days => 'Ultimele 7 zile';
+
+  @override
+  String get dashboardLongestStreak => 'Cel mai lung';
+
+  @override
+  String get goalsStatusModified => 'Actualizat';
 }

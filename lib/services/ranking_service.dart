@@ -271,17 +271,31 @@ class RankingService {
       if (ids.isEmpty) return LeaderboardResult(entries: []);
 
       final List<RankingEntry> pool = [];
-      for (var i = 0; i < ids.length; i += 30) {
-        final chunk = ids.sublist(i, (i + 30) > ids.length ? ids.length : (i + 30));
-        final snap = await _db
-            .collection('public_profiles')
-            .where(FieldPath.documentId, whereIn: chunk)
-            .get();
-        for (final doc in snap.docs) {
-          if (doc.id == userId || doc.data()['privacyFriends'] == true) {
+      final friendOnlyIds = friendIds.where((id) => !blocked.contains(id) && id != userId).toList();
+      for (var i = 0; i < friendOnlyIds.length; i += 30) {
+        final chunk = friendOnlyIds.sublist(
+            i, (i + 30) > friendOnlyIds.length ? friendOnlyIds.length : (i + 30));
+        try {
+          final snap = await _db
+              .collection('public_profiles')
+              .where(FieldPath.documentId, whereIn: chunk)
+              .where('privacyFriends', isEqualTo: true)
+              .get();
+          for (final doc in snap.docs) {
             pool.add(RankingEntry.fromFirestore(doc));
           }
+        } catch (e) {
+          debugPrint('Chunk classement amis fallback: $e');
         }
+      }
+      // Toujours inclure mon propre profil public s'il existe
+      try {
+        final myDoc = await _db.collection('public_profiles').doc(userId).get();
+        if (myDoc.exists) {
+          pool.add(RankingEntry.fromFirestore(myDoc));
+        }
+      } catch (e) {
+        debugPrint('Erreur récupération mon profil classement: $e');
       }
       pool.sort((a, b) => b.score.compareTo(a.score));
       final myIndex = pool.indexWhere((e) => e.uid == userId);
@@ -310,7 +324,7 @@ class RankingService {
           .where((d) => !blocked.contains(d.id))
           .map((d) => RankingEntry.fromFirestore(d))
           .toList();
-      return await _attachMyRank(entries);
+      return await _attachMyRank(entries, countryCode: countryCode);
     } catch (e) {
       debugPrint('Erreur classement pays: $e');
       return LeaderboardResult(entries: []);
@@ -337,7 +351,7 @@ class RankingService {
     }
   }
 
-  Future<LeaderboardResult> _attachMyRank(List<RankingEntry> entries) async {
+  Future<LeaderboardResult> _attachMyRank(List<RankingEntry> entries, {String? countryCode}) async {
     final myIndex = entries.indexWhere((e) => e.uid == userId);
     if (myIndex >= 0) {
       return LeaderboardResult(
@@ -349,9 +363,17 @@ class RankingService {
       final myDoc = await _db.collection('public_profiles').doc(userId).get();
       if (myDoc.exists && myDoc.data()?['privacyWorld'] == true) {
         me = RankingEntry.fromFirestore(myDoc);
-        final countSnap = await _db
+        // Si classement pays et mon pays est différent, ne pas calculer un rang mondial erroné
+        if (countryCode != null && me.countryCode.toUpperCase() != countryCode.toUpperCase()) {
+          return LeaderboardResult(entries: entries, me: me, myRank: null);
+        }
+        Query<Map<String, dynamic>> query = _db
             .collection('public_profiles')
-            .where('privacyWorld', isEqualTo: true)
+            .where('privacyWorld', isEqualTo: true);
+        if (countryCode != null) {
+          query = query.where('countryCode', isEqualTo: countryCode);
+        }
+        final countSnap = await query
             .where('rank_score', isGreaterThan: me.score)
             .count()
             .get();

@@ -2919,4 +2919,338 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get fastingStageRegenerationDesc =>
       'Autofagi är på topp och främjar djup cellförnyelse.';
+
+  @override
+  String get badgeHydrationHero30Title => 'Vätskehjälte';
+
+  @override
+  String get badgeHydrationHero30Desc =>
+      'Nå ditt dagliga vattenmål under 30 dagar.';
+
+  @override
+  String get badgeNutritionStreak7Title => 'Kostrutin';
+
+  @override
+  String get badgeNutritionStreak7Desc =>
+      'Logga dina måltider under 7 olika dagar.';
+
+  @override
+  String get badgeAutophagyMasterTitle => 'Autofagimästare';
+
+  @override
+  String get badgeAutophagyMasterDesc =>
+      'Slutför en fasta på 24 timmar eller längre.';
+
+  @override
+  String get badgeFastingHours100Title => '100-timmarsfastare';
+
+  @override
+  String get badgeFastingHours100Desc => 'Samla totalt 100 timmars fasta.';
+
+  @override
+  String get badgeCalorieTitan5000Title => '5 000 kcal Förbrännare';
+
+  @override
+  String get badgeCalorieTitan5000Desc =>
+      'Förbränn totalt 5 000 kcal genom dina aktiviteter.';
+
+  @override
+  String get badgeWorkoutPro25Title => 'Erfaren Atlet';
+
+  @override
+  String get badgeWorkoutPro25Desc => 'Logga 25 träningspass.';
+
+  @override
+  String get badgeNutriAHunterTitle => 'Nutri-Score A-jägare';
+
+  @override
+  String get badgeNutriAHunterDesc => 'Skanna 10 produkter med Nutri-Score A.';
+
+  @override
+  String get badgeStreak60Title => '60-dagarslegend';
+
+  @override
+  String get badgeStreak60Desc => 'Håll en 60-dagars inloggningssvit.';
+
+  @override
+  String get badgeSocialSquad5Title => 'NutriZen-gäng';
+
+  @override
+  String get badgeSocialSquad5Desc => 'Lägg till 5 vänner i din sociala krets.';
+
+  @override
+  String get badgeSocialDuelChamp3Title => 'Trippelmästare';
+
+  @override
+  String get badgeSocialDuelChamp3Desc => 'Vinn 3 dueller mot dina vänner.';
+
+  @override
+  String get badgeSocialCheerTitle => 'Toppsupporter';
+
+  @override
+  String get badgeSocialCheerDesc => 'Skicka en uppmuntran till en vän.';
+
+  @override
+  String get paywallSubtitle => 'Nå dina mål snabbare med AI-coachen';
+
+  @override
+  String get paywallAutoRenewDisclosure =>
+      'Prenumerationen förnyas automatiskt om den inte avslutas minst 24 timmar före periodens slut. Hantera eller avsluta när som helst i Google Play.';
+
+  @override
+  String get paywallPrivacyLink => 'Integritet';
+
+  @override
+  String get paywallRestoreSuccess =>
+      'Premium-prenumerationen har återställts!';
+
+  @override
+  String get paywallRestoreNone =>
+      'Ingen aktiv prenumeration hittades på det här kontot.';
+
+  @override
+  String get paywallPurchasePending =>
+      'Köpet är registrerat och väntar på bekräftelse. Din åtkomst aktiveras snart.';
+
+  @override
+  String get paywallFairUseNote =>
+      'Daglig fair-use-gräns: 100 text-AI, 30 foto-AI, 50 skann-AI / dag';
+
+  @override
+  String get subFeatureScanFree => '5 AI-skanningsanalyser / dag (gratis)';
+
+  @override
+  String get subFeatureScanVip =>
+      '50 AI-skanningsanalyser / dag + avancerade detaljer';
+
+  @override
+  String get subFeatureAiTextVip => '100 AI-anrop / dag (fair use)';
+
+  @override
+  String get subFeatureAiPhotoVip => '30 fotoanalyser / dag';
+
+  @override
+  String get aiDisclaimerText =>
+      'AI-uppskattningar och råd är endast vägledande och ersätter inte professionell medicinsk eller näringsmässig rådgivning.';
+
+  @override
+  String get medicalDisclaimerBody =>
+      'NutriZen tillhandahåller närings-, tränings- och spårningsinformation endast i informationssyfte. Detta är inte medicinsk rådgivning, diagnos eller behandling. Rådfråga läkare innan du ändrar kost, fastar eller påbörjar ett träningsprogram.';
+
+  @override
+  String get aiErrorNetworkOrMaintenance =>
+      'AI-tjänsten är tillfälligt otillgänglig. Försök igen om en stund.';
+
+  @override
+  String get aiErrorUpdateRequired =>
+      'Uppdatera appen för att fortsätta använda AI-coachen.';
+
+  @override
+  String get socialTiedLabel => 'Oavgjort 🤝';
+
+  @override
+  String get socialNoActiveDuelsTitle => 'Inga aktiva dueller';
+
+  @override
+  String get socialNoActiveDuelsSubtitle =>
+      'Utmana en vän för att höja din motivation!';
+
+  @override
+  String get socialLaunchDuelCta => 'Starta en duell';
+
+  @override
+  String get socialCancelDuel => 'Avbryt inbjudan';
+
+  @override
+  String get socialDuelCancelled => 'Duellinbjudan avbruten.';
+
+  @override
+  String get socialRemoveFriend => 'Ta bort vän';
+
+  @override
+  String socialRemoveFriendConfirm(String name) {
+    return 'Är du säker på att du vill ta bort $name från din vänlista?';
+  }
+
+  @override
+  String get socialFriendRemoved => 'Vän borttagen från din lista.';
+
+  @override
+  String get socialBlockedUsersTitle => 'Blockerade användare';
+
+  @override
+  String get socialNoBlockedUsers => 'Inga blockerade användare.';
+
+  @override
+  String get socialUnblockAction => 'Avblockera';
+
+  @override
+  String get socialUserUnblocked => 'Användare avblockerad.';
+
+  @override
+  String get socialViewProfile => 'Visa profil';
+
+  @override
+  String get socialStepsUnitShort => 'steg';
+
+  @override
+  String get socialDaysShort => 'd';
+
+  @override
+  String socialTimeLeftDaysHours(int days, int hours) {
+    return '${days}d ${hours}t kvar';
+  }
+
+  @override
+  String socialTimeLeftHours(int hours) {
+    return '${hours}t kvar';
+  }
+
+  @override
+  String get socialTimeEndingSoon => 'Slutar snart';
+
+  @override
+  String get socialInvalidTargetError => 'Ange ett mål som är större än 0.';
+
+  @override
+  String get socialEncourageError => 'Kunde inte skicka uppmuntran just nu.';
+
+  @override
+  String get socialLikeError => 'Kunde inte uppdatera gillamarkering.';
+
+  @override
+  String get socialProactiveTitle => 'Proaktivt stöd 🤝';
+
+  @override
+  String socialProactiveBody(String name) {
+    return '$name verkar ha varit inaktiv i 3 dagar. Skicka lite pepp!';
+  }
+
+  @override
+  String get socialDefaultFriendName => 'NutriZen-vän';
+
+  @override
+  String get socialYouLabel => 'Du';
+
+  @override
+  String get goalsFocusHeaderTitle => 'Fokus på mål';
+
+  @override
+  String goalsEstimatedDate(String date) {
+    return 'Beräknat mål runt $date';
+  }
+
+  @override
+  String goalsWeightRemaining(String kg) {
+    return '$kg kg kvar';
+  }
+
+  @override
+  String get goalsWeightReachedBanner => 'Viktmålet uppnått! 🎉';
+
+  @override
+  String get goalsMacroBalanceTitle => 'Makrofördelning';
+
+  @override
+  String goalsMacroCaloriesCheck(int macroKcal, int targetKcal) {
+    return 'Makro totalt: $macroKcal kcal (mål: $targetKcal kcal)';
+  }
+
+  @override
+  String get goalsPresetBalanced => 'Balanserad';
+
+  @override
+  String get goalsPresetHighProtein => 'Högprotein';
+
+  @override
+  String get goalsPresetLowCarb => 'Lågkolhydrat';
+
+  @override
+  String get goalsAutoRecalcButton => 'Beräkna om (TDEE)';
+
+  @override
+  String get goalsAutoRecalcDone => 'Målen har räknats om utifrån din profil!';
+
+  @override
+  String get goalsInvalidPositiveNumber => 'Ange ett giltigt värde (> 0)';
+
+  @override
+  String goalsAiQuotaRemaining(int remaining, int limit) {
+    return '$remaining/$limit AI-anrop kvar idag';
+  }
+
+  @override
+  String get profileHeroBmiLabel => 'BMI';
+
+  @override
+  String get profileHeroBmrLabel => 'Ämnesomsättning (BMR)';
+
+  @override
+  String get profileHeroTdeeLabel => 'Dagligt behov (TDEE)';
+
+  @override
+  String get profileGenderLabel => 'Biologiskt kön';
+
+  @override
+  String get profileActivityLevelLabel => 'Aktivitetsnivå';
+
+  @override
+  String get profileHeightCmLabel => 'Längd (cm)';
+
+  @override
+  String get profileQuickGoalsTitle => 'Mina mål & makron';
+
+  @override
+  String profileQuickGoalsSubtitle(
+    int kcal,
+    int p,
+    int c,
+    int f,
+    String weight,
+  ) {
+    return '$kcal kcal • P ${p}g / K ${c}g / F ${f}g • Mål $weight kg';
+  }
+
+  @override
+  String get profileOpenGoalsCta => 'Zooma in';
+
+  @override
+  String get profilePasswordRequired => 'Ange ditt lösenord.';
+
+  @override
+  String get profilePasswordIncorrect => 'Fel lösenord.';
+
+  @override
+  String get profileInvalidNumber => 'Ange ett giltigt nummer.';
+
+  @override
+  String get profileReauthRequired =>
+      'Av säkerhetsskäl, logga in igen innan du raderar ditt konto.';
+
+  @override
+  String get ratingPromptMessage =>
+      'Din feedback hjälper oss enormt att förbättra NutriZen!';
+
+  @override
+  String get ratingThanksHigh =>
+      'Tack! Tryck nedan för att ge 5★ i Play Store.';
+
+  @override
+  String get ratingThanksFeedback =>
+      'Tack för din feedback! Vi jobbar varje dag för att förbättra appen.';
+
+  @override
+  String get menuFridgeAiLoading => 'AI skapar ditt kylskåpsrecept...';
+
+  @override
+  String get dashboardDailyHistory => 'Daglig historik';
+
+  @override
+  String get dashboardLast7Days => 'Senaste 7 dagarna';
+
+  @override
+  String get dashboardLongestStreak => 'Längsta';
+
+  @override
+  String get goalsStatusModified => 'Uppdaterad';
 }

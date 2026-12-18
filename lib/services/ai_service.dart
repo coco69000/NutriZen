@@ -7,6 +7,9 @@ import 'app_version_guard.dart';
 
 class AIService {
   final FirebaseFunctions _functions;
+  String? lastErrorCode;
+  String? lastErrorMessage;
+
   AIService({FirebaseFunctions? functions})
       : _functions = functions ?? FirebaseFunctions.instance;
 
@@ -34,6 +37,8 @@ class AIService {
     double temperature = 0.5,
     String apiType = 'photo_analysis_ia',
   }) async {
+    lastErrorCode = null;
+    lastErrorMessage = null;
     try {
       final bytes = await imageFile.readAsBytes();
       final base64Image = base64Encode(bytes);
@@ -60,6 +65,8 @@ class AIService {
     double temperature = 0.5,
     String apiType = 'ai_api_calls',
   }) async {
+    lastErrorCode = null;
+    lastErrorMessage = null;
     try {
       final currentLocale = PlatformDispatcher.instance.locale.languageCode.toLowerCase();
       String localizedPrompt = prompt;
@@ -152,12 +159,16 @@ class AIService {
     } on FirebaseFunctionsException catch (e) {
       GlobalSecurityHandler.handleFunctionsError(e);
       debugPrint('Cloud Function Error [${e.code}]: ${e.message}');
+      lastErrorCode = e.code;
+      lastErrorMessage = e.message;
       if (e.code == 'resource-exhausted' || e.code == 'permission-denied') {
         rethrow;
       }
       return null;
     } catch (e) {
       debugPrint('AIService Exception: $e');
+      lastErrorCode = 'unknown';
+      lastErrorMessage = e.toString();
       return null;
     }
   }

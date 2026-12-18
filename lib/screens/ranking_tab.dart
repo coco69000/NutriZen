@@ -44,6 +44,7 @@ class _RankingTabState extends State<RankingTab> {
   late bool _worldVisible;
   bool _loading = true;
   LeaderboardResult? _result;
+  int _loadGeneration = 0;
 
   @override
   void initState() {
@@ -56,7 +57,18 @@ class _RankingTabState extends State<RankingTab> {
   @override
   void didUpdateWidget(covariant RankingTab oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.friendIds.length != widget.friendIds.length) _load();
+    final oldSet = oldWidget.friendIds.toSet();
+    final newSet = widget.friendIds.toSet();
+    final friendsChanged =
+        oldSet.length != newSet.length || !oldSet.containsAll(newSet);
+    final visChanged =
+        oldWidget.initialFriendsVisible != widget.initialFriendsVisible ||
+        oldWidget.initialWorldVisible != widget.initialWorldVisible;
+    if (visChanged) {
+      _friendsVisible = widget.initialFriendsVisible;
+      _worldVisible = widget.initialWorldVisible;
+    }
+    if (friendsChanged || visChanged) _load();
   }
 
   bool get _scopeVisible =>
@@ -64,10 +76,12 @@ class _RankingTabState extends State<RankingTab> {
 
   Future<void> _load() async {
     if (!mounted) return;
+    final gen = ++_loadGeneration;
+    final targetScope = _scope;
     setState(() => _loading = true);
     try {
       LeaderboardResult result;
-      switch (_scope) {
+      switch (targetScope) {
         case RankingScope.friends:
           result = await widget.rankingService.getFriendsLeaderboard(widget.friendIds);
           break;
@@ -78,9 +92,13 @@ class _RankingTabState extends State<RankingTab> {
           result = await widget.rankingService.getWorldLeaderboard();
           break;
       }
-      if (mounted) setState(() => _result = result);
+      if (mounted && gen == _loadGeneration) {
+        setState(() => _result = result);
+      }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && gen == _loadGeneration) {
+        setState(() => _loading = false);
+      }
     }
   }
 
@@ -407,22 +425,27 @@ class _RankingTabState extends State<RankingTab> {
             ),
           ),
         Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(12, 6, 12, 90),
-            itemCount: entries.length + (meNotInList ? 2 : 0),
-            itemBuilder: (context, index) {
-              if (meNotInList && index == entries.length) {
-                return const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 6),
-                    child: Center(
-                        child: Text('⋯',
-                            style: TextStyle(fontSize: 20, color: Colors.grey))));
-              }
-              if (meNotInList && index == entries.length + 1) {
-                return _entryCard(me, 0, forcedRankText: '#${_result?.myRank}');
-              }
-              return _entryCard(entries[index], index);
-            },
+          child: RefreshIndicator(
+            onRefresh: _load,
+            child: ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(12, 6, 12, 90),
+              itemCount: entries.length + (meNotInList ? 2 : 0),
+              itemBuilder: (context, index) {
+                if (meNotInList && index == entries.length) {
+                  return const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 6),
+                      child: Center(
+                          child: Text('⋯',
+                              style: TextStyle(fontSize: 20, color: Colors.grey))));
+                }
+                if (meNotInList && index == entries.length + 1) {
+                  final myRankStr = _result?.myRank != null ? '#${_result!.myRank}' : '#—';
+                  return _entryCard(me, 0, forcedRankText: myRankStr);
+                }
+                return _entryCard(entries[index], index);
+              },
+            ),
           ),
         ),
       ],
@@ -453,14 +476,20 @@ class _RankingTabState extends State<RankingTab> {
       ),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-        onTap: () => Navigator.push(
+        onTap: () async {
+          final blocked = await Navigator.push<bool>(
             context,
             MaterialPageRoute(
               builder: (_) => PublicUserProfileScreen(
                   uid: entry.uid,
                   myUid: widget.myUid,
                   rankingService: widget.rankingService),
-            )),
+            ),
+          );
+          if (blocked == true && mounted) {
+            _load();
+          }
+        },
         leading: CircleAvatar(
           radius: 18,
           backgroundColor:
@@ -488,7 +517,7 @@ class _RankingTabState extends State<RankingTab> {
           children: [
             Expanded(
               child: Text(
-                '🔥 ${entry.streak}j • 🏆 ${entry.badgesUnlocked} • 🎯 ${entry.goalProgress.toStringAsFixed(0)}%',
+                '🔥 ${entry.streak}${l10n.socialDaysShort} • 🏆 ${entry.badgesUnlocked} • 🎯 ${entry.goalProgress.toStringAsFixed(0)}%',
                 style: const TextStyle(fontSize: 11),
               ),
             ),

@@ -6,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../l10n/app_localizations.dart';
 import '../models/ranking_models.dart';
 import '../services/ranking_service.dart';
+import '../services/social_service.dart';
 import 'widgets/evolution_arrow.dart';
 
 class PublicUserProfileScreen extends StatefulWidget {
@@ -228,19 +229,15 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
           ),
           ElevatedButton(
             onPressed: () async {
-              final messenger = ScaffoldMessenger.of(this.context);
-              final navigator = Navigator.of(this.context);
+              final messenger = ScaffoldMessenger.of(context);
+              final navigator = Navigator.of(context);
               Navigator.pop(ctx);
               try {
-                final userRef = FirebaseFirestore.instance.collection('users').doc(widget.myUid);
-                await userRef
-                    .collection('blocked')
-                    .doc(widget.uid)
-                    .set({
-                  'blockedAt': FieldValue.serverTimestamp(),
-                  'displayName': _profile?.displayName ?? '',
-                });
-                await userRef.collection('friends').doc(widget.uid).delete();
+                final socialService = SocialService(userId: widget.myUid);
+                await socialService.blockUser(
+                  widget.uid,
+                  displayName: _profile?.displayName ?? '',
+                );
                 if (mounted) {
                   messenger.showSnackBar(
                     SnackBar(
@@ -248,7 +245,7 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
                       backgroundColor: Colors.grey,
                     ),
                   );
-                  navigator.pop();
+                  navigator.pop(true);
                 }
               } catch (e) {
                 if (mounted) {
@@ -385,8 +382,9 @@ class _PublicUserProfileScreenState extends State<PublicUserProfileScreen> {
                       _evolutionRow(l10n.publicProfileGlobalScore, Icons.stars,
                           p.scoreEvolution, false),
                       const Divider(),
+                      // RankingService.publishMyStats() oriente déjà weightEvolution (+ = vers l'objectif)
                       _evolutionRow(l10n.weight, Icons.monitor_weight,
-                          p.weightEvolution, p.goalType == 'lose'),
+                          p.weightEvolution, false),
                       const Divider(),
                       _evolutionRow(l10n.commonActivity, Icons.directions_run,
                           p.activityEvolution, false),

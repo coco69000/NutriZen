@@ -1457,5 +1457,186 @@
   "fastingStageAutophagyDesc": "Le processus de nettoyage cellulaire démarre, recyclant les vieilles cellules pour régénérer le corps.",
   "fastingStageGrowthHormoneTitle": "Hormone de Croissance (24h+)",
   "fastingStageGrowthHormoneDesc": "Pic de production de l'hormone de croissance, favorisant la réparation musculaire et la combustion des graisses.",
-  "fastingStageRegenerationDesc": "L'autophagie est à son maximum, favorisant une régénération cellulaire profonde."
+  "fastingStageRegenerationDesc": "L'autophagie est à son maximum, favorisant une régénération cellulaire profonde.",
+  "badgeHydrationHero30Title": "Héros de l'Hydratation",
+  "badgeHydrationHero30Desc": "Atteignez votre objectif d'eau pendant 30 jours.",
+  "badgeNutritionStreak7Title": "Assidu Nutrition",
+  "badgeNutritionStreak7Desc": "Enregistrez vos repas pendant 7 jours distincts.",
+  "badgeAutophagyMasterTitle": "Maître Autophagie",
+  "badgeAutophagyMasterDesc": "Complétez un jeûne de 24 heures ou plus.",
+  "badgeFastingHours100Title": "Centurion du Jeûne",
+  "badgeFastingHours100Desc": "Cumulez 100 heures de jeûne au total.",
+  "badgeCalorieTitan5000Title": "Fournaise 5 000",
+  "badgeCalorieTitan5000Desc": "Brûlez 5 000 kcal cumulées grâce à vos activités.",
+  "badgeWorkoutPro25Title": "Athlète Confirmé",
+  "badgeWorkoutPro25Desc": "Enregistrez 25 séances d'activité physique.",
+  "badgeNutriAHunterTitle": "Chasseur Nutri-Score A",
+  "badgeNutriAHunterDesc": "Scannez 10 produits notés Nutri-Score A.",
+  "badgeStreak60Title": "Légende 60 Jours",
+  "badgeStreak60Desc": "Maintenez une série de 60 jours de connexion.",
+  "badgeSocialSquad5Title": "Escouade NutriZen",
+  "badgeSocialSquad5Desc": "Ajoutez 5 amis dans votre cercle social.",
+  "badgeSocialDuelChamp3Title": "Triple Champion",
+  "badgeSocialDuelChamp3Desc": "Remportez 3 duels contre vos amis.",
+  "badgeSocialCheerTitle": "Supporter n°1",
+  "badgeSocialCheerDesc": "Envoyez un encouragement à un ami.",
+  "paywallSubtitle": "Atteignez vos objectifs plus rapidement avec le Coach IA",
+  "paywallAutoRenewDisclosure": "L'abonnement se renouvelle automatiquement sauf annulation au moins 24 h avant la fin de la période en cours. Gérez ou annulez à tout moment dans les paramètres Google Play.",
+  "paywallPrivacyLink": "Confidentialité",
+  "paywallRestoreSuccess": "Abonnement Premium restauré avec succès !",
+  "paywallRestoreNone": "Aucun abonnement actif trouvé sur ce compte.",
+  "paywallPurchasePending": "Achat enregistré et en attente de validation. Votre accès sera activé sous peu.",
+  "paywallFairUseNote": "Usage équitable quotidien : 100 IA texte, 30 photos IA, 50 scans IA / jour",
+  "subFeatureScanFree": "5 analyses IA / jour (gratuit)",
+  "subFeatureScanVip": "50 analyses IA / jour + détails avancés",
+  "subFeatureAiTextVip": "100 appels IA / jour (usage équitable)",
+  "subFeatureAiPhotoVip": "30 analyses photo / jour",
+  "aiDisclaimerText": "Les estimations et conseils de l'IA sont purement indicatifs et ne remplacent pas un avis médical ou nutritionnel professionnel.",
+  "medicalDisclaimerBody": "NutriZen fournit des informations nutritionnelles, sportives et de suivi à titre purement informatif. Ces données ne constituent pas un avis médical, un diagnostic ou un traitement. Consultez un professionnel de santé avant de modifier votre alimentation, pratiquer le jeûne ou démarrer un programme sportif.",
+  "aiErrorNetworkOrMaintenance": "Le service IA est temporairement indisponible. Réessayez dans quelques instants.",
+  "aiErrorUpdateRequired": "Veuillez mettre à jour l'application pour continuer à utiliser le Coach IA.",
+  "socialTiedLabel": "Égalité 🤝",
+  "socialNoActiveDuelsTitle": "Aucun duel en cours",
+  "socialNoActiveDuelsSubtitle": "Défiez un ami pour booster votre motivation !",
+  "socialLaunchDuelCta": "Lancer un duel",
+  "socialCancelDuel": "Annuler l'invitation",
+  "socialDuelCancelled": "Invitation de duel annulée.",
+  "socialRemoveFriend": "Retirer cet ami",
+  "socialRemoveFriendConfirm": "Voulez-vous vraiment retirer {name} de votre liste d'amis ?",
+  "@socialRemoveFriendConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "socialFriendRemoved": "Ami retiré de votre liste.",
+  "socialBlockedUsersTitle": "Utilisateurs bloqués",
+  "socialNoBlockedUsers": "Aucun utilisateur bloqué.",
+  "socialUnblockAction": "Débloquer",
+  "socialUserUnblocked": "Utilisateur débloqué.",
+  "socialViewProfile": "Voir le profil",
+  "socialStepsUnitShort": "pas",
+  "socialDaysShort": "j",
+  "socialTimeLeftDaysHours": "{days}j {hours}h restantes",
+  "@socialTimeLeftDaysHours": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "socialTimeLeftHours": "{hours}h restantes",
+  "@socialTimeLeftHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "socialTimeEndingSoon": "Se termine bientôt",
+  "socialInvalidTargetError": "Veuillez saisir un objectif supérieur à 0.",
+  "socialEncourageError": "Impossible d'envoyer l'encouragement pour le moment.",
+  "socialLikeError": "Impossible de mettre à jour le j'aime.",
+  "socialProactiveTitle": "Soutien Proactif 🤝",
+  "socialProactiveBody": "{name} semble inactif depuis 3 jours. Envoyez-lui de la force !",
+  "@socialProactiveBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "socialDefaultFriendName": "Ami NutriZen",
+  "socialYouLabel": "Vous",
+  "goalsFocusHeaderTitle": "Zoom sur mes Objectifs",
+  "goalsEstimatedDate": "Objectif estimé vers le {date}",
+  "@goalsEstimatedDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "goalsWeightRemaining": "{kg} kg restants",
+  "@goalsWeightRemaining": {
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      }
+    }
+  },
+  "goalsWeightReachedBanner": "Objectif de poids atteint ! 🎉",
+  "goalsMacroBalanceTitle": "Répartition des Macros",
+  "goalsMacroCaloriesCheck": "Total macros : {macroKcal} kcal (cible : {targetKcal} kcal)",
+  "@goalsMacroCaloriesCheck": {
+    "placeholders": {
+      "macroKcal": {
+        "type": "int"
+      },
+      "targetKcal": {
+        "type": "int"
+      }
+    }
+  },
+  "goalsPresetBalanced": "Équilibré",
+  "goalsPresetHighProtein": "Hyper-Protéiné",
+  "goalsPresetLowCarb": "Low-Carb",
+  "goalsAutoRecalcButton": "Recalculer (TDEE)",
+  "goalsAutoRecalcDone": "Objectifs recalculés selon votre profil !",
+  "goalsInvalidPositiveNumber": "Entrez une valeur valide (> 0)",
+  "goalsAiQuotaRemaining": "{remaining}/{limit} appels IA restants aujourd'hui",
+  "@goalsAiQuotaRemaining": {
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "profileHeroBmiLabel": "IMC",
+  "profileHeroBmrLabel": "Métabolisme (BMR)",
+  "profileHeroTdeeLabel": "Dépense (TDEE)",
+  "profileGenderLabel": "Sexe biologique",
+  "profileActivityLevelLabel": "Niveau d'activité",
+  "profileHeightCmLabel": "Taille (cm)",
+  "profileQuickGoalsTitle": "Mes Objectifs & Macros",
+  "profileQuickGoalsSubtitle": "{kcal} kcal • P {p}g / G {c}g / L {f}g • Cible {weight} kg",
+  "@profileQuickGoalsSubtitle": {
+    "placeholders": {
+      "kcal": {
+        "type": "int"
+      },
+      "p": {
+        "type": "int"
+      },
+      "c": {
+        "type": "int"
+      },
+      "f": {
+        "type": "int"
+      },
+      "weight": {
+        "type": "String"
+      }
+    }
+  },
+  "profileOpenGoalsCta": "Zoomer",
+  "profilePasswordRequired": "Veuillez saisir votre mot de passe.",
+  "profilePasswordIncorrect": "Mot de passe incorrect.",
+  "profileInvalidNumber": "Veuillez entrer un nombre valide.",
+  "profileReauthRequired": "Pour votre sécurité, veuillez vous reconnecter avant de supprimer votre compte.",
+  "ratingPromptMessage": "Votre avis nous aide énormément à améliorer NutriZen !",
+  "ratingThanksHigh": "Merci ! Touchez ci-dessous pour noter 5★ sur le Play Store.",
+  "ratingThanksFeedback": "Merci pour votre retour ! Nous travaillons chaque jour à améliorer l'application.",
+  "menuFridgeAiLoading": "L'IA concocte votre recette Vide-Frigo...",
+  "dashboardDailyHistory": "Historique journalier",
+  "dashboardLast7Days": "7 derniers jours",
+  "dashboardLongestStreak": "Plus long",
+  "goalsStatusModified": "Modifié"
 }

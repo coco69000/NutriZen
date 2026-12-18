@@ -2933,4 +2933,340 @@ class AppLocalizationsFi extends AppLocalizations {
   @override
   String get fastingStageRegenerationDesc =>
       'Autofagia on huipussaan edistäen syvää solujen uusiutumista.';
+
+  @override
+  String get badgeHydrationHero30Title => 'Nesteytyssankari';
+
+  @override
+  String get badgeHydrationHero30Desc =>
+      'Saavuta päivittäinen vedenjuontitavoitteesi 30 päivänä.';
+
+  @override
+  String get badgeNutritionStreak7Title => 'Ravintorutiini';
+
+  @override
+  String get badgeNutritionStreak7Desc => 'Kirjaa ateriasi 7 eri päivänä.';
+
+  @override
+  String get badgeAutophagyMasterTitle => 'Autofagiamestari';
+
+  @override
+  String get badgeAutophagyMasterDesc => 'Suorita vähintään 24 tunnin paasto.';
+
+  @override
+  String get badgeFastingHours100Title => '100 tunnin paastoaja';
+
+  @override
+  String get badgeFastingHours100Desc => 'Kerrytä yhteensä 100 tuntia paastoa.';
+
+  @override
+  String get badgeCalorieTitan5000Title => '5 000 kcal Polttaja';
+
+  @override
+  String get badgeCalorieTitan5000Desc =>
+      'Polta yhteensä 5 000 kcal aktiviteeteillasi.';
+
+  @override
+  String get badgeWorkoutPro25Title => 'Kokenut Urheilija';
+
+  @override
+  String get badgeWorkoutPro25Desc => 'Kirjaa 25 harjoituskertaa.';
+
+  @override
+  String get badgeNutriAHunterTitle => 'Nutri-Score A -metsästäjä';
+
+  @override
+  String get badgeNutriAHunterDesc => 'Skannaa 10 Nutri-Score A -tuotetta.';
+
+  @override
+  String get badgeStreak60Title => '60 päivän legenda';
+
+  @override
+  String get badgeStreak60Desc => 'Ylläpidä 60 päivän kirjautumisputkea.';
+
+  @override
+  String get badgeSocialSquad5Title => 'NutriZen-tiimi';
+
+  @override
+  String get badgeSocialSquad5Desc => 'Lisää 5 ystävää sosiaaliseen piiriisi.';
+
+  @override
+  String get badgeSocialDuelChamp3Title => 'Kolminkertainen Mestari';
+
+  @override
+  String get badgeSocialDuelChamp3Desc =>
+      'Voita 3 kaksintaistelua ystäviäsi vastaan.';
+
+  @override
+  String get badgeSocialCheerTitle => 'Huippukannustaja';
+
+  @override
+  String get badgeSocialCheerDesc => 'Lähetä kannustus ystävälle.';
+
+  @override
+  String get paywallSubtitle =>
+      'Saavuta tavoitteesi nopeammin AI-valmentajan avulla';
+
+  @override
+  String get paywallAutoRenewDisclosure =>
+      'Tilaus uusiutuu automaattisesti, ellei sitä peruta vähintään 24 tuntia ennen jakson loppua. Hallinnoi tai peruuta milloin tahansa Google Playssa.';
+
+  @override
+  String get paywallPrivacyLink => 'Tietosuoja';
+
+  @override
+  String get paywallRestoreSuccess =>
+      'Premium-tilaus palautettu onnistuneesti!';
+
+  @override
+  String get paywallRestoreNone =>
+      'Tältä tililtä ei löytynyt aktiivista tilausta.';
+
+  @override
+  String get paywallPurchasePending =>
+      'Ostos kirjattu ja odottaa vahvistusta. Pääsysi aktivoidaan pian.';
+
+  @override
+  String get paywallFairUseNote =>
+      'Päivittäinen kohtuukäyttöraja: 100 teksti-AI, 30 kuva-AI, 50 skannaus-AI';
+
+  @override
+  String get subFeatureScanFree => '5 AI-skannausanalyysiä / päivä (ilmainen)';
+
+  @override
+  String get subFeatureScanVip =>
+      '50 AI-skannausanalyysiä / päivä + lisätiedot';
+
+  @override
+  String get subFeatureAiTextVip => '100 AI-kutsua / päivä (kohtuukäyttö)';
+
+  @override
+  String get subFeatureAiPhotoVip => '30 kuva-analyysiä / päivä';
+
+  @override
+  String get aiDisclaimerText =>
+      'Tekoälyn arviot ja neuvot ovat vain suuntaa-antavia eivätkä korvaa lääkärin tai ravitsemusterapeutin neuvoja.';
+
+  @override
+  String get medicalDisclaimerBody =>
+      'NutriZen tarjoaa ravitsemus-, liikunta- ja seurantatietoja vain tiedoksi. Ne eivät ole lääketieteellisiä neuvoja, diagnooseja tai hoitoa. Keskustele terveydenhuollon ammattilaisen kanssa ennen ruokavalion muutosta, paastoa tai harjoittelua.';
+
+  @override
+  String get aiErrorNetworkOrMaintenance =>
+      'AI-palvelu on tilapäisesti pois käytöstä. Yritä hetken kuluttua uudelleen.';
+
+  @override
+  String get aiErrorUpdateRequired =>
+      'Päivitä sovellus jatkaaksesi AI-valmentajan käyttöä.';
+
+  @override
+  String get socialTiedLabel => 'Tasapeli 🤝';
+
+  @override
+  String get socialNoActiveDuelsTitle => 'Ei aktiivisia kaksintaisteluja';
+
+  @override
+  String get socialNoActiveDuelsSubtitle =>
+      'Haasta ystävä nostaaksesi motivaatiotasi!';
+
+  @override
+  String get socialLaunchDuelCta => 'Aloita kaksintaistelu';
+
+  @override
+  String get socialCancelDuel => 'Peruuta kutsu';
+
+  @override
+  String get socialDuelCancelled => 'Kaksintaistelukutsu peruutettu.';
+
+  @override
+  String get socialRemoveFriend => 'Poista ystävä';
+
+  @override
+  String socialRemoveFriendConfirm(String name) {
+    return 'Haluatko varmasti poistaa käyttäjän $name ystävälistaltasi?';
+  }
+
+  @override
+  String get socialFriendRemoved => 'Ystävä poistettu listaltasi.';
+
+  @override
+  String get socialBlockedUsersTitle => 'Estetyt käyttäjät';
+
+  @override
+  String get socialNoBlockedUsers => 'Ei estettyjä käyttäjiä.';
+
+  @override
+  String get socialUnblockAction => 'Poista esto';
+
+  @override
+  String get socialUserUnblocked => 'Käyttäjän esto poistettu.';
+
+  @override
+  String get socialViewProfile => 'Näytä profiili';
+
+  @override
+  String get socialStepsUnitShort => 'askelta';
+
+  @override
+  String get socialDaysShort => 'pv';
+
+  @override
+  String socialTimeLeftDaysHours(int days, int hours) {
+    return '$days pv $hours t jäljellä';
+  }
+
+  @override
+  String socialTimeLeftHours(int hours) {
+    return '$hours t jäljellä';
+  }
+
+  @override
+  String get socialTimeEndingSoon => 'Päättyy pian';
+
+  @override
+  String get socialInvalidTargetError =>
+      'Syötä tavoite, joka on suurempi kuin 0.';
+
+  @override
+  String get socialEncourageError => 'Kannustuksen lähettäminen epäonnistui.';
+
+  @override
+  String get socialLikeError => 'Tykkäyksen päivitys epäonnistui.';
+
+  @override
+  String get socialProactiveTitle => 'Aktiivinen tuki 🤝';
+
+  @override
+  String socialProactiveBody(String name) {
+    return '$name on ollut epäaktiivinen 3 päivää. Lähetä kannustusta!';
+  }
+
+  @override
+  String get socialDefaultFriendName => 'NutriZen-ystävä';
+
+  @override
+  String get socialYouLabel => 'Sinä';
+
+  @override
+  String get goalsFocusHeaderTitle => 'Tavoitteet tarkennuksessa';
+
+  @override
+  String goalsEstimatedDate(String date) {
+    return 'Arvioitu tavoite noin $date';
+  }
+
+  @override
+  String goalsWeightRemaining(String kg) {
+    return '$kg kg jäljellä';
+  }
+
+  @override
+  String get goalsWeightReachedBanner => 'Painotavoite saavutettu! 🎉';
+
+  @override
+  String get goalsMacroBalanceTitle => 'Makrojakauma';
+
+  @override
+  String goalsMacroCaloriesCheck(int macroKcal, int targetKcal) {
+    return 'Makrot yhteensä: $macroKcal kcal (tavoite: $targetKcal kcal)';
+  }
+
+  @override
+  String get goalsPresetBalanced => 'Tasapainoinen';
+
+  @override
+  String get goalsPresetHighProtein => 'Runsasproteiininen';
+
+  @override
+  String get goalsPresetLowCarb => 'Vähähiilihydraattinen';
+
+  @override
+  String get goalsAutoRecalcButton => 'Laske uudelleen (TDEE)';
+
+  @override
+  String get goalsAutoRecalcDone =>
+      'Tavoitteet laskettu uudelleen profiilisi perusteella!';
+
+  @override
+  String get goalsInvalidPositiveNumber => 'Syötä kelvollinen arvo (> 0)';
+
+  @override
+  String goalsAiQuotaRemaining(int remaining, int limit) {
+    return '$remaining/$limit AI-kutsua jäljellä tänään';
+  }
+
+  @override
+  String get profileHeroBmiLabel => 'BMI';
+
+  @override
+  String get profileHeroBmrLabel => 'Perusaineenvaihdunta';
+
+  @override
+  String get profileHeroTdeeLabel => 'Päivittäinen kulutus';
+
+  @override
+  String get profileGenderLabel => 'Biologinen sukupuoli';
+
+  @override
+  String get profileActivityLevelLabel => 'Aktiivisuustaso';
+
+  @override
+  String get profileHeightCmLabel => 'Pituus (cm)';
+
+  @override
+  String get profileQuickGoalsTitle => 'Omat tavoitteet ja makrot';
+
+  @override
+  String profileQuickGoalsSubtitle(
+    int kcal,
+    int p,
+    int c,
+    int f,
+    String weight,
+  ) {
+    return '$kcal kcal • P ${p}g / H ${c}g / R ${f}g • Tavoite $weight kg';
+  }
+
+  @override
+  String get profileOpenGoalsCta => 'Tarkenna';
+
+  @override
+  String get profilePasswordRequired => 'Syötä salasanasi.';
+
+  @override
+  String get profilePasswordIncorrect => 'Väärä salasana.';
+
+  @override
+  String get profileInvalidNumber => 'Syötä kelvollinen numero.';
+
+  @override
+  String get profileReauthRequired =>
+      'Turvallisuutesi vuoksi kirjaudu sisään uudelleen ennen tilin poistamista.';
+
+  @override
+  String get ratingPromptMessage =>
+      'Palautteesi auttaa meitä valtavasti parantamaan NutriZeniä!';
+
+  @override
+  String get ratingThanksHigh =>
+      'Kiitos! Napauta alta antaaksesi 5★ Play Kaupassa.';
+
+  @override
+  String get ratingThanksFeedback =>
+      'Kiitos palautteestasi! Teemme joka päivä töitä sovelluksen parantamiseksi.';
+
+  @override
+  String get menuFridgeAiLoading => 'AI valmistelee jääkaappireseptiäsi...';
+
+  @override
+  String get dashboardDailyHistory => 'Päivittäinen historia';
+
+  @override
+  String get dashboardLast7Days => 'Viimeiset 7 päivää';
+
+  @override
+  String get dashboardLongestStreak => 'Pisin';
+
+  @override
+  String get goalsStatusModified => 'Päivitetty';
 }

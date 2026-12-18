@@ -1383,7 +1383,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get menuMeal => 'Jídlo';
 
   @override
-  String get menuNoInstructions => 'Žádný postup není k dispozici.';
+  String get menuNoInstructions => 'Žádné pokyny nejsou k dispozici.';
 
   @override
   String get menuShoppingListTitle => '🛒 Můj nákupní seznam';
@@ -2919,4 +2919,341 @@ class AppLocalizationsCs extends AppLocalizations {
   @override
   String get fastingStageRegenerationDesc =>
       'Autofagie je na vrcholu a podporuje hlubokou buněčnou regeneraci.';
+
+  @override
+  String get badgeHydrationHero30Title => 'Hrdina hydratace';
+
+  @override
+  String get badgeHydrationHero30Desc =>
+      'Dosáhněte denního cíle pitného režimu po dobu 30 dnů.';
+
+  @override
+  String get badgeNutritionStreak7Title => 'Pravidelná výživa';
+
+  @override
+  String get badgeNutritionStreak7Desc =>
+      'Zaznamenejte svá jídla během 7 různých dnů.';
+
+  @override
+  String get badgeAutophagyMasterTitle => 'Mistr autofagie';
+
+  @override
+  String get badgeAutophagyMasterDesc =>
+      'Dokončete půst trvající 24 hodin nebo déle.';
+
+  @override
+  String get badgeFastingHours100Title => '100 hodin půstu';
+
+  @override
+  String get badgeFastingHours100Desc => 'Nasbírejte celkem 100 hodin půstu.';
+
+  @override
+  String get badgeCalorieTitan5000Title => 'Spalovač 5 000 kcal';
+
+  @override
+  String get badgeCalorieTitan5000Desc =>
+      'Spalte celkem 5 000 kcal svými aktivitami.';
+
+  @override
+  String get badgeWorkoutPro25Title => 'Zkušený sportovec';
+
+  @override
+  String get badgeWorkoutPro25Desc => 'Zaznamenejte 25 tréninků.';
+
+  @override
+  String get badgeNutriAHunterTitle => 'Lovec Nutri-Score A';
+
+  @override
+  String get badgeNutriAHunterDesc =>
+      'Naskenujte 10 produktů s hodnocením Nutri-Score A.';
+
+  @override
+  String get badgeStreak60Title => 'Legenda 60 dnů';
+
+  @override
+  String get badgeStreak60Desc => 'Udržte sérii 60 dnů přihlášení v řadě.';
+
+  @override
+  String get badgeSocialSquad5Title => 'Tým NutriZen';
+
+  @override
+  String get badgeSocialSquad5Desc =>
+      'Přidejte 5 přátel do svého sociálního okruhu.';
+
+  @override
+  String get badgeSocialDuelChamp3Title => 'Trojnásobný šampion';
+
+  @override
+  String get badgeSocialDuelChamp3Desc => 'Vyhrajte 3 duely proti přátelům.';
+
+  @override
+  String get badgeSocialCheerTitle => 'Fanoušek č. 1';
+
+  @override
+  String get badgeSocialCheerDesc => 'Pošlete příteli povzbuzení.';
+
+  @override
+  String get paywallSubtitle => 'Dosáhněte svých cílů rychleji s AI trenérem';
+
+  @override
+  String get paywallAutoRenewDisclosure =>
+      'Předplatné se automaticky obnovuje, pokud není zrušeno alespoň 24 hodin před koncem období. Spravujte kdykoli v nastavení Google Play.';
+
+  @override
+  String get paywallPrivacyLink => 'Soukromí';
+
+  @override
+  String get paywallRestoreSuccess =>
+      'Předplatné Premium bylo úspěšně obnoveno!';
+
+  @override
+  String get paywallRestoreNone =>
+      'Na tomto účtu nebylo nalezeno žádné aktivní předplatné.';
+
+  @override
+  String get paywallPurchasePending =>
+      'Nákup zaznamenán a čeká na potvrzení. Přístup bude brzy aktivován.';
+
+  @override
+  String get paywallFairUseNote =>
+      'Denní fair-use limit: 100 text AI, 30 foto AI, 50 skenů AI / den';
+
+  @override
+  String get subFeatureScanFree => '5 AI analýz skenů / den (zdarma)';
+
+  @override
+  String get subFeatureScanVip =>
+      '50 AI analýz skenů / den + pokročilé detaily';
+
+  @override
+  String get subFeatureAiTextVip => '100 AI dotazů / den (fair use)';
+
+  @override
+  String get subFeatureAiPhotoVip => '30 analýz fotek / den';
+
+  @override
+  String get aiDisclaimerText =>
+      'Odhady a rady AI jsou pouze orientační a nenahrazují odbornou lékařskou či výživovou konzultaci.';
+
+  @override
+  String get medicalDisclaimerBody =>
+      'NutriZen poskytuje výživové, sportovní a sledovací údaje pouze pro informační účely. Nejedná se o lékařskou radu, diagnózu ani léčbu. Před změnou stravy, půstem nebo zahájením cvičení se poraďte s lékařem.';
+
+  @override
+  String get aiErrorNetworkOrMaintenance =>
+      'Služba AI je dočasně nedostupná. Zkuste to prosím za chvíli znovu.';
+
+  @override
+  String get aiErrorUpdateRequired =>
+      'Aktualizujte prosím aplikaci, abyste mohli nadále používat AI trenéra.';
+
+  @override
+  String get socialTiedLabel => 'Remíza 🤝';
+
+  @override
+  String get socialNoActiveDuelsTitle => 'Žádné aktivní duely';
+
+  @override
+  String get socialNoActiveDuelsSubtitle =>
+      'Vyzvěte přítele a zvyšte svou motivaci!';
+
+  @override
+  String get socialLaunchDuelCta => 'Spustit duel';
+
+  @override
+  String get socialCancelDuel => 'Zrušit pozvánku';
+
+  @override
+  String get socialDuelCancelled => 'Pozvánka k duelu zrušena.';
+
+  @override
+  String get socialRemoveFriend => 'Odebrat přítele';
+
+  @override
+  String socialRemoveFriendConfirm(String name) {
+    return 'Opravdu chcete odebrat $name ze seznamu přátel?';
+  }
+
+  @override
+  String get socialFriendRemoved => 'Přítel byl odebrán ze seznamu.';
+
+  @override
+  String get socialBlockedUsersTitle => 'Blokovaní uživatelé';
+
+  @override
+  String get socialNoBlockedUsers => 'Žádní blokovaní uživatelé.';
+
+  @override
+  String get socialUnblockAction => 'Odblokovat';
+
+  @override
+  String get socialUserUnblocked => 'Uživatel odblokován.';
+
+  @override
+  String get socialViewProfile => 'Zobrazit profil';
+
+  @override
+  String get socialStepsUnitShort => 'kroků';
+
+  @override
+  String get socialDaysShort => 'd';
+
+  @override
+  String socialTimeLeftDaysHours(int days, int hours) {
+    return 'Zbývá ${days}d ${hours}h';
+  }
+
+  @override
+  String socialTimeLeftHours(int hours) {
+    return 'Zbývá ${hours}h';
+  }
+
+  @override
+  String get socialTimeEndingSoon => 'Brzy končí';
+
+  @override
+  String get socialInvalidTargetError => 'Zadejte cíl větší než 0.';
+
+  @override
+  String get socialEncourageError => 'Povzbuzení nelze momentálně odeslat.';
+
+  @override
+  String get socialLikeError => 'Nepodařilo se aktualizovat lajk.';
+
+  @override
+  String get socialProactiveTitle => 'Proaktivní podpora 🤝';
+
+  @override
+  String socialProactiveBody(String name) {
+    return '$name je 3 dny neaktivní. Pošlete mu povzbuzení!';
+  }
+
+  @override
+  String get socialDefaultFriendName => 'Přítel NutriZen';
+
+  @override
+  String get socialYouLabel => 'Vy';
+
+  @override
+  String get goalsFocusHeaderTitle => 'Detail cílů';
+
+  @override
+  String goalsEstimatedDate(String date) {
+    return 'Odhadovaný cíl kolem $date';
+  }
+
+  @override
+  String goalsWeightRemaining(String kg) {
+    return 'Zbývá $kg kg';
+  }
+
+  @override
+  String get goalsWeightReachedBanner => 'Váhový cíl splněn! 🎉';
+
+  @override
+  String get goalsMacroBalanceTitle => 'Rozložení maker';
+
+  @override
+  String goalsMacroCaloriesCheck(int macroKcal, int targetKcal) {
+    return 'Součet maker: $macroKcal kcal (cíl: $targetKcal kcal)';
+  }
+
+  @override
+  String get goalsPresetBalanced => 'Vyvážená';
+
+  @override
+  String get goalsPresetHighProtein => 'Vysokoproteinová';
+
+  @override
+  String get goalsPresetLowCarb => 'Low-Carb';
+
+  @override
+  String get goalsAutoRecalcButton => 'Přepočítat (TDEE)';
+
+  @override
+  String get goalsAutoRecalcDone => 'Cíle přepočítány podle vašeho profilu!';
+
+  @override
+  String get goalsInvalidPositiveNumber => 'Zadejte platnou hodnotu (> 0)';
+
+  @override
+  String goalsAiQuotaRemaining(int remaining, int limit) {
+    return 'Dnes zbývá $remaining/$limit AI dotazů';
+  }
+
+  @override
+  String get profileHeroBmiLabel => 'BMI';
+
+  @override
+  String get profileHeroBmrLabel => 'Metabolismus (BMR)';
+
+  @override
+  String get profileHeroTdeeLabel => 'Denní výdej (TDEE)';
+
+  @override
+  String get profileGenderLabel => 'Biologické pohlaví';
+
+  @override
+  String get profileActivityLevelLabel => 'Úroveň aktivity';
+
+  @override
+  String get profileHeightCmLabel => 'Výška (cm)';
+
+  @override
+  String get profileQuickGoalsTitle => 'Moje cíle a makra';
+
+  @override
+  String profileQuickGoalsSubtitle(
+    int kcal,
+    int p,
+    int c,
+    int f,
+    String weight,
+  ) {
+    return '$kcal kcal • B ${p}g / S ${c}g / T ${f}g • Cíl $weight kg';
+  }
+
+  @override
+  String get profileOpenGoalsCta => 'Detail';
+
+  @override
+  String get profilePasswordRequired => 'Zadejte prosím své heslo.';
+
+  @override
+  String get profilePasswordIncorrect => 'Nesprávné heslo.';
+
+  @override
+  String get profileInvalidNumber => 'Zadejte platné číslo.';
+
+  @override
+  String get profileReauthRequired =>
+      'Z bezpečnostních důvodů se před smazáním účtu znovu přihlaste.';
+
+  @override
+  String get ratingPromptMessage =>
+      'Vaše zpětná vazba nám velmi pomáhá zlepšovat NutriZen!';
+
+  @override
+  String get ratingThanksHigh =>
+      'Děkujeme! Klepněte níže a ohodnoťte 5★ na Play Store.';
+
+  @override
+  String get ratingThanksFeedback =>
+      'Děkujeme za zpětnou vazbu! Každý den pracujeme na vylepšení aplikace.';
+
+  @override
+  String get menuFridgeAiLoading =>
+      'AI připravuje váš recept ze zbytků v lednici...';
+
+  @override
+  String get dashboardDailyHistory => 'Denní historie';
+
+  @override
+  String get dashboardLast7Days => 'Posledních 7 dní';
+
+  @override
+  String get dashboardLongestStreak => 'Nejdelší';
+
+  @override
+  String get goalsStatusModified => 'Upraveno';
 }

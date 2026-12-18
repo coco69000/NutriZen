@@ -211,7 +211,9 @@ class Countries {
 extension FlagExtension on String {
   String get flagEmoji {
     final cc = toUpperCase().trim();
-    if (cc.length != 2) return '🏳️';
+    if (cc.length != 2 || cc == 'XX') return '🌍';
+    final isAlpha = cc.codeUnits.every((c) => c >= 65 && c <= 90);
+    if (!isAlpha) return '🌍';
     return String.fromCharCodes(cc.codeUnits.map((c) => 0x1F1E6 + (c - 65)));
   }
 }
