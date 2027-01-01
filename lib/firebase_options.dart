@@ -65,10 +65,11 @@ class DefaultFirebaseOptions {
   );
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyBt3bZ__-UG7-9qwqEZO4gG1gx9Z9uPlNc',
-    appId: '1:135868371432:ios:674daa299090a0f25dd45d',
+    appId: '1:135868371432:ios:5936c332f57750275dd45d',
     messagingSenderId: '135868371432',
     projectId: 'nutrizen-6f499',
     storageBucket: 'nutrizen-6f499.firebasestorage.app',
-    iosBundleId: 'com.parrel.scannutri',
+    iosClientId: '135868371432-oga0a34vdfergso4mgjq55bup6j0mtsi.apps.googleusercontent.com',
+    iosBundleId: 'com.parrel.nutrizen',
   );
 }

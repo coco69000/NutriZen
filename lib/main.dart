@@ -38,6 +38,7 @@ import 'services/ranking_service.dart';
 // Firebase imports
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_storage/firebase_storage.dart';
@@ -166,7 +167,10 @@ Future<void> _initRevenueCat() async {
         "goog_HVIfiZfbRqOIwijjumdYlaQVkPy",
       );
     } else if (Platform.isIOS) {
-      const iosKey = String.fromEnvironment('REVENUECAT_IOS_KEY');
+      const iosKey = String.fromEnvironment(
+        'REVENUECAT_IOS_KEY',
+        defaultValue: 'appl_WxvuoZGOIYRsnzxNiMAKxHeDkVd',
+      );
       if (iosKey.startsWith("appl_") && iosKey.length > 10) {
         configuration = PurchasesConfiguration(iosKey);
       } else {
@@ -273,7 +277,49 @@ class AuthService {
     }
   }
 
+  static bool _googleInitialized = false;
+  // Web client ID (OAuth type 3) du projet Firebase, requis par Google Sign-In.
+  static const String googleServerClientId = String.fromEnvironment(
+    'GOOGLE_SERVER_CLIENT_ID',
+    defaultValue:
+        '135868371432-3ba4bhnc8bnvkhoao6itbujvn42s69st.apps.googleusercontent.com',
+  );
+
+  /// Connexion / inscription Google. Retourne null si l'utilisateur annule.
+  Future<UserCredential?> signInWithGoogle() async {
+    try {
+      final UserCredential cred;
+      if (kIsWeb) {
+        cred = await _auth.signInWithPopup(GoogleAuthProvider());
+      } else {
+        if (!_googleInitialized) {
+          await GoogleSignIn.instance.initialize(
+            serverClientId:
+                googleServerClientId.isEmpty ? null : googleServerClientId,
+          );
+          _googleInitialized = true;
+        }
+        final account = await GoogleSignIn.instance.authenticate();
+        final idToken = account.authentication.idToken;
+        final credential = GoogleAuthProvider.credential(idToken: idToken);
+        cred = await _auth.signInWithCredential(credential);
+      }
+      if (cred.additionalUserInfo?.isNewUser == true) {
+        await SubscriptionService(userId: cred.user!.uid).syncUser();
+      }
+      await SL.notificationService.updateDeviceToken();
+      return cred;
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) return null;
+      debugPrint('Google sign-in error: $e');
+      rethrow;
+    }
+  }
+
   Future<void> signOut() async {
+    try {
+      if (!kIsWeb && _googleInitialized) await GoogleSignIn.instance.signOut();
+    } catch (_) {}
     await SL.notificationService.deleteDeviceToken();
     try {
       if (!kIsWeb) await Purchases.logOut();
@@ -1563,6 +1609,42 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  Future<void> _signInWithGoogle() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = '';
+    });
+    try {
+      final cred = await _auth.signInWithGoogle();
+      if (cred == null || !mounted) return;
+      if (cred.additionalUserInfo?.isNewUser == true) {
+        // Compte inexistant : on le retire et on renvoie vers l'inscription (profil requis).
+        try {
+          await cred.user?.delete();
+        } catch (_) {}
+        await _auth.signOut();
+        if (!mounted) return;
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const OnboardingFlowScreen()),
+        );
+        return;
+      }
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('onboardingCompleted', true);
+      if (mounted && Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
+    } on FirebaseAuthException catch (e) {
+      if (mounted) {
+        setState(() => _errorMessage = e.message ?? 'Erreur Google Sign-In');
+      }
+    } catch (e) {
+      if (mounted) setState(() => _errorMessage = 'Erreur Google Sign-In: $e');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -1772,15 +1854,38 @@ class _AuthScreenState extends State<AuthScreen> {
                                   if (confirmedEmail != null &&
                                       confirmedEmail.isNotEmpty) {
                                     try {
-                                      await FirebaseAuth.instance
-                                          .sendPasswordResetEmail(
-                                            email: confirmedEmail,
+                                      final callable = FirebaseFunctions
+                                          .instance
+                                          .httpsCallable(
+                                            'sendPasswordResetEmailBrevo',
                                           );
+                                      await callable.call({
+                                        'email': confirmedEmail,
+                                      });
                                       if (!mounted) return;
                                       messenger.showSnackBar(
                                         SnackBar(
                                           content: Text(loc.authResetEmailSent),
                                           backgroundColor: Colors.green,
+                                        ),
+                                      );
+                                    } on FirebaseFunctionsException catch (e) {
+                                      if (!mounted) return;
+                                      String errMsg;
+                                      switch (e.code) {
+                                        case 'invalid-argument':
+                                          errMsg = loc.authInvalidEmailCode;
+                                          break;
+                                        case 'resource-exhausted':
+                                          errMsg = loc.authTooManyRequests;
+                                          break;
+                                        default:
+                                          errMsg = loc.authResetEmailError;
+                                      }
+                                      messenger.showSnackBar(
+                                        SnackBar(
+                                          content: Text(errMsg),
+                                          backgroundColor: Colors.red,
                                         ),
                                       );
                                     } on FirebaseAuthException catch (e) {
@@ -1870,6 +1975,36 @@ class _AuthScreenState extends State<AuthScreen> {
                                     ),
                                   ),
                                 ),
+                            const SizedBox(height: 16),
+                            Row(
+                              children: const [
+                                Expanded(child: Divider()),
+                                Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 12),
+                                  child: Text('ou'),
+                                ),
+                                Expanded(child: Divider()),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            OutlinedButton.icon(
+                              onPressed: _isLoading ? null : _signInWithGoogle,
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(double.infinity, 52),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                              icon: const Text(
+                                'G',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF4285F4),
+                                ),
+                              ),
+                              label: const Text('Continuer avec Google'),
+                            ),
                           ],
                         ),
                       ),
@@ -14732,7 +14867,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         targetFats: targetFats.clamp(0, double.infinity),
         targetCarbs: targetCarbs.clamp(0, double.infinity),
         weeklyEnergyExpenditureGoal:
-            _editableGoals.weeklyEnergyExpenditureGoal > 0
+            (_editableGoals.weeklyEnergyExpenditureGoal ?? 0) > 0
                 ? _editableGoals.weeklyEnergyExpenditureGoal
                 : 2500.0,
       );
@@ -15294,7 +15429,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                           onChanged: (_) => setState(() {}),
                         ),
                         _GoalTextField(
-                          label: '${l10n.onboardingBodyFatLabel} (%)',
+                          label: 'Body fat (%)',
                           controller: _bodyFatController,
                           keyboardType: TextInputType.number,
                           onChanged: (v) {

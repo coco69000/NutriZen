@@ -20,9 +20,9 @@ class ExpertSystemService {
 
   // 1. Conseil bien-être après un repas riche en glucides
   Future<void> analyzeMealForSpike(double carbsGrams) async {
-    if (carbsGrams > 70.0) {
-      final bool adviceAlreadyGiven =
-          await _memoryService.hasReceivedAdviceRecently('carb_spike_walk');
+    if (carbsGrams > 75.0) {
+      final bool adviceAlreadyGiven = await _memoryService
+          .hasReceivedAdviceRecently('carb_spike_walk', thresholdHours: 12);
 
       if (!adviceAlreadyGiven) {
         final l10n = _l10n();
@@ -36,14 +36,15 @@ class ExpertSystemService {
     }
   }
 
-  // 2. Conseil récupération après activité intense
+  // 2. Conseil récupération après activité intense (toujours soumis au cooldown 24h)
   Future<void> adjustFastingWindow(bool isIntenseWorkoutScheduled) async {
     if (isIntenseWorkoutScheduled) {
-      final bool accepted =
-          await _memoryService.hasUserAcceptedAdvice('adjust_fasting_workout');
+      final bool recentlySent = await _memoryService.hasReceivedAdviceRecently(
+        'adjust_fasting_workout',
+        thresholdHours: 24,
+      );
 
-      if (accepted ||
-          !(await _memoryService.hasReceivedAdviceRecently('adjust_fasting_workout'))) {
+      if (!recentlySent) {
         final l10n = _l10n();
         await _notificationService.showInstantNotification(
           id: 4,
@@ -107,9 +108,10 @@ class ExpertSystemService {
     final now = DateTime.now();
     final l10n = _l10n();
 
-    if (sleepHours < 6) {
+    // Ne pas déclencher d'alerte si le sommeil n'est pas encore renseigné (0h)
+    if (sleepHours > 0 && sleepHours < 6) {
       final bool notified = await _memoryService
-          .hasReceivedAdviceRecently('sleep_craving_alert', thresholdHours: 12);
+          .hasReceivedAdviceRecently('sleep_craving_alert', thresholdHours: 24);
       if (!notified) {
         await _notificationService.showInstantNotification(
           id: 21,

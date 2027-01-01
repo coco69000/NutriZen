@@ -17,7 +17,7 @@ const String CURRENT_APP_VERSION_NAME = "1.0.0";
 const String ANDROID_STORE_URL =
     "https://play.google.com/store/apps/details?id=com.parrel.nutrizen";
 const String IOS_STORE_URL =
-    "https://apps.apple.com/app/idXXXXXXXXX"; // Remplacer par votre ID App Store réel
+    "https://apps.apple.com/app/id6854640104";
 
 String getDefaultStoreUrl() {
   if (!kIsWeb && Platform.isIOS) {

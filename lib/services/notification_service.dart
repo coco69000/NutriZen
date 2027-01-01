@@ -20,12 +20,52 @@ class NotificationService {
       FlutterLocalNotificationsPlugin();
   final FirebaseMessaging _fcm = FirebaseMessaging.instance;
 
+  bool _initialized = false;
+  DateTime? _lastCoachNotificationAt;
+  int _coachNotificationsToday = 0;
+  int _coachCountDay = -1;
+
   static const String channelHealthId = 'nutrizen_health_channel';
   static const String channelFastingId = 'nutrizen_fasting_channel';
   static const String channelFastingOngoingId =
       'nutrizen_fasting_ongoing_channel';
   static const String channelSocialId = 'nutrizen_social_channel';
   static const int ongoingFastingNotificationId = 998;
+  static const int maxDailyCoachNotifications = 3;
+  static const Duration minCoachNotificationGap = Duration(hours: 2);
+
+  String _channelNameFor(String channelId, AppLocalizations l10n) {
+    switch (channelId) {
+      case channelFastingId:
+        return l10n.notifChannelFastingName;
+      case channelFastingOngoingId:
+        return l10n.notifChannelFastingOngoingName;
+      case channelSocialId:
+        return l10n.notifChannelSocialName;
+      default:
+        return l10n.notifChannelHealthName;
+    }
+  }
+
+  /// Empêche le spam nocturne (22h-08h) et limite les notifications coach/santé non urgentes.
+  bool _canSendCoachNotification() {
+    final now = DateTime.now();
+    if (now.hour >= 22 || now.hour < 8) {
+      return false;
+    }
+    if (_coachCountDay != now.day) {
+      _coachCountDay = now.day;
+      _coachNotificationsToday = 0;
+    }
+    if (_coachNotificationsToday >= maxDailyCoachNotifications) {
+      return false;
+    }
+    if (_lastCoachNotificationAt != null &&
+        now.difference(_lastCoachNotificationAt!) < minCoachNotificationGap) {
+      return false;
+    }
+    return true;
+  }
 
   AppLocalizations _l10n() {
     final deviceLocale = PlatformDispatcher.instance.locale;
@@ -37,7 +77,8 @@ class NotificationService {
   }
 
   Future<void> init() async {
-    if (kIsWeb) return;
+    if (kIsWeb || _initialized) return;
+    _initialized = true;
 
     tz_data.initializeTimeZones();
     try {
@@ -204,17 +245,22 @@ class NotificationService {
     required String body,
     String channelId = channelHealthId,
     String? payload,
+    bool bypassQuietHours = false,
   }) async {
     if (kIsWeb) return;
+    if (channelId == channelHealthId && !bypassQuietHours) {
+      if (!_canSendCoachNotification()) {
+        debugPrint('Notification santé ignorée (heures calmes ou quota atteint).');
+        return;
+      }
+      _lastCoachNotificationAt = DateTime.now();
+      _coachNotificationsToday++;
+    }
     final l10n = _l10n();
     final AndroidNotificationDetails androidDetails = AndroidNotificationDetails(
       channelId,
-      channelId == channelFastingId
-          ? l10n.notifChannelFastingName
-          : (channelId == channelSocialId
-              ? l10n.notifChannelSocialName
-              : l10n.notifChannelHealthName),
-      importance: Importance.max,
+      _channelNameFor(channelId, l10n),
+      importance: Importance.high,
       priority: Priority.high,
       styleInformation: BigTextStyleInformation(body),
     );
@@ -254,7 +300,7 @@ class NotificationService {
     final details = NotificationDetails(
       android: AndroidNotificationDetails(
         channelId,
-        l10n.notifChannelFastingName,
+        _channelNameFor(channelId, l10n),
         importance: Importance.max,
         priority: Priority.high,
         styleInformation: BigTextStyleInformation(body),

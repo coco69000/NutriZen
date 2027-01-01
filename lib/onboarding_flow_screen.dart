@@ -1474,9 +1474,9 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
   }
   // =========================================================
 
-  void _submitAuthForm() async {
+  void _submitAuthForm({bool google = false}) async {
     final loc = AppLocalizations.of(context);
-    if (!_formKey.currentState!.validate()) return;
+    if (!google && !_formKey.currentState!.validate()) return;
 
     if (!_acceptedTerms) {
       setState(() {
@@ -1487,15 +1487,36 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
       return;
     }
 
-    _formKey.currentState!.save();
+    if (!google) _formKey.currentState!.save();
     setState(() {
       _isLoading = true;
       _errorMessage = '';
     });
 
     try {
-      final UserCredential? userCredential = await _auth
-          .registerWithEmailAndPassword(_email, _password);
+      final UserCredential? userCredential =
+          google
+              ? await _auth.signInWithGoogle()
+              : await _auth.registerWithEmailAndPassword(_email, _password);
+
+      if (google && userCredential != null) {
+        _email = userCredential.user?.email ?? '';
+        final parts = (userCredential.user?.displayName ?? '').trim().split(' ');
+        _firstName = parts.first;
+        _lastName = parts.length > 1 ? parts.sublist(1).join(' ') : '';
+        if (userCredential.additionalUserInfo?.isNewUser != true) {
+          // Compte existant : pas de recréation de profil.
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setBool('onboardingCompleted', true);
+          if (mounted) {
+            Navigator.of(context).popUntil((r) => r.isFirst);
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(builder: (_) => const AuthWrapper()),
+            );
+          }
+          return;
+        }
+      }
 
       if (userCredential != null) {
         final userId = userCredential.user!.uid;
@@ -1912,6 +1933,24 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
                                 AppLocalizations.of(context)!.onboardingAccessApp,
                           ),
                         ),
+                    if (!_isLoading) ...[
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: () => _submitAuthForm(google: true),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(double.infinity, 50),
+                        ),
+                        icon: const Text(
+                          'G',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF4285F4),
+                          ),
+                        ),
+                        label: const Text("S'inscrire avec Google"),
+                      ),
+                    ],
                   ],
                 ),
               ),
