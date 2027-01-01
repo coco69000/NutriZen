@@ -1422,6 +1422,272 @@ ${JSON.stringify(toTranslate)}`;
     return { meals: finalMeals };
   });
 
+/**
+ * Calcul sécurisé côté serveur du score de classement (anti-triche).
+ * Lit directement les collections privées de l'utilisateur et applique des plafonds anti-abus.
+ */
+exports.computeAndPublishRanking = functions
+  .runWith({ memory: '512MB' })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError('unauthenticated', 'Authentification requise.');
+    }
+    await assertAppVersionValid(data?.clientBuildNumber);
+
+    const db = getDb();
+    const uid = context.auth.uid;
+    const userRef = db.collection('users').doc(uid);
+
+    const now = new Date();
+    const todayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+    const [
+      userDoc,
+      profileDoc,
+      goalsDoc,
+      badgesSnap,
+      foodsSnap,
+      waterSnap,
+      activitiesSnap,
+      fastsSnap,
+      weightsSnap,
+      scansSnap,
+      usageSnap,
+      historySnap,
+    ] = await Promise.all([
+      userRef.get(),
+      userRef.collection('profile').doc('userProfile').get(),
+      userRef.collection('goals').doc('currentGoals').get(),
+      userRef.collection('badges').where('isUnlocked', '==', true).get(),
+      userRef.collection('foodEntries').where('timestamp', '>=', admin.firestore.Timestamp.fromDate(sevenDaysAgo)).get(),
+      userRef.collection('waterEntries').where('timestamp', '>=', admin.firestore.Timestamp.fromDate(todayStart)).get(),
+      userRef.collection('activities').where('timestamp', '>=', admin.firestore.Timestamp.fromDate(sevenDaysAgo)).get(),
+      userRef.collection('fastingSessions').where('startTime', '>=', admin.firestore.Timestamp.fromDate(thirtyDaysAgo)).get(),
+      userRef.collection('weightEntries').orderBy('date', 'desc').limit(10).get(),
+      userRef.collection('scannedProducts').where('scannedDate', '>=', admin.firestore.Timestamp.fromDate(thirtyDaysAgo)).get(),
+      userRef.collection('usageTracking').limit(30).get(),
+      userRef.collection('scoreHistory').orderBy('date', 'desc').limit(10).get(),
+    ]);
+
+    const userData = userDoc.exists ? (userDoc.data() || {}) : {};
+    const profileData = profileDoc.exists ? (profileDoc.data() || {}) : {};
+    const goalsData = goalsDoc.exists ? (goalsDoc.data() || {}) : {};
+
+    // 1. Identité publique
+    const rawDisplayName = (userData.username || profileData.username || userData.displayName || profileData.displayName ||
+      `${profileData.firstName || ''} ${profileData.lastName || ''}`.trim() || 'Utilisateur NutriZen').toString().trim();
+    const countryCode = String(profileData.countryCode || data?.countryCode || 'FR').toUpperCase().slice(0, 2);
+
+    // 2. Nutrition (plafonnée à 4 repas distincts/jour, adhérence sur les 7 derniers jours)
+    const targetCals = Math.max(1200, Number(goalsData.targetCalories || 2000));
+    const foodByDay = {};
+    let totalMealsCapped = 0;
+    for (const doc of foodsSnap.docs) {
+      const f = doc.data();
+      const ts = f.timestamp && f.timestamp.toDate ? f.timestamp.toDate() : null;
+      if (!ts) continue;
+      const dayKey = ts.toISOString().split('T')[0];
+      if (!foodByDay[dayKey]) foodByDay[dayKey] = { cal: 0, count: 0 };
+      if (foodByDay[dayKey].count < 4) {
+        foodByDay[dayKey].cal += Math.min(2500, Math.max(0, Number(f.calories || 0)));
+        foodByDay[dayKey].count += 1;
+        totalMealsCapped += 1;
+      }
+    }
+    const foodDays = Object.values(foodByDay);
+    let nutritionAdherence = 0;
+    if (foodDays.length > 0) {
+      const sumAdh = foodDays.reduce((acc, d) => {
+        const diffRatio = Math.abs(d.cal - targetCals) / targetCals;
+        return acc + Math.max(0, (1 - diffRatio) * 100);
+      }, 0);
+      nutritionAdherence = sumAdh / foodDays.length;
+    }
+    const nutrition = Math.min(100, nutritionAdherence) * 1.0 + Math.min(10, totalMealsCapped) * 5.0;
+
+    // 3. Hydratation du jour (plafonnée à 100% de l'objectif)
+    const targetWater = Math.max(1.0, Math.min(5.0, Number(goalsData.targetWater || 2.0)));
+    const waterToday = waterSnap.docs.reduce((acc, d) => acc + Math.min(1.0, Math.max(0, Number(d.data().amount || 0))), 0);
+    const waterAdherence = Math.min(100, (waterToday / targetWater) * 100);
+    const hydration = waterAdherence * 0.5;
+
+    // 4. Activité (privilégie Marche_Auto vérifiée + plafonne activités manuelles à 1/jour & 1200 kcal/séance)
+    let weeklyKcal = 0;
+    let todaySteps = 0;
+    let verifiedWorkouts = 0;
+    const manualByDay = new Set();
+    for (const doc of activitiesSnap.docs) {
+      const a = doc.data();
+      const ts = a.timestamp && a.timestamp.toDate ? a.timestamp.toDate() : null;
+      const dayKey = ts ? ts.toISOString().split('T')[0] : '';
+      const isToday = ts && ts >= todayStart;
+
+      if (a.activityType === 'Marche_Auto') {
+        const steps = typeof a.steps === 'number' ? Math.min(40000, Math.max(0, Math.floor(a.steps))) : 0;
+        if (isToday && steps > todaySteps) todaySteps = steps;
+        weeklyKcal += Math.min(1600, steps * 0.04);
+      } else {
+        // Plafond anti-abus : max 1 séance manuelle comptabilisée par jour et max 1200 kcal/séance
+        if (dayKey && !manualByDay.has(dayKey)) {
+          manualByDay.add(dayKey);
+          weeklyKcal += Math.min(1200, Math.max(0, Number(a.caloriesBurned || 0)));
+          verifiedWorkouts += 1;
+        }
+      }
+    }
+    weeklyKcal = Math.min(15000, weeklyKcal);
+    const activity = Math.min(30, weeklyKcal / 500) + Math.min(1, todaySteps / 10000) * 20 + Math.min(10, verifiedWorkouts) * 5;
+
+    // 5. Jeûne (30 derniers jours, durées réalistes >= 12h)
+    let validFasts = 0;
+    let fastSuccess = 0;
+    for (const doc of fastsSnap.docs) {
+      const f = doc.data();
+      const dur = Number(f.durationSeconds || 0);
+      const target = Number(f.targetDurationSeconds || 57600);
+      if (dur >= 12 * 3600 && dur <= 72 * 3600) {
+        validFasts += 1;
+        if (dur >= target * 0.9) fastSuccess += 1;
+      }
+    }
+    const fastingAdherence = validFasts > 0 ? (fastSuccess / validFasts) * 100 : 0;
+    const fasting = Math.min(5, validFasts) * 5 + Math.min(100, fastingAdherence) * 0.25;
+
+    // 6. Objectif de poids (basé sur historique réel de pesées)
+    const goalType = String(goalsData.weightGoalType || 'maintain');
+    const targetWeight = Math.min(300, Math.max(20, Number(goalsData.targetWeight || profileData.weight || 70)));
+    const latestWeight = weightsSnap.docs.length > 0
+      ? Math.min(300, Math.max(20, Number(weightsSnap.docs[0].data().weight || profileData.weight || 70)))
+      : Math.min(300, Math.max(20, Number(profileData.weight || 70)));
+    const oldestWeight = weightsSnap.docs.length > 1
+      ? Math.min(300, Math.max(20, Number(weightsSnap.docs[weightsSnap.docs.length - 1].data().weight || latestWeight)))
+      : latestWeight;
+    const weightDelta = latestWeight - oldestWeight;
+
+    let goalProgress = 0;
+    if (goalType === 'maintain') {
+      const diff = Math.abs(latestWeight - targetWeight);
+      goalProgress = Math.max(0, 100 - diff * 15);
+    } else {
+      const totalToChange = Math.abs(oldestWeight - targetWeight);
+      const remaining = Math.abs(latestWeight - targetWeight);
+      if (remaining <= 0.3) {
+        goalProgress = 100;
+      } else if (totalToChange > 0.1) {
+        goalProgress = Math.max(0, Math.min(100, (1 - remaining / totalToChange) * 100));
+      }
+    }
+    const goal = Math.min(100, goalProgress) * 1.0;
+
+    // 7. Engagement (100% vérifié côté serveur : streak + badges + IA/scans)
+    const streak = Math.min(365, Math.max(0, Number(userData.loginStreak || 0)));
+    const badgesUnlocked = Math.min(100, badgesSnap.size);
+    const scansCount = Math.min(100, scansSnap.size);
+    let aiAnalyses = 0;
+    for (const doc of usageSnap.docs) {
+      const u = doc.data();
+      aiAnalyses += Number(u.ai_api_calls || 0) + Number(u.photo_analysis_ia || 0);
+    }
+    aiAnalyses = Math.min(100, aiAnalyses);
+    const engagement = Math.min(60, streak) * 2.0 + Math.min(50, badgesUnlocked) * 1.0 +
+      Math.min(10, aiAnalyses) * 2.0 + Math.min(10, scansCount) * 1.0;
+
+    // 8. Eco-Score (scans récents)
+    let ecoScore = 50;
+    if (scansSnap.size > 0) {
+      const gradeMap = { A: 100, B: 80, C: 60, D: 40, E: 20 };
+      let sumEco = 0;
+      let countEco = 0;
+      for (const doc of scansSnap.docs) {
+        const g = String(doc.data().nutriScore || '').toUpperCase();
+        if (gradeMap[g]) {
+          sumEco += gradeMap[g];
+          countEco += 1;
+        }
+      }
+      if (countEco > 0) ecoScore = sumEco / countEco;
+    }
+    const eco = Math.min(100, ecoScore) * 0.3;
+
+    const round1 = (n) => Math.round(n * 10) / 10;
+    const breakdown = {
+      nutrition: round1(nutrition),
+      hydration: round1(hydration),
+      activity: round1(activity),
+      fasting: round1(fasting),
+      goal: round1(goal),
+      engagement: round1(engagement),
+      eco: round1(eco),
+    };
+    const score = Math.min(700, Math.max(0, round1(
+      breakdown.nutrition + breakdown.hydration + breakdown.activity +
+      breakdown.fasting + breakdown.goal + breakdown.engagement + breakdown.eco
+    )));
+
+    // 9. Évolutions sur 7 jours
+    let evoScore = null;
+    let evoWeight = null;
+    let evoActivity = null;
+    let evoNutrition = null;
+    for (const doc of historySnap.docs) {
+      const h = doc.data();
+      const d = h.date && h.date.toDate ? h.date.toDate() : null;
+      if (d && d < sevenDaysAgo) {
+        if (Number(h.score || 0) > 0) evoScore = ((score - Number(h.score)) / Number(h.score)) * 100;
+        if (Number(h.weight || 0) > 0) {
+          evoWeight = ((latestWeight - Number(h.weight)) / Number(h.weight)) * 100;
+          if (goalType === 'lose') evoWeight = -evoWeight;
+        }
+        if (Number(h.activity || 0) > 0) evoActivity = ((breakdown.activity - Number(h.activity)) / Number(h.activity)) * 100;
+        if (Number(h.nutrition || 0) > 0) evoNutrition = ((breakdown.nutrition - Number(h.nutrition)) / Number(h.nutrition)) * 100;
+        break;
+      }
+    }
+
+    const todayDocId = todayStart.toISOString().split('T')[0];
+    const pubPayload = {
+      displayName: rawDisplayName,
+      displayNameLower: rawDisplayName.toLowerCase(),
+      countryCode,
+      ...(profileData.photoUrl ? { photoUrl: profileData.photoUrl } : {}),
+      ...(typeof data?.privacyFriends === 'boolean' ? { privacyFriends: data.privacyFriends } : {}),
+      ...(typeof data?.privacyWorld === 'boolean' ? { privacyWorld: data.privacyWorld } : {}),
+      rank_score: score,
+      rank_breakdown: breakdown,
+      rank_streak: streak,
+      rank_badges: badgesUnlocked,
+      rank_goalProgress: round1(goalProgress),
+      rank_weeklyKcal: round1(weeklyKcal),
+      rank_steps: todaySteps,
+      rank_goalType: goalType,
+      rank_weightDelta: round1(Math.max(-50, Math.min(50, weightDelta))),
+      rank_currentWeight: round1(latestWeight),
+      rank_waterAdherence: round1(waterAdherence),
+      rank_mealsLogged: Math.min(50, totalMealsCapped),
+      rank_fastingSessions: Math.min(50, validFasts),
+      rank_aiAnalyses: aiAnalyses,
+      evo_score: evoScore,
+      evo_weight: evoWeight,
+      evo_activity: evoActivity,
+      evo_nutrition: evoNutrition,
+      rank_lastActive: admin.firestore.FieldValue.serverTimestamp(),
+    };
+
+    await Promise.all([
+      db.collection('public_profiles').doc(uid).set(pubPayload, { merge: true }),
+      userRef.collection('scoreHistory').doc(todayDocId).set({
+        date: admin.firestore.FieldValue.serverTimestamp(),
+        score,
+        weight: latestWeight,
+        ...breakdown,
+      }),
+    ]);
+
+    return { success: true, score, breakdown };
+  });
+
 exports.onChallengeCreated = functions.firestore
   .document('challenges/{challengeId}')
   .onCreate(async (snap, context) => {

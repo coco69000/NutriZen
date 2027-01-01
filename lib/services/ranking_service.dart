@@ -1,7 +1,9 @@
 // File: services/ranking_service.dart
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
 import '../models/ranking_models.dart';
+import 'app_version_guard.dart';
 
 class LeaderboardResult {
   final List<RankingEntry> entries;
@@ -63,6 +65,7 @@ class UserStatsInput {
 
 class RankingService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
+  final FirebaseFunctions _functions = FirebaseFunctions.instance;
   final String userId;
 
   RankingService({required this.userId});
@@ -121,134 +124,21 @@ class RankingService {
     }
   }
 
+  /// Délègue le calcul et la publication du score à la Cloud Function sécurisée (anti-triche).
   Future<void> publishMyStats(UserStatsInput stats, {bool? privacyFriends, bool? privacyWorld}) async {
     if (userId.isEmpty) return;
     try {
-      final breakdown = computeBreakdown(stats);
-      final score = computeTotalScore(breakdown).clamp(0.0, 700.0);
-
-      final history = await _getScoreHistory();
-      final lastWeekEntry = _getLastWeekEntry(history);
-
-      double? evoScore, evoWeight, evoActivity, evoNutrition;
-
-      if (lastWeekEntry != null) {
-        if (lastWeekEntry['score'] != null && (lastWeekEntry['score'] as num) > 0) {
-          evoScore = ((score - (lastWeekEntry['score'] as num).toDouble()) /
-                  (lastWeekEntry['score'] as num).toDouble()) *
-              100;
-        }
-        if (lastWeekEntry['weight'] != null) {
-          final lastWeight = (lastWeekEntry['weight'] as num).toDouble();
-          if (lastWeight > 0) {
-            evoWeight = ((stats.currentWeight - lastWeight) / lastWeight) * 100;
-            if (stats.goalType == 'lose') evoWeight = -evoWeight;
-          }
-        }
-        if (lastWeekEntry['activity'] != null &&
-            (lastWeekEntry['activity'] as num) > 0) {
-          evoActivity = ((breakdown.activity -
-                      (lastWeekEntry['activity'] as num).toDouble()) /
-                  (lastWeekEntry['activity'] as num).toDouble()) *
-              100;
-        }
-        if (lastWeekEntry['nutrition'] != null &&
-            (lastWeekEntry['nutrition'] as num) > 0) {
-          evoNutrition = ((breakdown.nutrition -
-                      (lastWeekEntry['nutrition'] as num).toDouble()) /
-                  (lastWeekEntry['nutrition'] as num).toDouble()) *
-              100;
-        }
-      }
-
-      await _saveScoreSnapshot(score, breakdown, stats.currentWeight);
-
-      // Publication dans public_profiles (séparé des données privées users/{uid})
-      await _db.collection('public_profiles').doc(userId).set({
-        'displayName': stats.displayName,
-        'displayNameLower': stats.displayName.trim().toLowerCase(),
+      final res = await _functions.httpsCallable('computeAndPublishRanking').call({
         'countryCode': stats.countryCode,
         if (privacyFriends != null) 'privacyFriends': privacyFriends,
         if (privacyWorld != null) 'privacyWorld': privacyWorld,
-        'rank_score': score,
-        'rank_breakdown': breakdown.toMap(),
-        'rank_streak': stats.streak.clamp(0, 365),
-        'rank_badges': stats.badgesUnlocked.clamp(0, 100),
-        'rank_goalProgress': stats.goalProgress.clamp(0.0, 100.0),
-        'rank_weeklyKcal': stats.weeklyKcal.clamp(0.0, 35000.0),
-        'rank_steps': stats.steps.clamp(0, 100000),
-        'rank_goalType': stats.goalType,
-        'rank_weightDelta': stats.weightDelta.clamp(-50.0, 50.0),
-        'rank_currentWeight': stats.currentWeight.clamp(20.0, 300.0),
-        'rank_waterAdherence': stats.waterAdherence.clamp(0.0, 100.0),
-        'rank_mealsLogged': stats.mealsLogged.clamp(0, 50),
-        'rank_fastingSessions': stats.fastingSessions.clamp(0, 50),
-        'rank_aiAnalyses': stats.aiAnalyses.clamp(0, 100),
-        'evo_score': evoScore,
-        'evo_weight': evoWeight,
-        'evo_activity': evoActivity,
-        'evo_nutrition': evoNutrition,
-        'rank_lastActive': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-
-      debugPrint('✅ Stats publiques publiées: score=$score');
-    } catch (e) {
-      debugPrint('Erreur publication stats: $e');
-    }
-  }
-
-  Future<List<Map<String, dynamic>>> _getScoreHistory() async {
-    try {
-      final snap = await _db
-          .collection('users')
-          .doc(userId)
-          .collection('scoreHistory')
-          .orderBy('date', descending: true)
-          .limit(10)
-          .get();
-      return snap.docs.map((d) => d.data()).toList();
-    } catch (e) {
-      return [];
-    }
-  }
-
-  Map<String, dynamic>? _getLastWeekEntry(List<Map<String, dynamic>> history) {
-    final oneWeekAgo = DateTime.now().subtract(const Duration(days: 7));
-    for (var entry in history) {
-      final date = (entry['date'] as Timestamp?)?.toDate();
-      if (date != null && date.isBefore(oneWeekAgo)) {
-        return entry;
-      }
-    }
-    return null;
-  }
-
-  Future<void> _saveScoreSnapshot(
-      double score, ScoreBreakdown breakdown, double weight) async {
-    try {
-      final today = DateTime.now();
-      final docId =
-          '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
-
-      await _db
-          .collection('users')
-          .doc(userId)
-          .collection('scoreHistory')
-          .doc(docId)
-          .set({
-        'date': FieldValue.serverTimestamp(),
-        'score': score,
-        'weight': weight,
-        'nutrition': breakdown.nutrition,
-        'activity': breakdown.activity,
-        'hydration': breakdown.hydration,
-        'fasting': breakdown.fasting,
-        'goal': breakdown.goal,
-        'engagement': breakdown.engagement,
-        'eco': breakdown.eco,
+        'clientBuildNumber': CURRENT_APP_BUILD_NUMBER,
       });
+      final score = (res.data is Map) ? res.data['score'] : null;
+      debugPrint('✅ Stats publiques calculées côté serveur: score=$score');
     } catch (e) {
-      debugPrint('Erreur sauvegarde snapshot: $e');
+      GlobalSecurityHandler.handleFunctionsError(e);
+      debugPrint('Erreur publication stats serveur: $e');
     }
   }
 

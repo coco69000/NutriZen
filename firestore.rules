@@ -24,18 +24,21 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // Profils publics pour classements & social (séparés des données privées)
+    // Profils publics pour classements & social (scores rank_* & evo_* calculés uniquement côté serveur)
     match /public_profiles/{userId} {
       allow read: if isAuthenticated() && (
         isOwner(userId) ||
         resource.data.privacyWorld == true ||
         resource.data.privacyFriends == true
       );
-      allow create, update: if isOwner(userId)
-        && (!('rank_score' in request.resource.data) || (request.resource.data.rank_score is number && request.resource.data.rank_score >= 0 && request.resource.data.rank_score <= 700))
-        && (!('rank_streak' in request.resource.data) || (request.resource.data.rank_streak is number && request.resource.data.rank_streak >= 0 && request.resource.data.rank_streak <= 365))
-        && (!('rank_badges' in request.resource.data) || (request.resource.data.rank_badges is number && request.resource.data.rank_badges >= 0 && request.resource.data.rank_badges <= 100))
-        && (!('rank_currentWeight' in request.resource.data) || (request.resource.data.rank_currentWeight is number && request.resource.data.rank_currentWeight >= 20 && request.resource.data.rank_currentWeight <= 300));
+      allow create: if isOwner(userId)
+        && request.resource.data.keys().hasOnly([
+          'privacyFriends', 'privacyWorld', 'photoUrl', 'countryCode', 'displayName', 'displayNameLower'
+        ]);
+      allow update: if isOwner(userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'privacyFriends', 'privacyWorld', 'photoUrl', 'countryCode'
+        ]);
       allow delete: if isOwner(userId);
     }
 
