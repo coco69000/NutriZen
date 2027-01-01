@@ -85,8 +85,8 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
     return null;
   }
 
-  /// Traduit une liste de recettes TheMealDB en français via Cloud Function cachée (sans consommer le quota IA).
-  Future<List<Map<String, dynamic>>> _translateMealDbRecipesIfFrench(
+  /// Traduit une liste de recettes TheMealDB dans la langue de l'utilisateur via Cloud Function cachée (sans consommer le quota IA).
+  Future<List<Map<String, dynamic>>> _translateMealDbRecipesForLocale(
     List<Map<String, dynamic>> meals,
   ) async {
     if (meals.isEmpty) return meals;
@@ -94,7 +94,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
         (mounted ? Localizations.maybeLocaleOf(context)?.languageCode : null)
             ?.toLowerCase() ??
         'fr';
-    if (localeCode != 'fr') return meals;
+    if (localeCode == 'en') return meals;
 
     try {
       final payload =
@@ -122,7 +122,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
             'translateRecipesFr',
             options: HttpsCallableOptions(timeout: const Duration(seconds: 45)),
           )
-          .call({'meals': payload});
+          .call({'meals': payload, 'targetLang': localeCode});
 
       if (res.data is Map && res.data['meals'] is List) {
         final translatedList = res.data['meals'] as List;
@@ -363,7 +363,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
       final List<Map<String, dynamic>> validSuggestions =
           results.whereType<Map<String, dynamic>>().toList();
 
-      final translatedSuggestions = await _translateMealDbRecipesIfFrench(
+      final translatedSuggestions = await _translateMealDbRecipesForLocale(
         validSuggestions,
       );
 
@@ -570,7 +570,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
       final List<Map<String, dynamic>> rawMeals =
           fetchedMeals.whereType<Map<String, dynamic>>().toList();
 
-      final translatedMeals = await _translateMealDbRecipesIfFrench(rawMeals);
+      final translatedMeals = await _translateMealDbRecipesForLocale(rawMeals);
 
       for (int i = 0; i < translatedMeals.length; i++) {
         final meal = translatedMeals[i];

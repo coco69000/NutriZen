@@ -1315,7 +1315,8 @@ exports.sendEncouragementPush = functions
 });
 
 /**
- * Traduction française cachée des recettes TheMealDB (sans consommer le quota IA utilisateur).
+ * Traduction multilingue cachée des recettes TheMealDB (sans consommer le quota IA utilisateur).
+ * Supporte toutes les langues de l'application (fr, es, de, it, pt, nl, pl, ro, cs, da, el, fi, no, sv, ja, ko).
  */
 exports.translateRecipesFr = functions
   .runWith({ timeoutSeconds: 60, memory: '512MB' })
@@ -1326,6 +1327,31 @@ exports.translateRecipesFr = functions
     const meals = Array.isArray(data?.meals) ? data.meals.slice(0, 8) : [];
     if (meals.length === 0) return { meals: [] };
 
+    const supportedLangs = {
+      fr: 'French (Français)',
+      es: 'Spanish (Español)',
+      de: 'German (Deutsch)',
+      it: 'Italian (Italiano)',
+      pt: 'Portuguese (Português)',
+      nl: 'Dutch (Nederlands)',
+      pl: 'Polish (Polski)',
+      ro: 'Romanian (Română)',
+      cs: 'Czech (Čeština)',
+      da: 'Danish (Dansk)',
+      el: 'Greek (Ελληνικά)',
+      fi: 'Finnish (Suomi)',
+      no: 'Norwegian (Norsk)',
+      sv: 'Swedish (Svenska)',
+      ja: 'Japanese (日本語)',
+      ko: 'Korean (한국어)',
+    };
+    const rawLang = typeof data?.targetLang === 'string' ? data.targetLang.trim().toLowerCase().slice(0, 2) : 'fr';
+    if (rawLang === 'en' || !supportedLangs[rawLang]) {
+      return { meals };
+    }
+    const targetLangLabel = supportedLangs[rawLang];
+    const cacheDocIdFor = (id) => (rawLang === 'fr' ? id : `${rawLang}_${id}`);
+
     const db = getDb();
     const rawKey = process.env.SILICONFLOW_API_KEY;
     const apiKey = rawKey ? rawKey.trim() : null;
@@ -1334,7 +1360,7 @@ exports.translateRecipesFr = functions
     const cacheDocs = await Promise.all(
       meals.map((m) => {
         const id = String(m?.idMeal || '').trim();
-        return id ? db.collection('recipe_translations_fr').doc(id).get() : Promise.resolve(null);
+        return id ? db.collection('recipe_translations_fr').doc(cacheDocIdFor(id)).get() : Promise.resolve(null);
       })
     );
 
@@ -1361,10 +1387,10 @@ exports.translateRecipesFr = functions
     // 2. Traduire en lot unique les recettes non cachées
     if (toTranslate.length > 0 && apiKey) {
       try {
-        const prompt = `Traduis fidèlement en français naturel ces recettes de cuisine (titres, catégories, origines, ingrédients avec unités adaptées et instructions).
-Réponds UNIQUEMENT en JSON strict : {"meals": [{"idMeal": "...", "strMeal": "...", "strCategory": "...", "strArea": "...", "strInstructions": "...", "ingredients": ["..."]}]}
+        const prompt = `Translate these cooking recipes naturally and accurately into ${targetLangLabel} (titles, categories, cuisines/areas, ingredients with adapted units, and step-by-step instructions).
+Respond ONLY in strict JSON: {"meals": [{"idMeal": "...", "strMeal": "...", "strCategory": "...", "strArea": "...", "strInstructions": "...", "ingredients": ["..."]}]}
 
-Recettes à traduire :
+Recipes to translate:
 ${JSON.stringify(toTranslate)}`;
 
         const resp = await fetch('https://api.siliconflow.com/v1/chat/completions', {
@@ -1376,7 +1402,7 @@ ${JSON.stringify(toTranslate)}`;
           body: JSON.stringify({
             model: 'Qwen/Qwen2.5-7B-Instruct',
             messages: [
-              { role: 'system', content: 'You are a professional French culinary translator. Respond ONLY in valid JSON.' },
+              { role: 'system', content: `You are a professional culinary translator translating into ${targetLangLabel}. Respond ONLY in valid JSON.` },
               { role: 'user', content: prompt },
             ],
             temperature: 0.2,
@@ -1396,6 +1422,7 @@ ${JSON.stringify(toTranslate)}`;
               if (!tr || !tr.idMeal) continue;
               const id = String(tr.idMeal);
               const payload = {
+                lang: rawLang,
                 strMeal: String(tr.strMeal || ''),
                 strCategory: String(tr.strCategory || ''),
                 strArea: String(tr.strArea || ''),
@@ -1404,13 +1431,13 @@ ${JSON.stringify(toTranslate)}`;
                 updatedAt: admin.firestore.FieldValue.serverTimestamp(),
               };
               resultsById[id] = { idMeal: id, ...payload };
-              batch.set(db.collection('recipe_translations_fr').doc(id), payload, { merge: true });
+              batch.set(db.collection('recipe_translations_fr').doc(cacheDocIdFor(id)), payload, { merge: true });
             }
             await batch.commit();
           }
         }
       } catch (err) {
-        console.warn('[translateRecipesFr] Erreur traduction lot:', err.message);
+        console.warn(`[translateRecipesFr:${rawLang}] Erreur traduction lot:`, err.message);
       }
     }
 
