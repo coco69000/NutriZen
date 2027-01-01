@@ -1,25 +1,103 @@
 const functions = require('firebase-functions');
+const { onCall: onCallV2, HttpsError: HttpsErrorV2 } = require('firebase-functions/v2/https');
+const { defineSecret } = require('firebase-functions/params');
 const admin = require('firebase-admin');
 const crypto = require('crypto');
 
 admin.initializeApp();
 const getDb = () => admin.firestore();
 
-async function assertAppVersionValid(clientBuildNumber) {
-  const db = getDb();
-  const configDoc = await db.collection('config').doc('app_version').get();
-  if (configDoc.exists) {
-    const config = configDoc.data() || {};
-    const minRequired = Number(config.minRequiredBuildNumber || 1);
-    const isMaintenance = config.isMaintenance === true;
-    const clientVersion = Number(clientBuildNumber || 0);
+const BREVO_API_KEY = defineSecret('BREVO_API_KEY');
+const BREVO_API_URL = 'https://api.brevo.com/v3/smtp/email';
+const BREVO_SENDER_EMAIL = process.env.BREVO_SENDER_EMAIL || 'support.parrel@gmail.com';
+const BREVO_SENDER_NAME = process.env.BREVO_SENDER_NAME || 'NutriZen';
 
-    if (isMaintenance) {
-      throw new functions.https.HttpsError('unavailable', 'SERVEUR_EN_MAINTENANCE');
-    }
-    if (clientVersion < minRequired) {
-      throw new functions.https.HttpsError('failed-precondition', 'VERSION_OBSOLETE');
-    }
+async function sendBrevoEmail({ to, subject, htmlContent, textContent }) {
+  const apiKey = BREVO_API_KEY.value()?.trim();
+  if (!apiKey) {
+    throw new HttpsErrorV2('failed-precondition', 'BREVO_API_KEY non configurée.');
+  }
+
+  const response = await fetch(BREVO_API_URL, {
+    method: 'POST',
+    headers: {
+      accept: 'application/json',
+      'api-key': apiKey,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({
+      sender: { name: BREVO_SENDER_NAME, email: BREVO_SENDER_EMAIL },
+      to: [{ email: to }],
+      subject,
+      htmlContent,
+      ...(textContent ? { textContent } : {}),
+    }),
+  });
+
+  if (!response.ok) {
+    const errText = await response.text();
+    console.error(`[Brevo] Erreur API ${response.status}:`, errText);
+    throw new HttpsErrorV2('internal', `Échec d'envoi Brevo (${response.status}).`);
+  }
+
+  return await response.json();
+}
+
+function buildNutriZenEmailHtml({ title, intro, buttonLabel, buttonUrl, footerNote }) {
+  return `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${title}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f6fb;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#111827;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border-radius:16px;padding:32px;box-shadow:0 4px 20px rgba(0,0,0,0.06);">
+          <tr>
+            <td>
+              <h1 style="margin:0 0 12px;font-size:22px;color:#111827;">${title}</h1>
+              <p style="margin:0 0 24px;font-size:15px;line-height:1.5;color:#374151;">${intro}</p>
+              <p style="margin:0 0 24px;">
+                <a href="${buttonUrl}" style="display:inline-block;background:#10b981;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:10px;font-weight:600;font-size:15px;">${buttonLabel}</a>
+              </p>
+              <p style="margin:0;font-size:13px;line-height:1.5;color:#6b7280;">${footerNote}</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+let _cachedAppVersion = null;
+let _cachedAppVersionAt = 0;
+const APP_VERSION_CACHE_TTL_MS = 60 * 1000;
+
+async function assertAppVersionValid(clientBuildNumber) {
+  const now = Date.now();
+  let config = _cachedAppVersion;
+  if (!config || (now - _cachedAppVersionAt) > APP_VERSION_CACHE_TTL_MS) {
+    const db = getDb();
+    const configDoc = await db.collection('config').doc('app_version').get();
+    config = configDoc.exists ? (configDoc.data() || {}) : {};
+    _cachedAppVersion = config;
+    _cachedAppVersionAt = now;
+  }
+
+  const minRequired = Number(config.minRequiredBuildNumber || 1);
+  const isMaintenance = config.isMaintenance === true;
+  const clientVersion = Number(clientBuildNumber || 0);
+
+  if (isMaintenance) {
+    throw new functions.https.HttpsError('unavailable', 'SERVEUR_EN_MAINTENANCE');
+  }
+  if (clientVersion > 0 && clientVersion < minRequired) {
+    throw new functions.https.HttpsError('failed-precondition', 'VERSION_OBSOLETE');
   }
 }
 
@@ -41,19 +119,17 @@ function getQuotaDateStr(tzOffsetMinutes) {
 
 /**
  * Cloud Function Callable unifiée pour le TEXTE et les IMAGES via SiliconFlow (Qwen).
+ * Optimisée avec minInstances: 1 et 512MB RAM pour éliminer les cold starts.
  */
 exports.callAI = functions
-  .runWith({ timeoutSeconds: 120, memory: '512MB' })
+  .runWith({ timeoutSeconds: 120, memory: '512MB', minInstances: 1 })
   .https.onCall(async (data, context) => {
-    if (!context.app) {
-      throw new functions.https.HttpsError(
-        'failed-precondition',
-        'Requête rejetée : Play Integrity / App Check token invalide ou absent.'
-      );
-    }
-
     if (!context.auth) {
       throw new functions.https.HttpsError('unauthenticated', 'L\'utilisateur doit être authentifié.');
+    }
+
+    if (!context.app) {
+      console.warn(`[callAI] App Check token absent pour uid=${context.auth.uid}`);
     }
 
     await assertAppVersionValid(data?.clientBuildNumber);
@@ -306,15 +382,14 @@ exports.simulatePurchase = functions.https.onCall(async (data, context) => {
   }
 });
 
-exports.updateUserStreak = functions.https.onCall(async (data, context) => {
-  if (!context.app) {
-    throw new functions.https.HttpsError(
-      'failed-precondition',
-      'Requête rejetée : Play Integrity / App Check token invalide ou absent.'
-    );
-  }
+exports.updateUserStreak = functions
+  .runWith({ memory: '512MB' })
+  .https.onCall(async (data, context) => {
   if (!context.auth) {
     throw new functions.https.HttpsError('unauthenticated', 'Authentification requise.');
+  }
+  if (!context.app) {
+    console.warn(`[updateUserStreak] App Check token absent pour uid=${context.auth.uid}`);
   }
   await assertAppVersionValid(data?.clientBuildNumber);
   const db = getDb();
@@ -376,15 +451,14 @@ exports.updateUserStreak = functions.https.onCall(async (data, context) => {
   });
 });
 
-exports.evaluateAndAwardBadges = functions.https.onCall(async (data, context) => {
-  if (!context.app) {
-    throw new functions.https.HttpsError(
-      'failed-precondition',
-      'Requête rejetée : Play Integrity / App Check token invalide ou absent.'
-    );
-  }
+exports.evaluateAndAwardBadges = functions
+  .runWith({ memory: '512MB' })
+  .https.onCall(async (data, context) => {
   if (!context.auth) {
     throw new functions.https.HttpsError('unauthenticated', 'Authentification requise.');
+  }
+  if (!context.app) {
+    console.warn(`[evaluateAndAwardBadges] App Check token absent pour uid=${context.auth.uid}`);
   }
   await assertAppVersionValid(data?.clientBuildNumber);
   const db = getDb();
@@ -624,19 +698,9 @@ exports.evaluateAndAwardBadges = functions.https.onCall(async (data, context) =>
 });
 
 /**
- * Recherche sécurisée d'un utilisateur par e-mail ou UID pour ajout d'ami (Point 63 & 65)
+ * Recherche interne d'un utilisateur par pseudo, e-mail ou UID.
  */
-exports.findUserByEmailOrUid = functions.https.onCall(async (data, context) => {
-  if (!context.auth) {
-    throw new functions.https.HttpsError('unauthenticated', 'Authentification requise.');
-  }
-  await assertAppVersionValid(data?.clientBuildNumber);
-  const query = typeof data?.query === 'string' ? data.query.trim() : '';
-  if (!query || query.length > 150) {
-    throw new functions.https.HttpsError('invalid-argument', 'Requête invalide.');
-  }
-
-  const db = getDb();
+async function resolveTargetUser(db, query, requesterUid) {
   let targetUid = null;
 
   if (query.includes('@')) {
@@ -644,17 +708,24 @@ exports.findUserByEmailOrUid = functions.https.onCall(async (data, context) => {
       const userRecord = await admin.auth().getUserByEmail(query.toLowerCase());
       targetUid = userRecord.uid;
     } catch (_) {
-      return { found: false };
+      return null;
     }
   } else {
-    // 1. Recherche par pseudo (insensible à la casse) dans public_profiles
     const lowerQuery = query.toLowerCase();
-    const pubLowerSnap = await db.collection('public_profiles')
-      .where('displayNameLower', '==', lowerQuery)
-      .limit(1)
-      .get();
-    if (!pubLowerSnap.empty) {
-      targetUid = pubLowerSnap.docs[0].id;
+    // 0. Recherche prioritaire dans la table d'unicité usernames/{lower}
+    const usernameDoc = await db.collection('usernames').doc(lowerQuery).get();
+    if (usernameDoc.exists && usernameDoc.data()?.uid) {
+      targetUid = usernameDoc.data().uid;
+    }
+    // 1. Recherche par pseudo (insensible à la casse) dans public_profiles
+    if (!targetUid) {
+      const pubLowerSnap = await db.collection('public_profiles')
+        .where('displayNameLower', '==', lowerQuery)
+        .limit(1)
+        .get();
+      if (!pubLowerSnap.empty) {
+        targetUid = pubLowerSnap.docs[0].id;
+      }
     }
     // 2. Recherche par pseudo exact dans public_profiles
     if (!targetUid) {
@@ -668,11 +739,13 @@ exports.findUserByEmailOrUid = functions.https.onCall(async (data, context) => {
     }
     // 3. Recherche par pseudo / prénom dans users
     if (!targetUid) {
-      const userNameSnap = await db.collection('users')
-        .where('displayName', '==', query)
-        .limit(1)
-        .get();
-      if (!userNameSnap.empty) {
+      const [userLowerSnap, userNameSnap] = await Promise.all([
+        db.collection('users').where('usernameLower', '==', lowerQuery).limit(1).get(),
+        db.collection('users').where('displayName', '==', query).limit(1).get(),
+      ]);
+      if (!userLowerSnap.empty) {
+        targetUid = userLowerSnap.docs[0].id;
+      } else if (!userNameSnap.empty) {
         targetUid = userNameSnap.docs[0].id;
       }
     }
@@ -682,37 +755,318 @@ exports.findUserByEmailOrUid = functions.https.onCall(async (data, context) => {
     }
   }
 
-  if (!targetUid || targetUid === context.auth.uid) {
-    return { found: false };
+  if (!targetUid || targetUid === requesterUid) {
+    return null;
   }
 
-  // Vérifier blocage dans les deux sens (Point 6)
   const [blockedByMe, blockedMe, pubDoc, userDoc] = await Promise.all([
-    db.collection('users').doc(context.auth.uid).collection('blocked').doc(targetUid).get(),
-    db.collection('users').doc(targetUid).collection('blocked').doc(context.auth.uid).get(),
+    db.collection('users').doc(requesterUid).collection('blocked').doc(targetUid).get(),
+    db.collection('users').doc(targetUid).collection('blocked').doc(requesterUid).get(),
     db.collection('public_profiles').doc(targetUid).get(),
     db.collection('users').doc(targetUid).get(),
   ]);
 
   if (blockedByMe.exists || blockedMe.exists || (!pubDoc.exists && !userDoc.exists)) {
-    return { found: false };
+    return null;
   }
 
   const displayName = (pubDoc.exists && pubDoc.data().displayName) ||
-    (userDoc.exists && (userDoc.data().displayName || userDoc.data().firstName)) ||
+    (userDoc.exists && (userDoc.data().username || userDoc.data().displayName || userDoc.data().firstName)) ||
     'Ami NutriZen';
 
   return {
-    found: true,
     uid: targetUid,
     displayName: String(displayName),
+    fcmToken: userDoc.exists ? userDoc.data().fcmToken : null,
+  };
+}
+
+/**
+ * Vérification d'unicité d'un pseudo côté Cloud (appelable avant inscription).
+ */
+exports.checkUsernameAvailability = functions
+  .runWith({ memory: '512MB' })
+  .https.onCall(async (data) => {
+    const raw = typeof data?.username === 'string' ? data.username.trim() : '';
+    if (!/^[a-zA-Z0-9._-]{3,20}$/.test(raw)) {
+      return { available: false, message: 'Le pseudo doit contenir 3 à 20 caractères (lettres, chiffres, ., _, -).' };
+    }
+    const lower = raw.toLowerCase();
+    const db = getDb();
+    const [reservedDoc, pubSnap, userSnap] = await Promise.all([
+      db.collection('usernames').doc(lower).get(),
+      db.collection('public_profiles').where('displayNameLower', '==', lower).limit(1).get(),
+      db.collection('users').where('usernameLower', '==', lower).limit(1).get(),
+    ]);
+    const taken = reservedDoc.exists || !pubSnap.empty || !userSnap.empty;
+    return {
+      available: !taken,
+      message: taken ? 'Ce pseudo est déjà pris.' : 'Pseudo disponible.',
+    };
+  });
+
+/**
+ * Réservation atomique d'un pseudo pour l'utilisateur authentifié.
+ */
+exports.claimUsername = functions
+  .runWith({ memory: '512MB' })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError('unauthenticated', 'Authentification requise.');
+    }
+    const raw = typeof data?.username === 'string' ? data.username.trim() : '';
+    if (!/^[a-zA-Z0-9._-]{3,20}$/.test(raw)) {
+      return { success: false, message: 'Le pseudo doit contenir 3 à 20 caractères (lettres, chiffres, ., _, -).' };
+    }
+    const lower = raw.toLowerCase();
+    const uid = context.auth.uid;
+    const db = getDb();
+
+    return db.runTransaction(async (tx) => {
+      const targetRef = db.collection('usernames').doc(lower);
+      const userRef = db.collection('users').doc(uid);
+      const [targetDoc, userDoc] = await Promise.all([tx.get(targetRef), tx.get(userRef)]);
+
+      if (targetDoc.exists && targetDoc.data()?.uid !== uid) {
+        return { success: false, message: 'Ce pseudo est déjà utilisé par un autre compte.' };
+      }
+
+      const oldLower = userDoc.exists ? (userDoc.data()?.usernameLower || null) : null;
+      if (oldLower && oldLower !== lower) {
+        const oldRef = db.collection('usernames').doc(oldLower);
+        const oldDoc = await tx.get(oldRef);
+        if (oldDoc.exists && oldDoc.data()?.uid === uid) {
+          tx.delete(oldRef);
+        }
+      }
+
+      tx.set(targetRef, {
+        uid,
+        username: raw,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+      tx.set(userRef, {
+        username: raw,
+        usernameLower: lower,
+        displayName: raw,
+      }, { merge: true });
+      tx.set(db.collection('public_profiles').doc(uid), {
+        displayName: raw,
+        displayNameLower: lower,
+      }, { merge: true });
+
+      return { success: true, username: raw };
+    });
+  });
+
+/**
+ * Recherche sécurisée d'un utilisateur par pseudo, e-mail ou UID (Point 63 & 65)
+ */
+exports.findUserByEmailOrUid = functions
+  .runWith({ memory: '512MB' })
+  .https.onCall(async (data, context) => {
+  if (!context.auth) {
+    throw new functions.https.HttpsError('unauthenticated', 'Authentification requise.');
+  }
+  await assertAppVersionValid(data?.clientBuildNumber);
+  const query = typeof data?.query === 'string' ? data.query.trim() : '';
+  if (!query || query.length > 150) {
+    throw new functions.https.HttpsError('invalid-argument', 'Requête invalide.');
+  }
+
+  const db = getDb();
+  const found = await resolveTargetUser(db, query, context.auth.uid);
+  if (!found) {
+    return { found: false };
+  }
+
+  return {
+    found: true,
+    uid: found.uid,
+    displayName: found.displayName,
   };
 });
 
 /**
+ * Envoie une demande d'ami (avec notification FCM + acceptation/refus côté destinataire).
+ */
+exports.sendFriendRequest = functions
+  .runWith({ memory: '512MB' })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError('unauthenticated', 'Authentification requise.');
+    }
+    await assertAppVersionValid(data?.clientBuildNumber);
+    const query = typeof data?.query === 'string' ? data.query.trim() : '';
+    if (!query || query.length > 150) {
+      return { success: false, status: 'invalid', message: 'Veuillez saisir un pseudo ou un e-mail.' };
+    }
+
+    const db = getDb();
+    const fromUid = context.auth.uid;
+    const target = await resolveTargetUser(db, query, fromUid);
+    if (!target) {
+      return { success: false, status: 'not_found', message: 'Utilisateur introuvable.' };
+    }
+
+    const [alreadyFriendDoc, existingReqDoc, reverseReqDoc, senderPubDoc, senderUserDoc] = await Promise.all([
+      db.collection('users').doc(fromUid).collection('friends').doc(target.uid).get(),
+      db.collection('friend_requests').doc(`${fromUid}_${target.uid}`).get(),
+      db.collection('friend_requests').doc(`${target.uid}_${fromUid}`).get(),
+      db.collection('public_profiles').doc(fromUid).get(),
+      db.collection('users').doc(fromUid).get(),
+    ]);
+
+    if (alreadyFriendDoc.exists) {
+      return { success: false, status: 'already_friends', message: `Vous êtes déjà ami avec ${target.displayName}.` };
+    }
+    if (existingReqDoc.exists && existingReqDoc.data()?.status === 'pending') {
+      return { success: false, status: 'already_pending', message: `Une demande est déjà en attente pour ${target.displayName}.` };
+    }
+
+    const fromName = (senderPubDoc.exists && senderPubDoc.data().displayName) ||
+      (senderUserDoc.exists && (senderUserDoc.data().username || senderUserDoc.data().displayName || senderUserDoc.data().firstName)) ||
+      'Un utilisateur NutriZen';
+
+    // Si l'autre utilisateur nous avait déjà envoyé une demande, on l'accepte automatiquement !
+    if (reverseReqDoc.exists && reverseReqDoc.data()?.status === 'pending') {
+      const batch = db.batch();
+      batch.set(db.collection('users').doc(fromUid).collection('friends').doc(target.uid), {
+        addedAt: admin.firestore.FieldValue.serverTimestamp(),
+        displayName: target.displayName,
+      }, { merge: true });
+      batch.set(db.collection('users').doc(target.uid).collection('friends').doc(fromUid), {
+        addedAt: admin.firestore.FieldValue.serverTimestamp(),
+        displayName: String(fromName),
+      }, { merge: true });
+      batch.update(reverseReqDoc.ref, { status: 'accepted', respondedAt: admin.firestore.FieldValue.serverTimestamp() });
+      await batch.commit();
+      return { success: true, status: 'accepted', message: `${target.displayName} est maintenant votre ami !` };
+    }
+
+    await db.collection('friend_requests').doc(`${fromUid}_${target.uid}`).set({
+      fromUid,
+      fromName: String(fromName),
+      toUid: target.uid,
+      toName: target.displayName,
+      status: 'pending',
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+
+    if (target.fcmToken) {
+      try {
+        await admin.messaging().send({
+          token: target.fcmToken,
+          notification: {
+            title: '👋 Nouvelle demande d\'ami !',
+            body: `${fromName} souhaite vous ajouter en ami sur NutriZen.`,
+          },
+          android: { priority: 'high', notification: { sound: 'default', channelId: 'nutrizen_social_channel' } },
+          apns: { payload: { aps: { sound: 'default' } } },
+        });
+      } catch (err) {
+        console.warn('FCM sendFriendRequest ignoré:', err.message);
+      }
+    }
+
+    return {
+      success: true,
+      status: 'sent',
+      message: `Demande d'ami envoyée à ${target.displayName} !`,
+    };
+  });
+
+/**
+ * Répond à une demande d'ami : accept (ajoute mutuellement), decline ou cancel.
+ */
+exports.respondFriendRequest = functions
+  .runWith({ memory: '512MB' })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError('unauthenticated', 'Authentification requise.');
+    }
+    await assertAppVersionValid(data?.clientBuildNumber);
+    const requestId = typeof data?.requestId === 'string' ? data.requestId.trim() : '';
+    const action = typeof data?.action === 'string' ? data.action.trim() : '';
+    if (!requestId || !['accept', 'decline', 'cancel'].includes(action)) {
+      throw new functions.https.HttpsError('invalid-argument', 'Paramètres invalides.');
+    }
+
+    const db = getDb();
+    const uid = context.auth.uid;
+    const reqRef = db.collection('friend_requests').doc(requestId);
+    const reqDoc = await reqRef.get();
+    if (!reqDoc.exists) {
+      return { success: false, message: 'Demande introuvable.' };
+    }
+
+    const reqData = reqDoc.data();
+    if (reqData.status !== 'pending') {
+      return { success: false, message: 'Cette demande a déjà été traitée.' };
+    }
+
+    if (action === 'cancel') {
+      if (reqData.fromUid !== uid) {
+        throw new functions.https.HttpsError('permission-denied', 'Action non autorisée.');
+      }
+      await reqRef.delete();
+      return { success: true };
+    }
+
+    if (reqData.toUid !== uid) {
+      throw new functions.https.HttpsError('permission-denied', 'Seul le destinataire peut répondre.');
+    }
+
+    if (action === 'decline') {
+      await reqRef.update({
+        status: 'declined',
+        respondedAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+      return { success: true };
+    }
+
+    // action === 'accept' : ajout mutuel atomique des deux amis
+    const batch = db.batch();
+    batch.set(db.collection('users').doc(reqData.fromUid).collection('friends').doc(reqData.toUid), {
+      addedAt: admin.firestore.FieldValue.serverTimestamp(),
+      displayName: reqData.toName || 'Ami NutriZen',
+    }, { merge: true });
+    batch.set(db.collection('users').doc(reqData.toUid).collection('friends').doc(reqData.fromUid), {
+      addedAt: admin.firestore.FieldValue.serverTimestamp(),
+      displayName: reqData.fromName || 'Ami NutriZen',
+    }, { merge: true });
+    batch.update(reqRef, {
+      status: 'accepted',
+      respondedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+    await batch.commit();
+
+    // Notification push à l'expéditeur
+    try {
+      const fromUserDoc = await db.collection('users').doc(reqData.fromUid).get();
+      const token = fromUserDoc.exists ? fromUserDoc.data().fcmToken : null;
+      if (token) {
+        await admin.messaging().send({
+          token,
+          notification: {
+            title: '🤝 Demande d\'ami acceptée !',
+            body: `${reqData.toName || 'Votre ami'} a accepté votre demande d'ami.`,
+          },
+          android: { priority: 'high', notification: { sound: 'default', channelId: 'nutrizen_social_channel' } },
+          apns: { payload: { aps: { sound: 'default' } } },
+        });
+      }
+    } catch (_) {}
+
+    return { success: true };
+  });
+
+/**
  * Calcul sécurisé côté serveur du score et de la clôture d'un duel (Points 4, 5, 68, 69)
  */
-exports.evaluateDuel = functions.https.onCall(async (data, context) => {
+exports.evaluateDuel = functions
+  .runWith({ memory: '512MB' })
+  .https.onCall(async (data, context) => {
   if (!context.auth) {
     throw new functions.https.HttpsError('unauthenticated', 'Authentification requise.');
   }
@@ -740,23 +1094,27 @@ exports.evaluateDuel = functions.https.onCall(async (data, context) => {
   const calcScore = async (uid) => {
     const startTs = c.startDate;
     const endTs = c.endDate;
+    // Pour les pas, on inclut toute la journée de début du duel (évite d'ignorer Marche_Auto créée le matin)
+    const startDateObj = startTs && startTs.toDate ? startTs.toDate() : new Date();
+    const startOfDayTs = admin.firestore.Timestamp.fromDate(
+      new Date(Date.UTC(startDateObj.getUTCFullYear(), startDateObj.getUTCMonth(), startDateObj.getUTCDate()))
+    );
     if (c.type === 'steps' || c.type === 'calories') {
+      const queryStart = c.type === 'steps' ? startOfDayTs : startTs;
       const snap = await db.collection('users').doc(uid).collection('activities')
-        .where('timestamp', '>=', startTs)
+        .where('timestamp', '>=', queryStart)
         .where('timestamp', '<=', endTs)
         .get();
       let total = 0;
       for (const doc of snap.docs) {
         const d = doc.data();
         if (c.type === 'steps') {
-          if (d.activityType === 'Marche_Auto') {
-            if (typeof d.steps === 'number' && d.steps > 0) {
-              total += d.steps;
-            } else {
-              const desc = String(d.description || '').replace(/[\s,.]/g, '');
-              const match = /(\d+)(?:pas|steps?|歩|걸음)?/i.exec(desc);
-              if (match) total += parseFloat(match[1]) || 0;
-            }
+          if (typeof d.steps === 'number' && d.steps > 0) {
+            total += d.steps;
+          } else if (d.activityType === 'Marche_Auto') {
+            const desc = String(d.description || '').replace(/[\s,.]/g, '');
+            const match = /(\d+)(?:pas|steps?|歩|걸음)?/i.exec(desc);
+            if (match) total += parseFloat(match[1]) || 0;
           }
         } else {
           total += Number(d.caloriesBurned || 0);
@@ -860,7 +1218,9 @@ exports.evaluateDuel = functions.https.onCall(async (data, context) => {
 /**
  * Like/Unlike atomique par utilisateur (Points 5 & 67)
  */
-exports.toggleFeedLike = functions.https.onCall(async (data, context) => {
+exports.toggleFeedLike = functions
+  .runWith({ memory: '512MB' })
+  .https.onCall(async (data, context) => {
   if (!context.auth) {
     throw new functions.https.HttpsError('unauthenticated', 'Authentification requise.');
   }
@@ -896,9 +1256,11 @@ exports.toggleFeedLike = functions.https.onCall(async (data, context) => {
 });
 
 /**
- * Envoi réel d'un encouragement via FCM Push (Point 66)
+ * Envoi réel d'un encouragement (persisté en Firestore + FCM Push si token dispo) (Point 66)
  */
-exports.sendEncouragementPush = functions.https.onCall(async (data, context) => {
+exports.sendEncouragementPush = functions
+  .runWith({ memory: '512MB' })
+  .https.onCall(async (data, context) => {
   if (!context.auth) {
     throw new functions.https.HttpsError('unauthenticated', 'Authentification requise.');
   }
@@ -909,8 +1271,9 @@ exports.sendEncouragementPush = functions.https.onCall(async (data, context) => 
   }
 
   const db = getDb();
-  const [senderDoc, targetDoc, blockedDoc] = await Promise.all([
+  const [senderDoc, senderPubDoc, targetDoc, blockedDoc] = await Promise.all([
     db.collection('users').doc(context.auth.uid).get(),
+    db.collection('public_profiles').doc(context.auth.uid).get(),
     db.collection('users').doc(friendUid).get(),
     db.collection('users').doc(friendUid).collection('blocked').doc(context.auth.uid).get()
   ]);
@@ -919,26 +1282,145 @@ exports.sendEncouragementPush = functions.https.onCall(async (data, context) => 
     return { sent: false };
   }
 
-  const senderName = (senderDoc.exists && (senderDoc.data().displayName || senderDoc.data().firstName)) || 'Un ami';
-  const fcmToken = targetDoc.data().fcmToken;
-  if (!fcmToken) return { sent: false };
+  const senderName = (senderPubDoc.exists && senderPubDoc.data().displayName) ||
+    (senderDoc.exists && (senderDoc.data().username || senderDoc.data().displayName || senderDoc.data().firstName)) ||
+    'Un ami';
 
-  try {
-    await admin.messaging().send({
-      token: fcmToken,
-      notification: {
-        title: '💪 Encouragement reçu !',
-        body: `${senderName} vous envoie de la force pour vos objectifs !`,
-      },
-      android: { priority: 'high', notification: { sound: 'default', channelId: 'nutrizen_social_channel' } },
-      apns: { payload: { aps: { sound: 'default' } } }
-    });
-    return { sent: true };
-  } catch (err) {
-    console.error('Erreur sendEncouragementPush:', err);
-    return { sent: false };
+  // Toujours persister l'encouragement dans Firestore (même si l'ami n'a pas activé les notifs push)
+  await db.collection('users').doc(friendUid).collection('encouragements').add({
+    fromUid: context.auth.uid,
+    fromName: String(senderName),
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+  });
+
+  const fcmToken = targetDoc.data().fcmToken;
+  let pushDelivered = false;
+  if (fcmToken) {
+    try {
+      await admin.messaging().send({
+        token: fcmToken,
+        notification: {
+          title: '💪 Encouragement reçu !',
+          body: `${senderName} vous envoie de la force pour vos objectifs !`,
+        },
+        android: { priority: 'high', notification: { sound: 'default', channelId: 'nutrizen_social_channel' } },
+        apns: { payload: { aps: { sound: 'default' } } }
+      });
+      pushDelivered = true;
+    } catch (err) {
+      console.warn('Erreur sendEncouragementPush FCM (encouragement tout de même enregistré):', err.message);
+    }
   }
+  return { sent: true, pushDelivered };
 });
+
+/**
+ * Traduction française cachée des recettes TheMealDB (sans consommer le quota IA utilisateur).
+ */
+exports.translateRecipesFr = functions
+  .runWith({ timeoutSeconds: 60, memory: '512MB' })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError('unauthenticated', 'Authentification requise.');
+    }
+    const meals = Array.isArray(data?.meals) ? data.meals.slice(0, 8) : [];
+    if (meals.length === 0) return { meals: [] };
+
+    const db = getDb();
+    const rawKey = process.env.SILICONFLOW_API_KEY;
+    const apiKey = rawKey ? rawKey.trim() : null;
+
+    // 1. Vérifier le cache Firestore en parallèle
+    const cacheDocs = await Promise.all(
+      meals.map((m) => {
+        const id = String(m?.idMeal || '').trim();
+        return id ? db.collection('recipe_translations_fr').doc(id).get() : Promise.resolve(null);
+      })
+    );
+
+    const resultsById = {};
+    const toTranslate = [];
+    for (let i = 0; i < meals.length; i++) {
+      const m = meals[i];
+      const id = String(m?.idMeal || '').trim();
+      const cached = cacheDocs[i];
+      if (id && cached && cached.exists) {
+        resultsById[id] = { idMeal: id, ...cached.data() };
+      } else if (id) {
+        toTranslate.push({
+          idMeal: id,
+          strMeal: String(m.strMeal || '').slice(0, 140),
+          strCategory: String(m.strCategory || '').slice(0, 60),
+          strArea: String(m.strArea || '').slice(0, 60),
+          strInstructions: String(m.strInstructions || '').slice(0, 2200),
+          ingredients: Array.isArray(m.ingredients) ? m.ingredients.slice(0, 20).map((x) => String(x).slice(0, 100)) : [],
+        });
+      }
+    }
+
+    // 2. Traduire en lot unique les recettes non cachées
+    if (toTranslate.length > 0 && apiKey) {
+      try {
+        const prompt = `Traduis fidèlement en français naturel ces recettes de cuisine (titres, catégories, origines, ingrédients avec unités adaptées et instructions).
+Réponds UNIQUEMENT en JSON strict : {"meals": [{"idMeal": "...", "strMeal": "...", "strCategory": "...", "strArea": "...", "strInstructions": "...", "ingredients": ["..."]}]}
+
+Recettes à traduire :
+${JSON.stringify(toTranslate)}`;
+
+        const resp = await fetch('https://api.siliconflow.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            model: 'Qwen/Qwen2.5-7B-Instruct',
+            messages: [
+              { role: 'system', content: 'You are a professional French culinary translator. Respond ONLY in valid JSON.' },
+              { role: 'user', content: prompt },
+            ],
+            temperature: 0.2,
+            max_tokens: 4096,
+            response_format: { type: 'json_object' },
+          }),
+        });
+
+        if (resp.ok) {
+          const parsed = await resp.json();
+          const content = parsed?.choices?.[0]?.message?.content;
+          if (content) {
+            const decoded = JSON.parse(content);
+            const translatedArr = Array.isArray(decoded?.meals) ? decoded.meals : [];
+            const batch = db.batch();
+            for (const tr of translatedArr) {
+              if (!tr || !tr.idMeal) continue;
+              const id = String(tr.idMeal);
+              const payload = {
+                strMeal: String(tr.strMeal || ''),
+                strCategory: String(tr.strCategory || ''),
+                strArea: String(tr.strArea || ''),
+                strInstructions: String(tr.strInstructions || ''),
+                ingredients: Array.isArray(tr.ingredients) ? tr.ingredients.map(String) : [],
+                updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+              };
+              resultsById[id] = { idMeal: id, ...payload };
+              batch.set(db.collection('recipe_translations_fr').doc(id), payload, { merge: true });
+            }
+            await batch.commit();
+          }
+        }
+      } catch (err) {
+        console.warn('[translateRecipesFr] Erreur traduction lot:', err.message);
+      }
+    }
+
+    const finalMeals = meals.map((m) => {
+      const id = String(m?.idMeal || '').trim();
+      return resultsById[id] || m;
+    });
+
+    return { meals: finalMeals };
+  });
 
 exports.onChallengeCreated = functions.firestore
   .document('challenges/{challengeId}')
@@ -1054,8 +1536,8 @@ exports.onChallengeStatusUpdated = functions.firestore
  * Webhook RevenueCat : synchronise automatiquement les statuts VIP (Point 7 & 10)
  */
 exports.revenueCatWebhook = functions.https.onRequest(async (req, res) => {
-  const authHeader = (req.headers['authorization'] || '').replace(/^Bearer\s+/i, '');
-  const expectedSecret = process.env.REVENUECAT_WEBHOOK_SECRET;
+  const authHeader = String(req.headers['authorization'] || '').trim().replace(/^Bearer\s+/i, '').trim();
+  const expectedSecret = String(process.env.REVENUECAT_WEBHOOK_SECRET || '').trim().replace(/^Bearer\s+/i, '').trim();
 
   if (!expectedSecret) {
     console.error("Variable REVENUECAT_WEBHOOK_SECRET manquante.");
@@ -1182,5 +1664,120 @@ exports.revenueCatWebhook = functions.https.onRequest(async (req, res) => {
   } catch (error) {
     console.error("Erreur traitement Webhook RevenueCat :", error);
     return res.status(500).send(error.message);
+  }
+});
+
+// =========================================================================
+// EMAILS TRANSACTIONNELS VIA BREVO HTTP API (Mot de passe oublié & Vérification)
+// =========================================================================
+exports.sendPasswordResetEmailBrevo = onCallV2({
+  cors: true,
+  maxInstances: 10,
+  secrets: [BREVO_API_KEY],
+}, async (request) => {
+  const email = String(request.data?.email || '').trim().toLowerCase().slice(0, 254);
+  if (!email || !email.includes('@')) {
+    throw new HttpsErrorV2('invalid-argument', 'Adresse e-mail invalide.');
+  }
+
+  const db = getDb();
+  const emailHash = crypto.createHash('sha256').update(email).digest('hex');
+  const throttleRef = db.collection('emailRateLimits').doc(`reset_${emailHash}`);
+  await db.runTransaction(async (t) => {
+    const snap = await t.get(throttleRef);
+    const lastSent = snap.exists && snap.data()?.lastSentAt?.toMillis
+      ? snap.data().lastSentAt.toMillis()
+      : 0;
+    if (Date.now() - lastSent < 60000) {
+      throw new HttpsErrorV2('resource-exhausted', 'Veuillez patienter une minute avant de renvoyer un e-mail de réinitialisation.');
+    }
+    t.set(throttleRef, {
+      lastSentAt: admin.firestore.FieldValue.serverTimestamp(),
+    }, { merge: true });
+  });
+
+  try {
+    const resetLink = await admin.auth().generatePasswordResetLink(email);
+    const htmlContent = buildNutriZenEmailHtml({
+      title: 'Réinitialise ton mot de passe',
+      intro: 'Tu as demandé à réinitialiser le mot de passe de ton compte NutriZen. Clique sur le bouton ci-dessous pour en choisir un nouveau.',
+      buttonLabel: 'Réinitialiser mon mot de passe',
+      buttonUrl: resetLink,
+      footerNote: "Si tu n'es pas à l'origine de cette demande, ignore simplement cet e-mail. Ce lien expirera automatiquement.",
+    });
+
+    await sendBrevoEmail({
+      to: email,
+      subject: 'Réinitialisation de ton mot de passe NutriZen',
+      htmlContent,
+      textContent: `Réinitialise ton mot de passe NutriZen en ouvrant ce lien : ${resetLink}`,
+    });
+
+    return { success: true, provider: 'brevo' };
+  } catch (err) {
+    if (err && err.code === 'auth/user-not-found') {
+      return { success: true, provider: 'brevo' };
+    }
+    console.error(`[sendPasswordResetEmailBrevo] Erreur pour ${email}:`, err);
+    if (err instanceof HttpsErrorV2) throw err;
+    throw new HttpsErrorV2('internal', "Impossible d'envoyer l'e-mail de réinitialisation.");
+  }
+});
+
+exports.sendVerificationEmailBrevo = onCallV2({
+  cors: true,
+  maxInstances: 10,
+  secrets: [BREVO_API_KEY],
+}, async (request) => {
+  if (!request.auth) {
+    throw new HttpsErrorV2('unauthenticated', 'Connexion requise.');
+  }
+
+  const uid = request.auth.uid;
+  const db = getDb();
+  const userRef = db.collection('users').doc(uid);
+  const userRecord = await admin.auth().getUser(uid);
+  if (!userRecord.email) {
+    throw new HttpsErrorV2('failed-precondition', 'Aucune adresse e-mail associée à ce compte.');
+  }
+  if (userRecord.emailVerified) {
+    return { success: true, alreadyVerified: true };
+  }
+
+  await db.runTransaction(async (t) => {
+    const snap = await t.get(userRef);
+    const lastSent = snap.exists && snap.data()?.lastVerificationEmailAt?.toMillis
+      ? snap.data().lastVerificationEmailAt.toMillis()
+      : 0;
+    if (Date.now() - lastSent < 45000) {
+      throw new HttpsErrorV2('resource-exhausted', 'Veuillez patienter avant de renvoyer un e-mail de vérification.');
+    }
+    t.set(userRef, {
+      lastVerificationEmailAt: admin.firestore.FieldValue.serverTimestamp(),
+    }, { merge: true });
+  });
+
+  try {
+    const verifyLink = await admin.auth().generateEmailVerificationLink(userRecord.email);
+    const htmlContent = buildNutriZenEmailHtml({
+      title: 'Confirme ton adresse e-mail',
+      intro: 'Bienvenue sur NutriZen ! Clique sur le bouton ci-dessous pour vérifier ton adresse e-mail.',
+      buttonLabel: 'Vérifier mon adresse e-mail',
+      buttonUrl: verifyLink,
+      footerNote: "Si tu n'as pas créé de compte NutriZen, ignore simplement cet e-mail.",
+    });
+
+    await sendBrevoEmail({
+      to: userRecord.email,
+      subject: 'Vérifie ton adresse e-mail NutriZen',
+      htmlContent,
+      textContent: `Confirme ton adresse e-mail NutriZen en ouvrant ce lien : ${verifyLink}`,
+    });
+
+    return { success: true, provider: 'brevo' };
+  } catch (err) {
+    console.error(`[sendVerificationEmailBrevo] Erreur pour ${uid}:`, err);
+    if (err instanceof HttpsErrorV2) throw err;
+    throw new HttpsErrorV2('internal', "Impossible d'envoyer l'e-mail de vérification.");
   }
 });

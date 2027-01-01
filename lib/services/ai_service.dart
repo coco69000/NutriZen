@@ -13,6 +13,33 @@ class AIService {
   AIService({FirebaseFunctions? functions})
       : _functions = functions ?? FirebaseFunctions.instance;
 
+  /// Formate une erreur IA en message lisible (quota épuisé, mise à jour, réseau, etc.)
+  static String formatErrorMessage(Object? error, {String? fallback}) {
+    if (error is FirebaseFunctionsException) {
+      final msg = (error.message ?? '').trim();
+      if (error.code == 'resource-exhausted') {
+        return msg.isNotEmpty
+            ? msg
+            : "Vous n'avez plus d'appels IA gratuits aujourd'hui. Passez Premium ou réessayez demain !";
+      }
+      if (error.code == 'unauthenticated') {
+        return "Veuillez vous reconnecter pour utiliser l'IA.";
+      }
+      if (error.code == 'unavailable' || msg.toUpperCase().contains('MAINTENANCE')) {
+        return "Le service IA est temporairement en maintenance. Réessayez dans quelques instants.";
+      }
+      if (msg.toUpperCase().contains('VERSION_OBSOLETE')) {
+        return "Veuillez mettre à jour l'application pour continuer à utiliser le Coach IA.";
+      }
+      if (msg.isNotEmpty) return msg;
+    }
+    final errStr = error?.toString() ?? '';
+    if (errStr.contains('resource-exhausted')) {
+      return "Vous n'avez plus d'appels IA gratuits aujourd'hui. Passez Premium ou réessayez demain !";
+    }
+    return fallback ?? "Le service IA est temporairement indisponible. Réessayez dans quelques instants.";
+  }
+
   /// Appel Texte uniquement via Cloud Function sécurisée (Qwen)
   Future<Map<String, dynamic>?> fetchJSONResponse({
     required String prompt,
@@ -70,28 +97,28 @@ class AIService {
     try {
       final currentLocale = PlatformDispatcher.instance.locale.languageCode.toLowerCase();
       String localizedPrompt = prompt;
-      if (currentLocale != 'fr') {
-        const localeNames = {
-          'en': 'English',
-          'es': 'Spanish (Español)',
-          'de': 'German (Deutsch)',
-          'it': 'Italian (Italiano)',
-          'pt': 'Portuguese (Português)',
-          'nl': 'Dutch (Nederlands)',
-          'pl': 'Polish (Polski)',
-          'ro': 'Romanian (Română)',
-          'cs': 'Czech (Čeština)',
-          'da': 'Danish (Dansk)',
-          'el': 'Greek (Ελληνικά)',
-          'fi': 'Finnish (Suomi)',
-          'no': 'Norwegian (Norsk)',
-          'sv': 'Swedish (Svenska)',
-          'ja': 'Japanese (日本語)',
-          'ko': 'Korean (한국어)',
-        };
-        final langLabel = localeNames[currentLocale] ?? currentLocale;
-        localizedPrompt = "$prompt\n\n[SYSTEM LOCALIZATION DIRECTIVE: The user's device language is $langLabel (code: '$currentLocale'). You MUST write all titles, meal names, descriptions, coaching advice, and human-readable text strictly in $langLabel. Retain all strict JSON keys as originally specified.]";
-      }
+      const localeNames = {
+        'fr': 'French (Français)',
+        'en': 'English',
+        'es': 'Spanish (Español)',
+        'de': 'German (Deutsch)',
+        'it': 'Italian (Italiano)',
+        'pt': 'Portuguese (Português)',
+        'nl': 'Dutch (Nederlands)',
+        'pl': 'Polish (Polski)',
+        'ro': 'Romanian (Română)',
+        'cs': 'Czech (Čeština)',
+        'da': 'Danish (Dansk)',
+        'el': 'Greek (Ελληνικά)',
+        'fi': 'Finnish (Suomi)',
+        'no': 'Norwegian (Norsk)',
+        'sv': 'Swedish (Svenska)',
+        'ja': 'Japanese (日本語)',
+        'ko': 'Korean (한국어)',
+      };
+      final langLabel = localeNames[currentLocale] ?? 'French (Français)';
+      localizedPrompt =
+          "$prompt\n\n[SYSTEM LOCALIZATION DIRECTIVE: The user's device language is $langLabel (code: '$currentLocale'). You MUST write all titles, meal names, descriptions, coaching advice, and human-readable text strictly in $langLabel. Retain all strict JSON keys as originally specified.]";
 
       final HttpsCallable callable = _functions.httpsCallable(
         'callAI',

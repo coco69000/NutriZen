@@ -48,6 +48,8 @@ class _SocialTabState extends State<SocialTab>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   List<SocialFriend> _friends = [];
+  List<FriendRequest> _incomingFriendRequests = [];
+  List<FriendRequest> _outgoingFriendRequests = [];
   List<SocialChallenge> _duels = [];
   List<FriendActivityFeed> _activityFeed = [];
   bool _isLoading = true;
@@ -60,7 +62,19 @@ class _SocialTabState extends State<SocialTab>
   void initState() {
     super.initState();
     _tabController = TabController(length: 4, vsync: this);
+    _tabController.addListener(() {
+      if (!_tabController.indexIsChanging && _tabController.index == 1) {
+        _refreshDuelsOnly();
+      }
+    });
     _loadSocialData();
+  }
+
+  Future<void> _refreshDuelsOnly() async {
+    final duels = await widget.socialService.getMyDuels();
+    if (mounted) {
+      setState(() => _duels = duels);
+    }
   }
 
   @override
@@ -102,9 +116,18 @@ class _SocialTabState extends State<SocialTab>
     if (!_hasLoadedOnce && mounted) {
       setState(() => _isLoading = true);
     }
-    final friends = await widget.socialService.getFriends();
-    final duels = await widget.socialService.getMyDuels();
-    final feed = await widget.socialService.getFriendActivityFeed();
+    final results = await Future.wait([
+      widget.socialService.getFriends(),
+      widget.socialService.getMyDuels(),
+      widget.socialService.getFriendActivityFeed(),
+      widget.socialService.getIncomingFriendRequests(),
+      widget.socialService.getOutgoingFriendRequests(),
+    ]);
+    final friends = results[0] as List<SocialFriend>;
+    final duels = results[1] as List<SocialChallenge>;
+    final feed = results[2] as List<FriendActivityFeed>;
+    final incomingReqs = results[3] as List<FriendRequest>;
+    final outgoingReqs = results[4] as List<FriendRequest>;
     await widget.socialService.checkFriendsInactivity(cachedFriends: friends);
 
     if (mounted) {
@@ -112,6 +135,8 @@ class _SocialTabState extends State<SocialTab>
         _friends = friends;
         _duels = duels;
         _activityFeed = feed;
+        _incomingFriendRequests = incomingReqs;
+        _outgoingFriendRequests = outgoingReqs;
         _isLoading = false;
         _hasLoadedOnce = true;
       });
@@ -302,8 +327,16 @@ class _SocialTabState extends State<SocialTab>
                                 final query = _emailController.text.trim();
                                 if (query.isEmpty) return;
                                 setDialogState(() => isSubmitting = true);
-                                final success = await widget.socialService
-                                    .addFriend(query);
+                                final res = await widget.socialService
+                                    .sendFriendRequest(query);
+                                final bool success = res['success'] == true;
+                                final String msg =
+                                    (res['message'] as String?)?.isNotEmpty ==
+                                            true
+                                        ? res['message'] as String
+                                        : (success
+                                            ? "Demande d'ami envoyée !"
+                                            : l10n.socialUserNotFound);
                                 if (ctx.mounted) {
                                   Navigator.pop(ctx);
                                   _emailController.clear();
@@ -312,11 +345,7 @@ class _SocialTabState extends State<SocialTab>
                                       this.context,
                                     ).showSnackBar(
                                       SnackBar(
-                                        content: Text(
-                                          success
-                                              ? l10n.socialFriendAdded
-                                              : l10n.socialUserNotFound,
-                                        ),
+                                        content: Text(msg),
                                         backgroundColor:
                                             success ? Colors.green : Colors.red,
                                       ),
@@ -747,7 +776,47 @@ class _SocialTabState extends State<SocialTab>
                     ),
                     unselectedLabelStyle: const TextStyle(fontSize: 12),
                     tabs: [
-                      Tab(text: l10n.rankingFriends),
+                      Builder(
+                        builder: (context) {
+                          final reqCount = _incomingFriendRequests.length;
+                          if (reqCount == 0) {
+                            return Tab(text: l10n.rankingFriends);
+                          }
+                          return Tab(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    l10n.rankingFriends,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 5,
+                                    vertical: 1,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.redAccent,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(
+                                    '$reqCount',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
                       Builder(
                         builder: (context) {
                           final incomingCount =
@@ -917,6 +986,162 @@ class _SocialTabState extends State<SocialTab>
               ),
             ),
             const SizedBox(height: 20),
+
+            // Demandes d'amis reçues (Accepter / Refuser)
+            if (_incomingFriendRequests.isNotEmpty) ...[
+              Row(
+                children: [
+                  const Icon(Icons.person_add_alt_1, color: Colors.teal, size: 20),
+                  const SizedBox(width: 8),
+                  Text(
+                    "Demandes d'amis reçues (${_incomingFriendRequests.length})",
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              ..._incomingFriendRequests.map((req) {
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? Colors.teal.shade900.withValues(alpha: 0.25)
+                      : Colors.teal.shade50,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          backgroundColor: Theme.of(context).primaryColor.withValues(alpha: 0.2),
+                          child: Icon(Icons.person, color: Theme.of(context).primaryColor),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                req.fromName,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                ),
+                              ),
+                              Text(
+                                "Souhaite vous ajouter en ami • ${_getTimeAgo(req.createdAt)}",
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey.shade600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        IconButton(
+                          tooltip: "Refuser",
+                          icon: const Icon(Icons.close_rounded, color: Colors.red),
+                          onPressed: () async {
+                            final ok = await widget.socialService
+                                .respondFriendRequest(req.id, accept: false);
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    ok
+                                        ? "Demande de ${req.fromName} refusée."
+                                        : "Erreur lors du refus.",
+                                  ),
+                                ),
+                              );
+                              _loadSocialData();
+                            }
+                          },
+                        ),
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.green,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          onPressed: () async {
+                            final ok = await widget.socialService
+                                .respondFriendRequest(req.id, accept: true);
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    ok
+                                        ? "${req.fromName} est maintenant votre ami !"
+                                        : "Erreur lors de l'acceptation.",
+                                  ),
+                                  backgroundColor: ok ? Colors.green : Colors.red,
+                                ),
+                              );
+                              if (ok) {
+                                widget.onSocialActionCompleted?.call();
+                              }
+                              _loadSocialData();
+                            }
+                          },
+                          child: const Text("Accepter"),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+              const SizedBox(height: 12),
+            ],
+
+            // Demandes envoyées en attente
+            if (_outgoingFriendRequests.isNotEmpty) ...[
+              Text(
+                "Invitations envoyées (${_outgoingFriendRequests.length})",
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.grey.shade600,
+                ),
+              ),
+              const SizedBox(height: 6),
+              ..._outgoingFriendRequests.map((req) {
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.hourglass_top, color: Colors.orange),
+                    title: Text(
+                      req.toName,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Text("En attente de réponse • ${_getTimeAgo(req.createdAt)}"),
+                    trailing: TextButton(
+                      onPressed: () async {
+                        await widget.socialService.cancelFriendRequest(req.id);
+                        if (mounted) _loadSocialData();
+                      },
+                      child: const Text("Annuler", style: TextStyle(color: Colors.red)),
+                    ),
+                  ),
+                );
+              }),
+              const SizedBox(height: 14),
+            ],
 
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,

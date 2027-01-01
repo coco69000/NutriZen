@@ -143,6 +143,27 @@ service cloud.firestore {
       }
     }
 
+    // Demandes d'amis (lecture réservée aux 2 utilisateurs, écritures gérées par Cloud Functions)
+    match /friend_requests/{requestId} {
+      allow read: if isAuthenticated() && (
+        request.auth.uid == resource.data.fromUid ||
+        request.auth.uid == resource.data.toUid
+      );
+      allow write: if false;
+    }
+
+    // Pseudos uniques réservés (gérés par Cloud Functions checkUsernameAvailability / claimUsername)
+    match /usernames/{usernameLower} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Cache de traductions de recettes TheMealDB (géré par Cloud Function translateRecipesFr)
+    match /recipe_translations_fr/{mealId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
     // Signalements
     match /reports/{reportId} {
       allow create: if isAuthenticated() && request.resource.data.reporterUid == request.auth.uid;

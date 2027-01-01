@@ -190,6 +190,41 @@ class SocialChallenge {
   }
 }
 
+class FriendRequest {
+  final String id;
+  final String fromUid;
+  final String fromName;
+  final String toUid;
+  final String toName;
+  final String status;
+  final DateTime createdAt;
+
+  FriendRequest({
+    required this.id,
+    required this.fromUid,
+    required this.fromName,
+    required this.toUid,
+    required this.toName,
+    required this.status,
+    required this.createdAt,
+  });
+
+  factory FriendRequest.fromFirestore(Map<String, dynamic> data, String id) {
+    return FriendRequest(
+      id: id,
+      fromUid: (data['fromUid'] ?? '').toString(),
+      fromName: (data['fromName'] ?? 'Utilisateur NutriZen').toString(),
+      toUid: (data['toUid'] ?? '').toString(),
+      toName: (data['toName'] ?? 'Utilisateur NutriZen').toString(),
+      status: (data['status'] ?? 'pending').toString(),
+      createdAt:
+          data['createdAt'] is Timestamp
+              ? (data['createdAt'] as Timestamp).toDate()
+              : DateTime.now(),
+    );
+  }
+}
+
 class FriendActivityFeed {
   final String id;
   final String friendId;
@@ -325,87 +360,108 @@ class SocialService {
     }
   }
 
-  /// Ajoute un ami par pseudo, e-mail ou UID via Cloud Function sécurisée (avec fallback public_profiles)
-  Future<bool> addFriend(String pseudoOrEmail) async {
+  /// Envoie une demande d'ami (avec acceptation/refus requis côté destinataire)
+  Future<Map<String, dynamic>> sendFriendRequest(String pseudoOrEmail) async {
     final query = pseudoOrEmail.trim();
-    if (userId.isEmpty || query.isEmpty) return false;
+    if (userId.isEmpty || query.isEmpty) {
+      return {'success': false, 'status': 'invalid', 'message': 'Veuillez saisir un pseudo ou un e-mail.'};
+    }
     try {
-      final res = await _functions.httpsCallable('findUserByEmailOrUid').call({
+      final res = await _functions.httpsCallable('sendFriendRequest').call({
         'query': query,
         'clientBuildNumber': CURRENT_APP_BUILD_NUMBER,
       });
-      final data = res.data;
-      if (data is Map && data['found'] == true) {
-        final targetUid = data['uid'].toString();
-        final friendName = (data['displayName'] ?? 'Ami NutriZen').toString();
-        if (targetUid == userId) return false;
-
-        await _db
-            .collection('users')
-            .doc(userId)
-            .collection('friends')
-            .doc(targetUid)
-            .set({
-              'addedAt': FieldValue.serverTimestamp(),
-              'displayName': friendName,
-            }, SetOptions(merge: true));
-
-        return true;
+      if (res.data is Map) {
+        return Map<String, dynamic>.from(res.data);
       }
+      return {'success': false, 'status': 'error', 'message': 'Réponse invalide du serveur.'};
     } catch (e) {
       GlobalSecurityHandler.handleFunctionsError(e);
-      debugPrint("Erreur ajout ami via Cloud Function: $e");
+      debugPrint("Erreur envoi demande d'ami: $e");
+      return {'success': false, 'status': 'error', 'message': 'Impossible d\'envoyer la demande d\'ami.'};
     }
+  }
 
-    // Fallback client : recherche par pseudo dans public_profiles (profils ouverts amis/monde)
-    if (!query.contains('@')) {
-      try {
-        final lower = query.toLowerCase();
-        final blocked = await getBlockedUserIds();
-        QuerySnapshot<Map<String, dynamic>> snap =
-            await _db
-                .collection('public_profiles')
-                .where('displayNameLower', isEqualTo: lower)
-                .where('privacyWorld', isEqualTo: true)
-                .limit(5)
-                .get();
-        if (snap.docs.isEmpty) {
-          snap =
-              await _db
-                  .collection('public_profiles')
-                  .where('displayName', isEqualTo: query)
-                  .where('privacyWorld', isEqualTo: true)
-                  .limit(5)
-                  .get();
-        }
-        if (snap.docs.isEmpty) {
-          snap =
-              await _db
-                  .collection('public_profiles')
-                  .where('displayNameLower', isEqualTo: lower)
-                  .where('privacyFriends', isEqualTo: true)
-                  .limit(5)
-                  .get();
-        }
-        for (final doc in snap.docs) {
-          if (doc.id == userId || blocked.contains(doc.id)) continue;
-          final friendName = (doc.data()['displayName'] ?? query).toString();
+  /// Compatibilité : redirige vers sendFriendRequest
+  Future<bool> addFriend(String pseudoOrEmail) async {
+    final res = await sendFriendRequest(pseudoOrEmail);
+    return res['success'] == true;
+  }
+
+  /// Récupère les demandes d'amis reçues en attente
+  Future<List<FriendRequest>> getIncomingFriendRequests() async {
+    if (userId.isEmpty) return [];
+    try {
+      final snap =
           await _db
-              .collection('users')
-              .doc(userId)
-              .collection('friends')
-              .doc(doc.id)
-              .set({
-                'addedAt': FieldValue.serverTimestamp(),
-                'displayName': friendName,
-              }, SetOptions(merge: true));
-          return true;
-        }
-      } catch (e) {
-        debugPrint("Erreur fallback recherche pseudo: $e");
-      }
+              .collection('friend_requests')
+              .where('toUid', isEqualTo: userId)
+              .where('status', isEqualTo: 'pending')
+              .get();
+      final list =
+          snap.docs
+              .map((d) => FriendRequest.fromFirestore(d.data(), d.id))
+              .toList();
+      list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return list;
+    } catch (e) {
+      debugPrint("Erreur chargement demandes d'amis reçues: $e");
+      return [];
     }
-    return false;
+  }
+
+  /// Récupère les demandes d'amis envoyées en attente
+  Future<List<FriendRequest>> getOutgoingFriendRequests() async {
+    if (userId.isEmpty) return [];
+    try {
+      final snap =
+          await _db
+              .collection('friend_requests')
+              .where('fromUid', isEqualTo: userId)
+              .where('status', isEqualTo: 'pending')
+              .get();
+      final list =
+          snap.docs
+              .map((d) => FriendRequest.fromFirestore(d.data(), d.id))
+              .toList();
+      list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return list;
+    } catch (e) {
+      debugPrint("Erreur chargement demandes d'amis envoyées: $e");
+      return [];
+    }
+  }
+
+  Future<bool> respondFriendRequest(String requestId, {required bool accept}) async {
+    if (userId.isEmpty || requestId.isEmpty) return false;
+    try {
+      final res = await _functions.httpsCallable('respondFriendRequest').call({
+        'requestId': requestId,
+        'action': accept ? 'accept' : 'decline',
+        'clientBuildNumber': CURRENT_APP_BUILD_NUMBER,
+      });
+      return res.data is Map && res.data['success'] == true;
+    } catch (e) {
+      GlobalSecurityHandler.handleFunctionsError(e);
+      debugPrint("Erreur réponse demande d'ami: $e");
+      return false;
+    }
+  }
+
+  Future<bool> cancelFriendRequest(String requestId) async {
+    if (userId.isEmpty || requestId.isEmpty) return false;
+    try {
+      final res = await _functions.httpsCallable('respondFriendRequest').call({
+        'requestId': requestId,
+        'action': 'cancel',
+        'clientBuildNumber': CURRENT_APP_BUILD_NUMBER,
+      });
+      return res.data is Map && res.data['success'] == true;
+    } catch (e) {
+      GlobalSecurityHandler.handleFunctionsError(e);
+      debugPrint("Erreur annulation demande d'ami: $e");
+      return false;
+    }
   }
 
   /// Récupère la liste des amis depuis public_profiles en filtrant les utilisateurs bloqués (Points 6, 64, 65)

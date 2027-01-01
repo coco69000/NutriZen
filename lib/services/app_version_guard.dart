@@ -10,7 +10,7 @@ import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 
 // --- CONFIGURATION DE LA VERSION ACTUELLE ---
-const int CURRENT_APP_BUILD_NUMBER = 9;
+const int CURRENT_APP_BUILD_NUMBER = 18;
 const String CURRENT_APP_VERSION_NAME = "1.0.0";
 
 // URLs des Stores (NutriZen)

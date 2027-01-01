@@ -2,6 +2,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
@@ -9,6 +10,7 @@ import 'package:table_calendar/table_calendar.dart';
 
 import '../l10n/app_localizations.dart';
 import '../main.dart' hide isSameDay;
+import '../services/ai_service.dart';
 import '../services/service_locator.dart';
 import '../ui/modern_components.dart';
 
@@ -81,6 +83,83 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
 
   Future<String?> _fetchImageUrl(String query) async {
     return null;
+  }
+
+  /// Traduit une liste de recettes TheMealDB en français via Cloud Function cachée (sans consommer le quota IA).
+  Future<List<Map<String, dynamic>>> _translateMealDbRecipesIfFrench(
+    List<Map<String, dynamic>> meals,
+  ) async {
+    if (meals.isEmpty) return meals;
+    final localeCode =
+        (mounted ? Localizations.maybeLocaleOf(context)?.languageCode : null)
+            ?.toLowerCase() ??
+        'fr';
+    if (localeCode != 'fr') return meals;
+
+    try {
+      final payload =
+          meals.map((m) {
+            final ings = <String>[];
+            for (int j = 1; j <= 20; j++) {
+              final ing = (m['strIngredient$j'] ?? '').toString().trim();
+              final mes = (m['strMeasure$j'] ?? '').toString().trim();
+              if (ing.isNotEmpty) {
+                ings.add(mes.isEmpty ? ing : '$mes $ing');
+              }
+            }
+            return {
+              'idMeal': (m['idMeal'] ?? '').toString(),
+              'strMeal': (m['strMeal'] ?? '').toString(),
+              'strCategory': (m['strCategory'] ?? '').toString(),
+              'strArea': (m['strArea'] ?? '').toString(),
+              'strInstructions': (m['strInstructions'] ?? '').toString(),
+              'ingredients': ings,
+            };
+          }).toList();
+
+      final res = await FirebaseFunctions.instance
+          .httpsCallable(
+            'translateRecipesFr',
+            options: HttpsCallableOptions(timeout: const Duration(seconds: 45)),
+          )
+          .call({'meals': payload});
+
+      if (res.data is Map && res.data['meals'] is List) {
+        final translatedList = res.data['meals'] as List;
+        final Map<String, Map<String, dynamic>> byId = {};
+        for (final item in translatedList) {
+          if (item is Map && item['idMeal'] != null) {
+            byId[item['idMeal'].toString()] = Map<String, dynamic>.from(item);
+          }
+        }
+        return meals.map((orig) {
+          final copy = Map<String, dynamic>.from(orig);
+          final tr = byId[(orig['idMeal'] ?? '').toString()];
+          if (tr != null) {
+            if ((tr['strMeal'] ?? '').toString().trim().isNotEmpty) {
+              copy['strMeal'] = tr['strMeal'].toString().trim();
+            }
+            if ((tr['strCategory'] ?? '').toString().trim().isNotEmpty) {
+              copy['strCategory'] = tr['strCategory'].toString().trim();
+            }
+            if ((tr['strArea'] ?? '').toString().trim().isNotEmpty) {
+              copy['strArea'] = tr['strArea'].toString().trim();
+            }
+            if ((tr['strInstructions'] ?? '').toString().trim().isNotEmpty) {
+              copy['strInstructions'] = tr['strInstructions'].toString().trim();
+            }
+            if (tr['ingredients'] is List && (tr['ingredients'] as List).isNotEmpty) {
+              copy['_translatedIngredients'] =
+                  (tr['ingredients'] as List).map((e) => e.toString()).toList();
+            }
+          }
+          return copy;
+        }).toList();
+      }
+    } catch (e) {
+      debugPrint('[TheMealDB] Traduction FR indisponible (fallback EN): $e');
+    }
+    return meals;
   }
 
   // --- LISTE DE COURSES AUTOMATIQUE PAR DATE ---
@@ -281,12 +360,16 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
         }),
       );
 
-      final List<dynamic> validSuggestions =
-          results.where((item) => item != null).toList();
+      final List<Map<String, dynamic>> validSuggestions =
+          results.whereType<Map<String, dynamic>>().toList();
+
+      final translatedSuggestions = await _translateMealDbRecipesIfFrench(
+        validSuggestions,
+      );
 
       if (mounted) {
         setState(() {
-          _dailySuggestions = validSuggestions;
+          _dailySuggestions = translatedSuggestions;
           _isLoadingApi = false;
         });
       }
@@ -363,15 +446,22 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                     String desc =
                         "${mealApiData['strCategory'] ?? ''} - ${mealApiData['strArea'] ?? ''}"
                             .trim();
-                    final List<String> ingredients = [];
-                    for (int j = 1; j <= 20; j++) {
-                      final ing = mealApiData['strIngredient$j'];
-                      final mes = mealApiData['strMeasure$j'];
-                      if (ing != null && ing.toString().trim().isNotEmpty) {
-                        ingredients.add(
-                          "${(mes ?? '').toString().trim()} ${ing.toString().trim()}"
-                              .trim(),
-                        );
+                    final List<String> ingredients =
+                        mealApiData['_translatedIngredients'] is List
+                            ? List<String>.from(
+                              mealApiData['_translatedIngredients'] as List,
+                            )
+                            : <String>[];
+                    if (ingredients.isEmpty) {
+                      for (int j = 1; j <= 20; j++) {
+                        final ing = mealApiData['strIngredient$j'];
+                        final mes = mealApiData['strMeasure$j'];
+                        if (ing != null && ing.toString().trim().isNotEmpty) {
+                          ingredients.add(
+                            "${(mes ?? '').toString().trim()} ${ing.toString().trim()}"
+                                .trim(),
+                          );
+                        }
                       }
                     }
                     final mealName =
@@ -480,10 +570,15 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
       final List<Map<String, dynamic>> rawMeals =
           fetchedMeals.whereType<Map<String, dynamic>>().toList();
 
-      for (int i = 0; i < rawMeals.length; i++) {
-        final meal = rawMeals[i];
+      final translatedMeals = await _translateMealDbRecipesIfFrench(rawMeals);
 
-        final List<String> ingredientsList = [];
+      for (int i = 0; i < translatedMeals.length; i++) {
+        final meal = translatedMeals[i];
+
+        final List<String> ingredientsList =
+            meal['_translatedIngredients'] is List
+                ? List<String>.from(meal['_translatedIngredients'] as List)
+                : <String>[];
         final List<Map<String, String>> ingredientsToFetch = [];
 
         for (int j = 1; j <= 20; j++) {
@@ -493,11 +588,13 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
           if (ingredient != null && ingredient.trim().isNotEmpty) {
             final cleanMeasure = (measure ?? '').trim();
             final cleanIngredient = ingredient.trim();
-            ingredientsList.add(
-              cleanMeasure.isEmpty
-                  ? cleanIngredient
-                  : '$cleanMeasure $cleanIngredient',
-            );
+            if (meal['_translatedIngredients'] == null) {
+              ingredientsList.add(
+                cleanMeasure.isEmpty
+                    ? cleanIngredient
+                    : '$cleanMeasure $cleanIngredient',
+              );
+            }
             ingredientsToFetch.add({
               'name': cleanIngredient,
               'measure': cleanMeasure,
@@ -814,12 +911,28 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
             ),
           );
         }
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              SL.aiService.lastErrorMessage?.isNotEmpty == true
+                  ? SL.aiService.lastErrorMessage!
+                  : l10n.aiErrorNetworkOrMaintenance,
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(l10n.menuGenerationError(e.toString())),
+            content: Text(
+              AIService.formatErrorMessage(
+                e,
+                fallback: l10n.menuGenerationError(e.toString()),
+              ),
+            ),
             backgroundColor: Colors.red,
           ),
         );
@@ -1136,13 +1249,22 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
           _showRecipeDialog(entry);
         }
       } else {
-        throw Exception(l10n.menuAiInvalidResponse);
+        throw Exception(
+          SL.aiService.lastErrorMessage?.isNotEmpty == true
+              ? SL.aiService.lastErrorMessage!
+              : l10n.menuAiInvalidResponse,
+        );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(l10n.commonErrorWithDetails(e.toString())),
+            content: Text(
+              AIService.formatErrorMessage(
+                e,
+                fallback: l10n.commonErrorWithDetails(e.toString()),
+              ),
+            ),
             backgroundColor: Colors.red,
           ),
         );

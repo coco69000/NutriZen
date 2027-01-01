@@ -1,4 +1,4 @@
-{
+﻿{
   "project_info": {
     "project_number": "135868371432",
     "project_id": "nutrizen-6f499",
@@ -12,7 +12,36 @@
           "package_name": "com.parrel.nutrizen"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "135868371432-4c2mrcsjclubb86066dqgcdbj1ilqi6c.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.parrel.nutrizen",
+            "certificate_hash": "d6964187f076fcde7a958f77b4cda11372ec348f"
+          }
+        },
+        {
+          "client_id": "135868371432-4kili1eebf21pn7ac2nhi7thmnqs0cmu.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.parrel.nutrizen",
+            "certificate_hash": "bbd37c273d91a2fc115ca31d4acdbe7291f4b8e0"
+          }
+        },
+        {
+          "client_id": "135868371432-7ni88ho5sudd8eesff796qdvbf2ivcv1.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.parrel.nutrizen",
+            "certificate_hash": "a10e9db6a9f6d1666acc4eacb4917d361b06c940"
+          }
+        },
+        {
+          "client_id": "135868371432-3ba4bhnc8bnvkhoao6itbujvn42s69st.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDeldD9Rnq8ChMykQdQSdAmwbwktraItIQ"
@@ -20,29 +49,23 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
-        }
-      }
-    },
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:135868371432:android:11e9f0989a98ce8d5dd45d",
-        "android_client_info": {
-          "package_name": "com.parrel.podometre"
-        }
-      },
-      "oauth_client": [],
-      "api_key": [
-        {
-          "current_key": "AIzaSyDeldD9Rnq8ChMykQdQSdAmwbwktraItIQ"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "135868371432-3ba4bhnc8bnvkhoao6itbujvn42s69st.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "135868371432-srpakveg9q8b7as0rk5t2862cb3me1up.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.parrel.scannutri"
+              }
+            }
+          ]
         }
       }
     }
   ],
   "configuration_version": "1"
 }
+

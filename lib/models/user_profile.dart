@@ -169,6 +169,8 @@ class UserProfile {
   String id;
   String? firstName;
   String? lastName;
+  String? username;
+  String? photoUrl;
   String? email;
   int age;
   double weight;
@@ -203,6 +205,8 @@ class UserProfile {
     String? id,
     this.firstName,
     this.lastName,
+    this.username,
+    this.photoUrl,
     this.email,
     required this.age,
     required this.weight,
@@ -235,6 +239,12 @@ class UserProfile {
   }) : id = id ?? const Uuid().v4();
 
   String get fullName => '${firstName ?? ''} ${lastName ?? ''}'.trim();
+
+  String get publicDisplayName {
+    final u = (username ?? '').trim();
+    if (u.isNotEmpty) return u;
+    return fullName.isNotEmpty ? fullName : 'NutriZen';
+  }
 
   double get bmi {
     if (height <= 0) return 0;
@@ -273,6 +283,8 @@ class UserProfile {
   UserProfile copyWith({
     String? firstName,
     String? lastName,
+    String? username,
+    String? photoUrl,
     String? email,
     int? age,
     double? weight,
@@ -307,6 +319,8 @@ class UserProfile {
       id: id,
       firstName: firstName ?? this.firstName,
       lastName: lastName ?? this.lastName,
+      username: username ?? this.username,
+      photoUrl: photoUrl ?? this.photoUrl,
       email: email ?? this.email,
       age: age ?? this.age,
       weight: weight ?? this.weight,
@@ -342,6 +356,9 @@ class UserProfile {
   Map<String, dynamic> toFirestore() => {
     'firstName': firstName,
     'lastName': lastName,
+    if (username != null) 'username': username,
+    if (username != null) 'usernameLower': username!.trim().toLowerCase(),
+    if (photoUrl != null) 'photoUrl': photoUrl,
     'age': age,
     'weight': weight,
     'height': height,
@@ -370,7 +387,7 @@ class UserProfile {
     'countryCode': countryCode,
     'privacyFriends': friendsRankingVisible,
     'privacyWorld': worldRankingVisible,
-    'displayName': fullName,
+    'displayName': publicDisplayName,
   };
 
   factory UserProfile.fromFirestore(Map<String, dynamic> json, String docId) =>
@@ -378,6 +395,8 @@ class UserProfile {
         id: json['id'] ?? docId,
         firstName: json['firstName'],
         lastName: json['lastName'],
+        username: json['username'],
+        photoUrl: json['photoUrl'],
         age: json['age'] ?? 25,
         weight: (json['weight'] as num?)?.toDouble() ?? 70.0,
         height: (json['height'] as num?)?.toDouble() ?? 170.0,

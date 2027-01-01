@@ -22,6 +22,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'screens/activities/exercise_library_screen.dart';
 import 'services/app_version_guard.dart';
+import 'services/ai_service.dart';
 import 'services/service_locator.dart';
 import 'services/notification_service.dart';
 import 'services/habit_service.dart';
@@ -286,7 +287,8 @@ class AuthService {
   );
 
   /// Connexion / inscription Google. Retourne null si l'utilisateur annule.
-  Future<UserCredential?> signInWithGoogle() async {
+  /// Si [allowCreate] est false (écran de connexion), refuse les comptes inexistants sans créer de compte.
+  Future<UserCredential?> signInWithGoogle({bool allowCreate = true}) async {
     try {
       final UserCredential cred;
       if (kIsWeb) {
@@ -304,8 +306,48 @@ class AuthService {
         final credential = GoogleAuthProvider.credential(idToken: idToken);
         cred = await _auth.signInWithCredential(credential);
       }
-      if (cred.additionalUserInfo?.isNewUser == true) {
-        await SubscriptionService(userId: cred.user!.uid).syncUser();
+
+      final uid = cred.user?.uid;
+      final isNew = cred.additionalUserInfo?.isNewUser == true;
+
+      if (!allowCreate) {
+        bool hasProfile = false;
+        if (!isNew && uid != null) {
+          try {
+            final profileDoc =
+                await FirebaseFirestore.instance
+                    .collection('users')
+                    .doc(uid)
+                    .collection('profile')
+                    .doc('userProfile')
+                    .get();
+            hasProfile = profileDoc.exists;
+          } catch (_) {
+            hasProfile = false;
+          }
+        }
+        if (isNew || !hasProfile) {
+          if (isNew) {
+            try {
+              await cred.user?.delete();
+            } catch (_) {}
+          }
+          try {
+            if (!kIsWeb && _googleInitialized) {
+              await GoogleSignIn.instance.signOut();
+            }
+          } catch (_) {}
+          await _auth.signOut();
+          throw FirebaseAuthException(
+            code: 'account-not-found',
+            message:
+                "Ce compte n'existe pas encore. Veuillez créer un compte en passant par le questionnaire.",
+          );
+        }
+      }
+
+      if (isNew && uid != null) {
+        await SubscriptionService(userId: uid).syncUser();
       }
       await SL.notificationService.updateDeviceToken();
       return cred;
@@ -1648,20 +1690,8 @@ class _AuthScreenState extends State<AuthScreen> {
       _errorMessage = '';
     });
     try {
-      final cred = await _auth.signInWithGoogle();
+      final cred = await _auth.signInWithGoogle(allowCreate: false);
       if (cred == null || !mounted) return;
-      if (cred.additionalUserInfo?.isNewUser == true) {
-        // Compte inexistant : on le retire et on renvoie vers l'inscription (profil requis).
-        try {
-          await cred.user?.delete();
-        } catch (_) {}
-        await _auth.signOut();
-        if (!mounted) return;
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const OnboardingFlowScreen()),
-        );
-        return;
-      }
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool('onboardingCompleted', true);
       if (mounted && Navigator.of(context).canPop()) {
@@ -1669,7 +1699,13 @@ class _AuthScreenState extends State<AuthScreen> {
       }
     } on FirebaseAuthException catch (e) {
       if (mounted) {
-        setState(() => _errorMessage = e.message ?? 'Erreur Google Sign-In');
+        setState(
+          () =>
+              _errorMessage =
+                  e.code == 'account-not-found'
+                      ? "Ce compte n'existe pas encore. Veuillez créer un compte en passant par le questionnaire."
+                      : (e.message ?? 'Erreur Google Sign-In'),
+        );
       }
     } catch (e) {
       if (mounted) setState(() => _errorMessage = 'Erreur Google Sign-In: $e');
@@ -2092,7 +2128,7 @@ class MyAppTabsWrapper extends StatefulWidget {
 }
 
 class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   TabController? _tabController;
   bool _tabsInitialized = false;
   bool _tabsLoading = true;
@@ -2122,6 +2158,8 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
   // NOUVEAU: Liste dynamique des onglets
   List<UserTab> _userTabs = [];
   StreamSubscription<bool>? _premiumSubscription;
+  StreamSubscription<int>? _stepsSubscription;
+  int _lastSyncedStepsToCloud = 0;
 
   // Map des builders disponibles (pour recréer les onglets à partir de Firestore)
   late Map<String, WidgetBuilder> _availableTabBuilders;
@@ -2129,6 +2167,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _firestoreService = FirestoreService(userId: widget.userId);
     _subscriptionService = SubscriptionService(userId: widget.userId);
     _usageTrackerService = UsageTrackerService(userId: widget.userId);
@@ -2139,6 +2178,17 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       memoryService: SL.memoryService,
     );
     _rankingService = RankingService(userId: widget.userId);
+
+    _stepsSubscription = SL.activityService.todayStepsStream.listen((steps) {
+      if (!mounted) return;
+      if (steps != _currentSteps) {
+        setState(() => _currentSteps = steps);
+      }
+      if (steps > 0 && (steps - _lastSyncedStepsToCloud).abs() >= 25) {
+        _lastSyncedStepsToCloud = steps;
+        unawaited(_persistTodayStepsActivity(steps));
+      }
+    });
 
     _initializeAppData();
 
@@ -2505,25 +2555,21 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
     }
   }
 
-  Future<void> _syncHealthData() async {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_syncHealthData());
+    }
+  }
+
+  Future<void> _persistTodayStepsActivity(int steps) async {
+    if (steps <= 0) return;
     try {
-      final hasPermissions = await SL.activityService.requestPermissions();
-      if (!hasPermissions) return;
-
-      final steps = await SL.activityService.getTodaySteps();
-      if (mounted) {
-        setState(() {
-          _currentSteps = steps;
-        });
-      }
-      if (steps <= 0) return;
-
       final existingStepEntry = _allActivities.firstWhereOrNull(
         (a) =>
             isSameDay(a.timestamp, DateTime.now()) &&
             a.activityType == 'Marche_Auto',
       );
-
       final double caloriesFromSteps = steps * 0.04;
       if (existingStepEntry != null) {
         final updatedEntry = ActivityEntry(
@@ -2532,7 +2578,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
           caloriesBurned: caloriesFromSteps,
           duration: Duration(minutes: (steps / 100).round()),
           activityType: 'Marche_Auto',
-          timestamp: existingStepEntry.timestamp,
+          timestamp: DateTime.now(),
           isAiEstimated: false,
           steps: steps,
         );
@@ -2563,7 +2609,26 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       );
       await _loadActivities();
     } catch (e) {
-      debugPrint('Erreur de synchronisation Health/Google Fit: $e');
+      debugPrint('Erreur sauvegarde pas Marche_Auto: $e');
+    }
+  }
+
+  Future<void> _syncHealthData() async {
+    try {
+      final hasPermissions = await SL.activityService.requestPermissions();
+      if (!hasPermissions) return;
+
+      final steps = await SL.activityService.getTodaySteps();
+      if (mounted) {
+        setState(() {
+          _currentSteps = steps;
+        });
+      }
+      if (steps <= 0) return;
+      _lastSyncedStepsToCloud = steps;
+      await _persistTodayStepsActivity(steps);
+    } catch (e) {
+      debugPrint('Erreur de synchronisation Health/Podomètre: $e');
     }
   }
 
@@ -4300,6 +4365,8 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _stepsSubscription?.cancel();
     _premiumSubscription?.cancel();
     _tabController?.dispose();
     super.dispose();
@@ -4833,19 +4900,16 @@ class _DashboardTabState extends State<DashboardTab>
       ..sort((a, b) => a.date.compareTo(b.date));
     final currentWeight = sortedEntries.last.weight;
 
-    // Calcul du rythme de progression réel basé sur les 2 dernières semaines
+    // Calcul du rythme de progression réel basé sur les 2 dernières semaines (ou depuis la première pesée)
     double weeklyChangeRate = 0;
     final twoWeeksAgo = DateTime.now().subtract(const Duration(days: 14));
-    final entryTwoWeeksAgo = sortedEntries.lastWhereOrNull(
-      (e) => e.date.isBefore(twoWeeksAgo),
-    );
-    if (entryTwoWeeksAgo != null) {
-      final weightDiff = currentWeight - entryTwoWeeksAgo.weight;
-      final daysDiff =
-          sortedEntries.last.date.difference(entryTwoWeeksAgo.date).inDays;
-      if (daysDiff > 0) {
-        weeklyChangeRate = (weightDiff / daysDiff) * 7;
-      }
+    final entryRef =
+        sortedEntries.lastWhereOrNull((e) => e.date.isBefore(twoWeeksAgo)) ??
+        sortedEntries.first;
+    final weightDiff = currentWeight - entryRef.weight;
+    final daysDiff = sortedEntries.last.date.difference(entryRef.date).inDays;
+    if (daysDiff >= 1) {
+      weeklyChangeRate = ((weightDiff / daysDiff) * 7).clamp(-1.5, 1.5);
     }
 
     // Si pas de changement récent, on prend une valeur saine par défaut pour la projection
@@ -5170,13 +5234,19 @@ class _DashboardTabState extends State<DashboardTab>
         throw Exception('Réponse IA vide');
       }
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(AppLocalizations.of(context)!.dashboardAiError('$e')),
+            content: Text(
+              AIService.formatErrorMessage(
+                e,
+                fallback: AppLocalizations.of(context)!.dashboardAiError('$e'),
+              ),
+            ),
             backgroundColor: Colors.red,
           ),
         );
+      }
     } finally {
       if (mounted) setState(() => _isAnalyzingGlobal = false);
     }
@@ -5239,9 +5309,28 @@ class _DashboardTabState extends State<DashboardTab>
           _isDailyChallengeCompleted = false;
         });
         await _saveDailyChallengeState();
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              SL.aiService.lastErrorMessage?.isNotEmpty == true
+                  ? SL.aiService.lastErrorMessage!
+                  : AppLocalizations.of(context)!.aiErrorNetworkOrMaintenance,
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
       }
     } catch (e) {
       debugPrint("Erreur création défi: $e");
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AIService.formatErrorMessage(e)),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     } finally {
       if (mounted) setState(() => _isLoadingDailyChallenge = false);
     }
@@ -7028,7 +7117,11 @@ class _ActivitiesTabState extends State<ActivitiesTab>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              AppLocalizations.of(context)!.commonServerConnectionError,
+              AIService.formatErrorMessage(
+                e,
+                fallback:
+                    AppLocalizations.of(context)!.commonServerConnectionError,
+              ),
             ),
             backgroundColor: Colors.red,
           ),
@@ -8355,15 +8448,18 @@ class _EvolutionTabState extends State<EvolutionTab>
     } catch (e) {
       debugPrint('Erreur IA: $e');
       if (mounted) {
-        if (mounted)
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                AppLocalizations.of(context)!.commonServerConnectionError,
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AIService.formatErrorMessage(
+                e,
+                fallback:
+                    AppLocalizations.of(context)!.commonServerConnectionError,
               ),
-              backgroundColor: Colors.red,
             ),
-          );
+            backgroundColor: Colors.red,
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _isAiAnalyzing = false);
@@ -8628,24 +8724,24 @@ class _EvolutionTabState extends State<EvolutionTab>
     }
 
     double weightBasedWeeklyChange = 0;
-    final entryTwoWeeksAgo = sortedEntries.lastWhereOrNull(
-      (e) => e.date.isBefore(
-        sortedEntries.last.date.subtract(const Duration(days: 14)),
-      ),
-    );
-    if (entryTwoWeeksAgo != null) {
-      final weightDiff = currentWeight - entryTwoWeeksAgo.weight;
-      final daysDiff =
-          sortedEntries.last.date.difference(entryTwoWeeksAgo.date).inDays;
-      if (daysDiff > 0) {
-        weightBasedWeeklyChange = (weightDiff / daysDiff) * 7;
-      }
+    final entryRef =
+        sortedEntries.lastWhereOrNull(
+          (e) => e.date.isBefore(
+            sortedEntries.last.date.subtract(const Duration(days: 14)),
+          ),
+        ) ??
+        sortedEntries.first;
+    final weightDiff = currentWeight - entryRef.weight;
+    final daysDiff = sortedEntries.last.date.difference(entryRef.date).inDays;
+    if (daysDiff >= 1) {
+      weightBasedWeeklyChange = ((weightDiff / daysDiff) * 7).clamp(-1.5, 1.5);
     }
 
     double finalProjectionRate =
         weightBasedWeeklyChange.abs() > 0.1
             ? (weightBasedWeeklyChange * 0.7 + calorieBasedWeeklyChange * 0.3)
             : calorieBasedWeeklyChange;
+    finalProjectionRate = finalProjectionRate.clamp(-1.5, 1.5);
 
     // MODIFICATION: On retire l'influence du sommeil et on garde celle de la diète
     switch (profile.dietQuality) {
@@ -8695,7 +8791,7 @@ class _EvolutionTabState extends State<EvolutionTab>
       projectedWeight += finalProjectionRate;
       projections.add({
         'date': DateTime.now().add(Duration(days: i * 7)),
-        'weight': projectedWeight.clamp(40.0, 150.0),
+        'weight': projectedWeight.clamp(25.0, 300.0),
       });
     }
 
@@ -10467,6 +10563,14 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       }
     } catch (e) {
       debugPrint('Erreur Mega-Prompt IA: $e');
+      if (mounted && e is FirebaseFunctionsException && e.code == 'resource-exhausted') {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AIService.formatErrorMessage(e)),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     } finally {
       if (mounted) {
         setState(() => _isAiAnalyzing = false);
@@ -11382,14 +11486,14 @@ class _CaloriesTabState extends State<CaloriesTab>
       ''';
     } else {
       prompt = '''
-      Analyze the following food items: "$input".
-      Provide a STRICT JSON output with:
-      - "food_name": A concise name for the food (e.g., "Chicken and rice with broccoli").
-      - "calories": Estimated total calories (integer).
-      - "proteins": Estimated total proteins in grams (double).
-      - "carbs": Estimated total carbohydrates in grams (double).
-      - "fats": Estimated total fats in grams (double).
-      Make a reasonable estimation for an average portion.
+      Analyse les aliments suivants en français : "$input".
+      Renvoie UNIQUEMENT un JSON strict avec :
+      - "food_name": Un nom court et clair du repas en français (ex: "Poulet, riz et brocolis").
+      - "calories": Calories totales estimées (entier).
+      - "proteins": Protéines totales estimées en grammes (décimal).
+      - "carbs": Glucides totaux estimés en grammes (décimal).
+      - "fats": Lipides totaux estimés en grammes (décimal).
+      Fais une estimation réaliste pour une portion normale.
       ''';
     }
 
@@ -11407,6 +11511,9 @@ class _CaloriesTabState extends State<CaloriesTab>
           'fats': (result['fats'] as num?)?.toDouble() ?? 0.0,
         };
       }
+    } on FirebaseFunctionsException catch (e) {
+      if (e.code == 'resource-exhausted') rethrow;
+      debugPrint('Error calling AI API: $e');
     } catch (e) {
       debugPrint('Error calling AI API: $e');
     }
@@ -11704,7 +11811,12 @@ class _CaloriesTabState extends State<CaloriesTab>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text("Erreur lors de l'estimation par IA: $e"),
+            content: Text(
+              AIService.formatErrorMessage(
+                e,
+                fallback: "Erreur lors de l'estimation par IA: $e",
+              ),
+            ),
             backgroundColor: Colors.red,
           ),
         );
@@ -14725,8 +14837,10 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   late UserProfile _editableProfile;
   late DailyGoal _editableGoals;
   bool _isLoading = false;
+  bool _isUploadingPhoto = false;
   bool _obscurePassword = true;
 
+  final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _firstNameController = TextEditingController();
   final TextEditingController _lastNameController = TextEditingController();
   final TextEditingController _ageController = TextEditingController();
@@ -14750,6 +14864,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     _editableProfile = widget.initialProfile.copyWith();
     _editableGoals = widget.initialGoals.copyWith();
 
+    _usernameController.text = _editableProfile.username ?? '';
     _firstNameController.text = _editableProfile.firstName ?? '';
     _lastNameController.text = _editableProfile.lastName ?? '';
     _ageController.text = _editableProfile.age.toString();
@@ -14778,6 +14893,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
   @override
   void dispose() {
+    _usernameController.dispose();
     _firstNameController.dispose();
     _lastNameController.dispose();
     _ageController.dispose();
@@ -14792,6 +14908,88 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     _targetFatsController.dispose();
     _targetWaterController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickAndUploadProfilePhoto() async {
+    final ImageSource? source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder:
+          (ctx) => SafeArea(
+            child: Wrap(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.camera_alt, color: Colors.teal),
+                  title: const Text('Prendre une photo'),
+                  onTap: () => Navigator.pop(ctx, ImageSource.camera),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.photo_library, color: Colors.blue),
+                  title: const Text('Choisir depuis la galerie'),
+                  onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+                ),
+              ],
+            ),
+          ),
+    );
+    if (source == null || !mounted) return;
+
+    try {
+      final picker = ImagePicker();
+      final XFile? picked = await picker.pickImage(
+        source: source,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 80,
+      );
+      if (picked == null || !mounted) return;
+
+      setState(() => _isUploadingPhoto = true);
+
+      final storageRef = FirebaseStorage.instance.ref().child(
+        'users/${widget.userId}/avatar/profile.jpg',
+      );
+      await storageRef.putFile(
+        File(picked.path),
+        SettableMetadata(contentType: 'image/jpeg'),
+      );
+      final downloadUrl = await storageRef.getDownloadURL();
+
+      _editableProfile = _editableProfile.copyWith(photoUrl: downloadUrl);
+      await widget.firestoreService.updateUserProfile(_editableProfile);
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(widget.userId)
+          .set({'photoUrl': downloadUrl}, SetOptions(merge: true));
+      await FirebaseFirestore.instance
+          .collection('public_profiles')
+          .doc(widget.userId)
+          .set({'photoUrl': downloadUrl}, SetOptions(merge: true));
+
+      if (mounted) {
+        setState(() {});
+        widget.onProfileUpdated();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Photo de profil mise à jour !'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Erreur lors de la mise à jour de la photo : $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isUploadingPhoto = false);
+    }
   }
 
   void _updateGoalsFromProfile() {
@@ -14994,7 +15192,27 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       final ageVal = int.tryParse(_ageController.text) ?? _editableProfile.age;
       final bodyFatVal = parseLocalizedDouble(_bodyFatController.text);
 
+      final newUsername = _usernameController.text.trim();
+      final oldUsername = (widget.initialProfile.username ?? '').trim();
+      if (newUsername.isNotEmpty &&
+          newUsername.toLowerCase() != oldUsername.toLowerCase()) {
+        if (!RegExp(r'^[a-zA-Z0-9._-]{3,20}$').hasMatch(newUsername)) {
+          throw Exception(
+            'Pseudo invalide (3 à 20 caractères : lettres, chiffres, ., _, -).',
+          );
+        }
+        final claimRes = await FirebaseFunctions.instance
+            .httpsCallable('claimUsername')
+            .call({'username': newUsername});
+        if (claimRes.data is Map && claimRes.data['success'] != true) {
+          throw Exception(
+            claimRes.data['message'] ?? 'Ce pseudo est déjà utilisé.',
+          );
+        }
+      }
+
       _editableProfile = _editableProfile.copyWith(
+        username: newUsername.isNotEmpty ? newUsername : _editableProfile.username,
         weight: weightVal,
         height: heightVal,
         age: ageVal,
@@ -15003,6 +15221,17 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       );
 
       await widget.firestoreService.updateUserProfile(_editableProfile);
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(widget.userId)
+          .set({
+            if (newUsername.isNotEmpty) 'username': newUsername,
+            if (newUsername.isNotEmpty)
+              'usernameLower': newUsername.toLowerCase(),
+            'displayName': _editableProfile.publicDisplayName,
+            if (_editableProfile.firstName != null)
+              'firstName': _editableProfile.firstName,
+          }, SetOptions(merge: true));
       _editableGoals = _editableGoals.copyWith(targetWeight: newTargetWeight);
       await widget.firestoreService.updateDailyGoals(_editableGoals);
 
@@ -15119,16 +15348,77 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                         children: [
                           Row(
                             children: [
-                              CircleAvatar(
-                                radius: 28,
-                                backgroundColor: Colors.white24,
-                                child: Text(
-                                  initials,
-                                  style: const TextStyle(
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                  ),
+                              GestureDetector(
+                                onTap:
+                                    _isUploadingPhoto
+                                        ? null
+                                        : _pickAndUploadProfilePhoto,
+                                child: Stack(
+                                  children: [
+                                    CircleAvatar(
+                                      radius: 30,
+                                      backgroundColor: Colors.white24,
+                                      backgroundImage:
+                                          (_editableProfile.photoUrl != null &&
+                                                  _editableProfile
+                                                      .photoUrl!
+                                                      .isNotEmpty)
+                                              ? NetworkImage(
+                                                _editableProfile.photoUrl!,
+                                              )
+                                              : null,
+                                      child:
+                                          _isUploadingPhoto
+                                              ? const SizedBox(
+                                                width: 22,
+                                                height: 22,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                      color: Colors.white,
+                                                    ),
+                                              )
+                                              : ((_editableProfile.photoUrl ==
+                                                          null ||
+                                                      _editableProfile
+                                                          .photoUrl!
+                                                          .isEmpty)
+                                                  ? Text(
+                                                    initials,
+                                                    style: const TextStyle(
+                                                      fontSize: 24,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      color: Colors.white,
+                                                    ),
+                                                  )
+                                                  : null),
+                                    ),
+                                    Positioned(
+                                      bottom: 0,
+                                      right: 0,
+                                      child: Container(
+                                        padding: const EdgeInsets.all(4),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white,
+                                          shape: BoxShape.circle,
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: Colors.black.withValues(
+                                                alpha: 0.25,
+                                              ),
+                                              blurRadius: 4,
+                                            ),
+                                          ],
+                                        ),
+                                        child: Icon(
+                                          Icons.camera_alt_rounded,
+                                          size: 13,
+                                          color: Theme.of(context).primaryColor,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                               const SizedBox(width: 14),
@@ -15175,6 +15465,19 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                         ],
                                       ],
                                     ),
+                                    if ((_editableProfile.username ?? '')
+                                        .trim()
+                                        .isNotEmpty) ...[
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '@${_editableProfile.username!.trim()}',
+                                        style: const TextStyle(
+                                          color: Colors.amberAccent,
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
                                     const SizedBox(height: 2),
                                     Text(
                                       '${_editableProfile.weight.toStringAsFixed(1)} kg • ${_editableProfile.height.toStringAsFixed(0)} cm • ${_editableProfile.age}',
@@ -15367,6 +15670,15 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                     _buildProfileInputCard(
                       title: l10n.profileMyProfileAndGoals,
                       children: [
+                        _GoalTextField(
+                          label: 'Pseudo (unique)',
+                          controller: _usernameController,
+                          onSaved:
+                              (v) =>
+                                  _editableProfile = _editableProfile.copyWith(
+                                    username: v?.trim(),
+                                  ),
+                        ),
                         _GoalTextField(
                           label: l10n.onboardingFirstName,
                           controller: _firstNameController,
@@ -16601,7 +16913,6 @@ class _GoalsTabState extends State<GoalsTab> {
   double _currentWeight = 0.0;
   double _startWeight = 0.0;
   bool _isGoalAiLoading = false;
-  int _aiCallsUsedToday = 0;
 
   final TextEditingController _currentWeightController =
       TextEditingController();
@@ -16628,14 +16939,6 @@ class _GoalsTabState extends State<GoalsTab> {
             : _currentWeight;
     _currentWeightController.text = _currentWeight.toStringAsFixed(1);
     _syncControllersFromGoals();
-    _loadAiQuota();
-  }
-
-  Future<void> _loadAiQuota() async {
-    final used = await widget.usageTrackerService.getAiApiCallCount();
-    if (mounted) {
-      setState(() => _aiCallsUsedToday = used);
-    }
   }
 
   void _syncControllersFromGoals() {
@@ -16695,30 +16998,30 @@ class _GoalsTabState extends State<GoalsTab> {
     final String profileContext =
         p != null
             ? '''
-    - Age: ${p.age}
-    - Biological sex: ${p.gender}
-    - Height: ${p.height.toStringAsFixed(0)} cm
-    - Current weight: ${_currentWeight.toStringAsFixed(1)} kg
-    - Activity level: ${p.activityLevel}
-    ${p.bodyFatPercentage != null ? '- Body fat: ${p.bodyFatPercentage!.toStringAsFixed(1)}%' : ''}
+    - Âge : ${p.age} ans
+    - Sexe biologique : ${p.gender}
+    - Taille : ${p.height.toStringAsFixed(0)} cm
+    - Poids actuel : ${_currentWeight.toStringAsFixed(1)} kg
+    - Niveau d'activité : ${p.activityLevel}
+    ${p.bodyFatPercentage != null ? '- Masse grasse : ${p.bodyFatPercentage!.toStringAsFixed(1)}%' : ''}
     '''
-            : '- Current weight: ${_currentWeight.toStringAsFixed(1)} kg';
+            : '- Poids actuel : ${_currentWeight.toStringAsFixed(1)} kg';
 
     final String prompt = '''
-    You are an expert in nutrition and sports science. A user wants a realistic, healthy nutrition and weight goal.
-    User profile:
+    Tu es un expert en nutrition et sciences du sport. L'utilisateur souhaite un objectif de poids et des macronutriments quotidiens réalistes et sains.
+    Profil utilisateur :
     $profileContext
-    Current selected goal type: ${_editableGoals.weightGoalType}
+    Type d'objectif actuellement sélectionné : ${_editableGoals.weightGoalType}
 
-    Determine the best nutrition goal and adapted daily macros (proteins, carbs, fats).
-    Return STRICT JSON with:
-    - "goal": "lose", "gain" or "maintain"
-    - "target_weight": (double) realistic and healthy target weight in kg
-    - "target_calories": (int) daily kcal (minimum 1200)
-    - "target_proteins": (double) grams
-    - "target_carbs": (double) grams
-    - "target_fats": (double) grams
-    - "message": (string) short motivating explanation
+    Détermine le meilleur objectif nutritionnel et les macros journalières adaptées (protéines, glucides, lipides).
+    Réponds UNIQUEMENT en JSON strict (et rédige "message" en français naturel) :
+    - "goal": "lose", "gain" ou "maintain"
+    - "target_weight": (double) poids cible réaliste et sain en kg
+    - "target_calories": (int) calories quotidiennes (minimum 1200)
+    - "target_proteins": (double) grammes
+    - "target_carbs": (double) grammes
+    - "target_fats": (double) grammes
+    - "message": (string) courte explication motivante en français
     ''';
 
     try {
@@ -16747,23 +17050,26 @@ class _GoalsTabState extends State<GoalsTab> {
               (result['target_fats'] as num?)?.toDouble() ?? 70.0;
           _syncControllersFromGoals();
         });
-        await _loadAiQuota();
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text("IA: ${result['message'] ?? ''}"),
+              content: Text(
+                "Objectifs pré-remplis par l'IA : ${result['message'] ?? ''} (Pensez à enregistrer)",
+              ),
               backgroundColor: Colors.blue.shade700,
               duration: const Duration(seconds: 7),
             ),
           );
         }
       } else if (mounted) {
-        final errCode = SL.aiService.lastErrorCode;
+        final errMsg = (SL.aiService.lastErrorMessage ?? '').toUpperCase();
         final errText =
-            errCode == 'failed-precondition'
+            errMsg.contains('VERSION_OBSOLETE')
                 ? l10n.aiErrorUpdateRequired
-                : l10n.aiErrorNetworkOrMaintenance;
+                : (SL.aiService.lastErrorMessage?.isNotEmpty == true
+                    ? SL.aiService.lastErrorMessage!
+                    : l10n.aiErrorNetworkOrMaintenance);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(errText), backgroundColor: Colors.red),
         );
@@ -16772,7 +17078,12 @@ class _GoalsTabState extends State<GoalsTab> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(l10n.commonErrorWithDetails('$e')),
+            content: Text(
+              AIService.formatErrorMessage(
+                e,
+                fallback: l10n.commonErrorWithDetails('$e'),
+              ),
+            ),
             backgroundColor: Colors.red,
           ),
         );
@@ -17035,8 +17346,6 @@ class _GoalsTabState extends State<GoalsTab> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final int aiLimit = widget.usageTrackerService.aiLimit;
-    final int aiRemaining = (aiLimit - _aiCallsUsedToday).clamp(0, aiLimit);
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.goalsFocusHeaderTitle)),
@@ -17118,16 +17427,6 @@ class _GoalsTabState extends State<GoalsTab> {
                         ),
                       ),
                     ),
-                    if (!widget.isPremiumUser) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        l10n.goalsAiQuotaRemaining(aiRemaining, aiLimit),
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: Colors.grey.shade600,
-                        ),
-                      ),
-                    ],
                     const SizedBox(height: 8),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -17490,7 +17789,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
               context,
               AppLocalizations.of(context)!.subFeatureUnlimitedAi,
               widget.isPremiumUser
-                  ? AppLocalizations.of(context)!.subFeatureAiTextVip
+                  ? '$_apiCallsUsed / 100 (${AppLocalizations.of(context)!.subFeatureAiTextVip})'
                   : '$_apiCallsUsed / $limitIA',
               widget.isPremiumUser,
             ),
@@ -17498,7 +17797,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
               context,
               AppLocalizations.of(context)!.subFeatureUnlimitedPhoto,
               widget.isPremiumUser
-                  ? AppLocalizations.of(context)!.subFeatureAiPhotoVip
+                  ? '$_photoCallsUsed / 30 (${AppLocalizations.of(context)!.subFeatureAiPhotoVip})'
                   : '$_photoCallsUsed / ${UserLimits.freePhotoAnalysisPerDay}',
               widget.isPremiumUser,
             ),
@@ -17506,8 +17805,8 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
               context,
               AppLocalizations.of(context)!.subFeatureUnlimitedScans,
               widget.isPremiumUser
-                  ? AppLocalizations.of(context)!.subFeatureScanVip
-                  : AppLocalizations.of(context)!.subFeatureScanFree,
+                  ? '$_scanCallsUsed / 50 (${AppLocalizations.of(context)!.subFeatureScanVip})'
+                  : '$_scanCallsUsed / ${UserLimits.freeScanAnalysisPerDay}',
               widget.isPremiumUser,
             ),
             const SizedBox(height: 32),

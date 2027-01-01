@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'dart:math' as math;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -1428,12 +1429,41 @@ class OnboardingAuthScreen extends StatefulWidget {
 class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
   final AuthService _auth = AuthService();
   final _formKey = GlobalKey<FormState>();
+  final TextEditingController _usernameController = TextEditingController();
   String _email = '';
   String _password = '';
   String _firstName = '';
   String _lastName = '';
+  String _username = '';
   String _errorMessage = '';
   bool _isLoading = false;
+
+  @override
+  void dispose() {
+    _usernameController.dispose();
+    super.dispose();
+  }
+
+  static final RegExp _usernameRegex = RegExp(r'^[a-zA-Z0-9._-]{3,20}$');
+
+  String? _validateUsername(String? v) {
+    final val = (v ?? '').trim();
+    if (val.isEmpty) {
+      return 'Veuillez choisir un pseudo.';
+    }
+    if (!_usernameRegex.hasMatch(val)) {
+      return '3 à 20 caractères (lettres, chiffres, ., _, -).';
+    }
+    return null;
+  }
+
+  Future<bool> _checkUsernameAvailableInCloud(String username) async {
+    final callable = FirebaseFunctions.instance.httpsCallable(
+      'checkUsernameAvailability',
+    );
+    final res = await callable.call({'username': username.trim()});
+    return res.data is Map && res.data['available'] == true;
+  }
 
   // Consentement légal obligatoire (RGPD, Apple & Google)
   bool _acceptedTerms = false;
@@ -1480,6 +1510,13 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
     final loc = AppLocalizations.of(context);
     if (!google && !apple && !_formKey.currentState!.validate()) return;
 
+    final String chosenUsername = _usernameController.text.trim();
+    final usernameErr = _validateUsername(chosenUsername);
+    if (usernameErr != null) {
+      setState(() => _errorMessage = usernameErr);
+      return;
+    }
+
     if (!_acceptedTerms) {
       setState(() {
         _errorMessage =
@@ -1490,12 +1527,23 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
     }
 
     if (!google && !apple) _formKey.currentState!.save();
+    _username = chosenUsername;
     setState(() {
       _isLoading = true;
       _errorMessage = '';
     });
 
     try {
+      // Vérification d'unicité du pseudo côté Cloud AVANT création du compte
+      final isAvailable = await _checkUsernameAvailableInCloud(_username);
+      if (!isAvailable) {
+        setState(() {
+          _errorMessage =
+              'Ce pseudo est déjà pris. Veuillez en choisir un autre.';
+        });
+        return;
+      }
+
       final UserCredential? userCredential;
       if (apple) {
         final appleProvider = AppleAuthProvider()
@@ -1513,8 +1561,10 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
       if ((google || apple) && userCredential != null) {
         _email = userCredential.user?.email ?? '';
         final parts = (userCredential.user?.displayName ?? '').trim().split(' ');
-        _firstName = parts.first;
-        _lastName = parts.length > 1 ? parts.sublist(1).join(' ') : '';
+        if (_firstName.isEmpty) _firstName = parts.first;
+        if (_lastName.isEmpty) {
+          _lastName = parts.length > 1 ? parts.sublist(1).join(' ') : '';
+        }
         if (userCredential.additionalUserInfo?.isNewUser != true) {
           // Compte existant : pas de recréation de profil.
           final prefs = await SharedPreferences.getInstance();
@@ -1567,6 +1617,8 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
         final UserProfile finalProfile = UserProfile(
           firstName: _firstName,
           lastName: _lastName,
+          username: _username,
+          photoUrl: userCredential.user?.photoURL,
           email: _email,
           age: currentAge,
           weight: currentWeight,
@@ -1688,10 +1740,23 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
         await firestoreService.updateDailyGoals(finalGoals);
         await firestoreService.setOnboardingComplete();
 
+        // Réserver le pseudo côté Cloud (garantit l'unicité dans usernames/{lower})
+        try {
+          await FirebaseFunctions.instance
+              .httpsCallable('claimUsername')
+              .call({'username': _username});
+        } catch (e) {
+          debugPrint('Erreur réservation pseudo: $e');
+        }
+
         // Enregistrement de la date d'acceptation des termes légaux et du CLUF
         await FirebaseFirestore.instance.collection('users').doc(userId).set({
           'legalAcceptedAt': FieldValue.serverTimestamp(),
           'eulaAccepted': true,
+          'username': _username,
+          'usernameLower': _username.toLowerCase(),
+          'displayName': _username,
+          'firstName': _firstName,
         }, SetOptions(merge: true));
 
         final prefs = await SharedPreferences.getInstance();
@@ -1754,6 +1819,17 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 20),
+                    TextFormField(
+                      controller: _usernameController,
+                      decoration: const InputDecoration(
+                        labelText: 'Pseudo (unique)',
+                        hintText: 'ex: alex_fit92',
+                        prefixIcon: Icon(Icons.alternate_email),
+                      ),
+                      validator: _validateUsername,
+                      onSaved: (v) => _username = (v ?? '').trim(),
+                    ),
+                    const SizedBox(height: 16),
                     TextFormField(
                       decoration: InputDecoration(
                         labelText: loc?.onboardingFirstName ?? AppLocalizations.of(context)!.onboardingFirstName,
