@@ -1609,6 +1609,39 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  Future<void> _signInWithApple() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = '';
+    });
+    try {
+      final appleProvider = AppleAuthProvider()
+        ..addScope('email')
+        ..addScope('name');
+      final cred = await FirebaseAuth.instance.signInWithProvider(appleProvider);
+      if (!mounted) return;
+      if (cred.additionalUserInfo?.isNewUser == true) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const OnboardingFlowScreen()),
+        );
+        return;
+      }
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('onboardingCompleted', true);
+      if (mounted && Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      }
+    } on FirebaseAuthException catch (e) {
+      if (mounted) {
+        setState(() => _errorMessage = e.message ?? 'Erreur Apple Sign-In');
+      }
+    } catch (e) {
+      if (mounted) setState(() => _errorMessage = 'Erreur Apple Sign-In: $e');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
   Future<void> _signInWithGoogle() async {
     setState(() {
       _isLoading = true;
@@ -2005,6 +2038,22 @@ class _AuthScreenState extends State<AuthScreen> {
                               ),
                               label: const Text('Continuer avec Google'),
                             ),
+                            if (!kIsWeb && Platform.isIOS) ...[
+                              const SizedBox(height: 10),
+                              ElevatedButton.icon(
+                                onPressed: _isLoading ? null : _signInWithApple,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.black,
+                                  foregroundColor: Colors.white,
+                                  minimumSize: const Size(double.infinity, 52),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                ),
+                                icon: const Icon(Icons.apple, size: 22),
+                                label: const Text('Continuer avec Apple'),
+                              ),
+                            ],
                           ],
                         ),
                       ),
