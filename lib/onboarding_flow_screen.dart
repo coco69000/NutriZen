@@ -1,9 +1,11 @@
+import 'dart:io' show Platform;
 import 'dart:ui';
 // onboarding_flow_screen.dart
 
 import 'dart:math' as math;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -1474,9 +1476,9 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
   }
   // =========================================================
 
-  void _submitAuthForm({bool google = false}) async {
+  void _submitAuthForm({bool google = false, bool apple = false}) async {
     final loc = AppLocalizations.of(context);
-    if (!google && !_formKey.currentState!.validate()) return;
+    if (!google && !apple && !_formKey.currentState!.validate()) return;
 
     if (!_acceptedTerms) {
       setState(() {
@@ -1487,19 +1489,28 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
       return;
     }
 
-    if (!google) _formKey.currentState!.save();
+    if (!google && !apple) _formKey.currentState!.save();
     setState(() {
       _isLoading = true;
       _errorMessage = '';
     });
 
     try {
-      final UserCredential? userCredential =
-          google
-              ? await _auth.signInWithGoogle()
-              : await _auth.registerWithEmailAndPassword(_email, _password);
+      final UserCredential? userCredential;
+      if (apple) {
+        final appleProvider = AppleAuthProvider()
+          ..addScope('email')
+          ..addScope('name');
+        userCredential =
+            await FirebaseAuth.instance.signInWithProvider(appleProvider);
+      } else if (google) {
+        userCredential = await _auth.signInWithGoogle();
+      } else {
+        userCredential =
+            await _auth.registerWithEmailAndPassword(_email, _password);
+      }
 
-      if (google && userCredential != null) {
+      if ((google || apple) && userCredential != null) {
         _email = userCredential.user?.email ?? '';
         final parts = (userCredential.user?.displayName ?? '').trim().split(' ');
         _firstName = parts.first;
@@ -1950,6 +1961,19 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
                         ),
                         label: const Text("S'inscrire avec Google"),
                       ),
+                      if (!kIsWeb && Platform.isIOS) ...[
+                        const SizedBox(height: 10),
+                        ElevatedButton.icon(
+                          onPressed: () => _submitAuthForm(apple: true),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.black,
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size(double.infinity, 50),
+                          ),
+                          icon: const Icon(Icons.apple, size: 22),
+                          label: const Text("S'inscrire avec Apple"),
+                        ),
+                      ],
                     ],
                   ],
                 ),
