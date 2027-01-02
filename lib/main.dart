@@ -204,9 +204,11 @@ class NutritionApp extends StatelessWidget {
               (context) => AppLocalizations.of(context)?.appTitle ?? 'NutriZen',
           debugShowCheckedModeBanner: false,
           builder: (context, child) {
-            return ForceUpdateGate(
-              navigatorKey: appNavigatorKey,
-              child: child ?? const SizedBox.shrink(),
+            return _KeyboardDismissWrapper(
+              child: ForceUpdateGate(
+                navigatorKey: appNavigatorKey,
+                child: child ?? const SizedBox.shrink(),
+              ),
             );
           },
           themeMode: currentMode,
@@ -233,6 +235,116 @@ class NutritionApp extends StatelessWidget {
                   : const OnboardingFlowScreen(),
         );
       },
+    );
+  }
+}
+
+class _KeyboardDismissWrapper extends StatelessWidget {
+  final Widget child;
+
+  const _KeyboardDismissWrapper({required this.child});
+
+  static String _doneLabelFor(BuildContext context) {
+    final code = Localizations.maybeLocaleOf(context)?.languageCode ?? 'fr';
+    const labels = <String, String>{
+      'fr': 'Terminer',
+      'en': 'Done',
+      'es': 'Listo',
+      'de': 'Fertig',
+      'it': 'Fine',
+      'pt': 'Concluído',
+      'nl': 'Gereed',
+      'pl': 'Gotowe',
+      'ro': 'Gata',
+      'cs': 'Hotovo',
+      'da': 'Færdig',
+      'el': 'Τέλος',
+      'fi': 'Valmis',
+      'no': 'Ferdig',
+      'sv': 'Klar',
+      'ja': '完了',
+      'ko': '완료',
+    };
+    return labels[code] ?? 'Done';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final double bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final bool showIosBar =
+        !kIsWeb &&
+        defaultTargetPlatform == TargetPlatform.iOS &&
+        bottomInset > 0;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: () {
+        final focus = FocusManager.instance.primaryFocus;
+        if (focus != null && focus.hasPrimaryFocus) {
+          focus.unfocus();
+        }
+      },
+      child: Stack(
+        children: [
+          child,
+          if (showIosBar)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: bottomInset,
+              child: Material(
+                elevation: 2,
+                color:
+                    isDark
+                        ? const Color(0xFF2C2C2E)
+                        : const Color(0xFFF2F2F7),
+                child: Container(
+                  height: 44,
+                  decoration: BoxDecoration(
+                    border: Border(
+                      top: BorderSide(
+                        color:
+                            isDark
+                                ? Colors.white.withValues(alpha: 0.12)
+                                : Colors.black.withValues(alpha: 0.12),
+                        width: 0.5,
+                      ),
+                    ),
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton.icon(
+                        onPressed: () {
+                          FocusManager.instance.primaryFocus?.unfocus();
+                        },
+                        icon: const Icon(
+                          Icons.keyboard_hide_rounded,
+                          size: 18,
+                        ),
+                        label: Text(
+                          _doneLabelFor(context),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 15,
+                          ),
+                        ),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

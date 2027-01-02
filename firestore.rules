@@ -206,6 +206,12 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Cache de traductions de la bibliothèque d'exercices (géré par Cloud Function translateExercises)
+    match /exercise_translations/{docId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
     // Signalements
     match /reports/{reportId} {
       allow create: if isAuthenticated() && request.resource.data.reporterUid == request.auth.uid;

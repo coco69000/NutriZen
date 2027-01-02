@@ -1508,6 +1508,168 @@ ${JSON.stringify(toTranslate)}`;
   });
 
 /**
+ * Traduction multilingue cachée de la bibliothèque d'exercices (noms + instructions).
+ * Ne consomme pas le quota IA utilisateur et met en cache globalement dans exercise_translations/{lang}_{id}.
+ */
+exports.translateExercises = functions
+  .runWith({ timeoutSeconds: 60, memory: '512MB' })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError('unauthenticated', 'Authentification requise.');
+    }
+    await assertAppVersionValid(data?.clientBuildNumber);
+    const items = Array.isArray(data?.exercises) ? data.exercises.slice(0, 20) : [];
+    if (items.length === 0) return { exercises: [] };
+
+    const supportedLangs = {
+      fr: 'French (Français)',
+      es: 'Spanish (Español)',
+      de: 'German (Deutsch)',
+      it: 'Italian (Italiano)',
+      pt: 'Portuguese (Português)',
+      nl: 'Dutch (Nederlands)',
+      pl: 'Polish (Polski)',
+      ro: 'Romanian (Română)',
+      cs: 'Czech (Čeština)',
+      da: 'Danish (Dansk)',
+      el: 'Greek (Ελληνικά)',
+      fi: 'Finnish (Suomi)',
+      no: 'Norwegian (Norsk)',
+      sv: 'Swedish (Svenska)',
+      ja: 'Japanese (日本語)',
+      ko: 'Korean (한국어)',
+    };
+    const rawLang = typeof data?.targetLang === 'string' ? data.targetLang.trim().toLowerCase().slice(0, 2) : 'fr';
+    if (rawLang === 'en' || !supportedLangs[rawLang]) {
+      return { exercises: items };
+    }
+    const targetLangLabel = supportedLangs[rawLang];
+    const includeInstructions = data?.includeInstructions === true;
+    const cacheDocIdFor = (id) => `${rawLang}_${String(id).replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+
+    const db = getDb();
+    const rawKey = process.env.SILICONFLOW_API_KEY;
+    const apiKey = rawKey ? rawKey.trim() : null;
+
+    // 1. Vérifier le cache Firestore en parallèle
+    const cacheDocs = await Promise.all(
+      items.map((ex) => {
+        const id = String(ex?.id || '').trim();
+        return id ? db.collection('exercise_translations').doc(cacheDocIdFor(id)).get() : Promise.resolve(null);
+      })
+    );
+
+    const resultsById = {};
+    const toTranslate = [];
+    for (let i = 0; i < items.length; i++) {
+      const ex = items[i];
+      const id = String(ex?.id || '').trim();
+      const cached = cacheDocs[i];
+      const cachedData = cached && cached.exists ? cached.data() : null;
+      const hasCachedName = Boolean(cachedData && cachedData.name);
+      const hasCachedInstructions = Boolean(
+        cachedData && Array.isArray(cachedData.instructions) && cachedData.instructions.length > 0
+      );
+      if (id && hasCachedName && (!includeInstructions || hasCachedInstructions)) {
+        resultsById[id] = {
+          id,
+          name: cachedData.name,
+          instructions: Array.isArray(cachedData.instructions) ? cachedData.instructions : [],
+        };
+      } else if (id) {
+        toTranslate.push({
+          id,
+          name: String(ex.name || '').slice(0, 140),
+          ...(includeInstructions && Array.isArray(ex.instructions)
+            ? { instructions: ex.instructions.slice(0, 12).map((s) => String(s).slice(0, 320)) }
+            : {}),
+        });
+      }
+    }
+
+    // 2. Traduire en lot unique les exercices non encore en cache (avec rate-limit anti-abus)
+    if (toTranslate.length > 0 && apiKey) {
+      const todayKey = new Date().toISOString().split('T')[0];
+      const usageRef = db.collection('users').doc(context.auth.uid).collection('usageTracking').doc(`exercise_trans_${todayKey}`);
+      const usageDoc = await usageRef.get();
+      const count = usageDoc.exists ? Number(usageDoc.data()?.count || 0) : 0;
+
+      if (count < 80) {
+        await usageRef.set({ count: admin.firestore.FieldValue.increment(1) }, { merge: true });
+        try {
+          const prompt = includeInstructions
+            ? `Translate these fitness exercise names and step-by-step instructions naturally and accurately into ${targetLangLabel} using standard fitness terminology.
+Respond ONLY in strict JSON: {"exercises": [{"id": "...", "name": "...", "instructions": ["..."]}]}
+
+Exercises to translate:
+${JSON.stringify(toTranslate)}`
+            : `Translate these fitness exercise names naturally and accurately into ${targetLangLabel} using standard fitness terminology.
+Respond ONLY in strict JSON: {"exercises": [{"id": "...", "name": "..."}]}
+
+Exercises to translate:
+${JSON.stringify(toTranslate)}`;
+
+          const resp = await fetch('https://api.siliconflow.com/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${apiKey}`,
+            },
+            body: JSON.stringify({
+              model: 'Qwen/Qwen2.5-7B-Instruct',
+              messages: [
+                { role: 'system', content: `You are a professional fitness and sports coach translating exercise names and instructions into ${targetLangLabel}. Respond ONLY in valid JSON.` },
+                { role: 'user', content: prompt },
+              ],
+              temperature: 0.2,
+              max_tokens: 4096,
+              response_format: { type: 'json_object' },
+            }),
+          });
+
+          if (resp.ok) {
+            const parsed = await resp.json();
+            const content = parsed?.choices?.[0]?.message?.content;
+            if (content) {
+              const decoded = JSON.parse(content);
+              const translatedArr = Array.isArray(decoded?.exercises) ? decoded.exercises : [];
+              const batch = db.batch();
+              for (const tr of translatedArr) {
+                if (!tr || !tr.id) continue;
+                const id = String(tr.id);
+                const payload = {
+                  lang: rawLang,
+                  name: String(tr.name || ''),
+                  updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+                };
+                if (Array.isArray(tr.instructions) && tr.instructions.length > 0) {
+                  payload.instructions = tr.instructions.map(String);
+                }
+                resultsById[id] = {
+                  id,
+                  name: payload.name,
+                  instructions: payload.instructions || [],
+                };
+                batch.set(db.collection('exercise_translations').doc(cacheDocIdFor(id)), payload, { merge: true });
+              }
+              await batch.commit();
+            }
+          }
+        } catch (err) {
+          console.warn(`[translateExercises:${rawLang}] Erreur traduction lot:`, err.message);
+        }
+      }
+    }
+
+    const finalExercises = items.map((ex) => {
+      const id = String(ex?.id || '').trim();
+      return resultsById[id] || { id, name: ex?.name || '', instructions: ex?.instructions || [] };
+    });
+
+    return { exercises: finalExercises };
+  });
+
+/**
  * Calcul sécurisé côté serveur du score de classement (anti-triche).
  * Lit directement les collections privées de l'utilisateur et applique des plafonds anti-abus.
  */
