@@ -226,7 +226,7 @@ class NotificationService {
       final notification = message.notification;
       if (notification != null) {
         showInstantNotification(
-          id: message.hashCode.abs() % 100000,
+          id: 10000 + (message.hashCode.abs() % 80000),
           title: notification.title ?? 'NutriZen',
           body: notification.body ?? '',
           channelId: channelSocialId,

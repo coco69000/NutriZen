@@ -471,9 +471,7 @@ exports.evaluateAndAwardBadges = functions
     fastsSnap,
     activitiesSnap,
     burn500Snap,
-    scansCount,
-    ecoScansSnap,
-    nutriAScansSnap,
+    scansSnap,
     friendsCount,
     duelWinsSnap,
     duelCreatorSnap,
@@ -492,9 +490,7 @@ exports.evaluateAndAwardBadges = functions
     userRef.collection('fastingSessions').get(),
     userRef.collection('activities').get(),
     userRef.collection('activities').where('caloriesBurned', '>=', 500).limit(1).get(),
-    userRef.collection('scannedProducts').count().get(),
-    userRef.collection('scannedProducts').where('ecoScore', 'in', ['A', 'B']).get(),
-    userRef.collection('scannedProducts').where('nutriScore', '==', 'A').get(),
+    userRef.collection('scannedProducts').get(),
     userRef.collection('friends').count().get(),
     db.collection('challenges').where('winnerUid', '==', uid).get(),
     db.collection('challenges').where('creatorUid', '==', uid).limit(1).get(),
@@ -534,9 +530,16 @@ exports.evaluateAndAwardBadges = functions
 
   const workoutTotal = activitiesSnap.size;
   const hasBurned500 = burn500Snap.size > 0;
-  const scanTotal = scansCount.data().count;
-  const ecoScansCount = ecoScansSnap.size;
-  const nutriACount = nutriAScansSnap.size;
+  const scanTotal = scansSnap.size;
+  let ecoScansCount = 0;
+  let nutriACount = 0;
+  for (const doc of scansSnap.docs) {
+    const s = doc.data();
+    const rawEco = String(s.ecoScore || s.rawData?.ecoscore_grade || '').trim().toUpperCase();
+    if (rawEco === 'A' || rawEco === 'B') ecoScansCount++;
+    const rawNutri = String(s.nutriScore || s.rawData?.nutriscore_grade || '').trim().toUpperCase();
+    if (rawNutri === 'A') nutriACount++;
+  }
   const friendsTotal = friendsCount.data().count;
   const duelWinsTotal = duelWinsSnap.size;
   const hasDuelWin = duelWinsTotal > 0;
@@ -660,13 +663,35 @@ exports.evaluateAndAwardBadges = functions
       (t) => t.cal >= targetCals * 0.85 && t.cal <= targetCals * 1.15 && t.prot >= targetProt * 0.85
     );
   }
-  if (serverMacroMaster || (data && data.macroMasterAchieved === true)) {
+  if (serverMacroMaster) {
     badgeStates.push({ id: 'macro_master', progress: 1, unlocked: true });
   }
-  if (data && data.socialCheerSent === true) {
+  if (Number(userData.cheersSentCount || 0) > 0) {
     badgeStates.push({ id: 'social_cheer', progress: 1, unlocked: true });
   }
-  if (data && data.socialPodiumAchieved === true) {
+  // Vérification serveur du podium (top 3 dans la liste d'amis + utilisateur)
+  let serverPodiumAchieved = userData.podiumAchieved === true;
+  if (!serverPodiumAchieved && friendsTotal > 0) {
+    try {
+      const myPub = await db.collection('public_profiles').doc(uid).get();
+      const myScore = myPub.exists ? Number(myPub.data().rank_score || 0) : 0;
+      if (myScore > 0) {
+        const friendsDocs = await userRef.collection('friends').limit(50).get();
+        const friendPubs = await Promise.all(
+          friendsDocs.docs.map((f) => db.collection('public_profiles').doc(f.id).get())
+        );
+        let higherCount = 0;
+        for (const fp of friendPubs) {
+          if (fp.exists && Number(fp.data().rank_score || 0) > myScore) higherCount++;
+        }
+        if (higherCount < 3) {
+          serverPodiumAchieved = true;
+          await userRef.set({ podiumAchieved: true }, { merge: true });
+        }
+      }
+    } catch (_) {}
+  }
+  if (serverPodiumAchieved) {
     badgeStates.push({ id: 'social_podium', progress: 1, unlocked: true });
   }
 
@@ -1271,16 +1296,37 @@ exports.sendEncouragementPush = functions
   }
 
   const db = getDb();
-  const [senderDoc, senderPubDoc, targetDoc, blockedDoc] = await Promise.all([
-    db.collection('users').doc(context.auth.uid).get(),
-    db.collection('public_profiles').doc(context.auth.uid).get(),
+  const senderUid = context.auth.uid;
+  if (friendUid === senderUid) {
+    throw new functions.https.HttpsError('invalid-argument', 'Action impossible sur soi-même.');
+  }
+  const [senderDoc, senderPubDoc, targetDoc, blockedDoc, friendshipDoc] = await Promise.all([
+    db.collection('users').doc(senderUid).get(),
+    db.collection('public_profiles').doc(senderUid).get(),
     db.collection('users').doc(friendUid).get(),
-    db.collection('users').doc(friendUid).collection('blocked').doc(context.auth.uid).get()
+    db.collection('users').doc(friendUid).collection('blocked').doc(senderUid).get(),
+    db.collection('users').doc(friendUid).collection('friends').doc(senderUid).get()
   ]);
 
-  if (blockedDoc.exists || !targetDoc.exists) {
+  if (blockedDoc.exists || !targetDoc.exists || !friendshipDoc.exists) {
     return { sent: false };
   }
+
+  // Rate-limit anti-spam : 1 encouragement max par ami et par heure
+  const rateLimitRef = db.collection('users').doc(senderUid).collection('usageTracking').doc(`cheer_${friendUid}`);
+  const rateLimitDoc = await rateLimitRef.get();
+  if (rateLimitDoc.exists) {
+    const lastSent = rateLimitDoc.data()?.lastSentAt?.toDate ? rateLimitDoc.data().lastSentAt.toDate() : null;
+    if (lastSent && (Date.now() - lastSent.getTime()) < 60 * 60 * 1000) {
+      return { sent: false, rateLimited: true };
+    }
+  }
+  await Promise.all([
+    rateLimitRef.set({ lastSentAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true }),
+    db.collection('users').doc(senderUid).set({
+      cheersSentCount: admin.firestore.FieldValue.increment(1),
+    }, { merge: true }),
+  ]);
 
   const senderName = (senderPubDoc.exists && senderPubDoc.data().displayName) ||
     (senderDoc.exists && (senderDoc.data().username || senderDoc.data().displayName || senderDoc.data().firstName)) ||
@@ -1288,7 +1334,7 @@ exports.sendEncouragementPush = functions
 
   // Toujours persister l'encouragement dans Firestore (même si l'ami n'a pas activé les notifs push)
   await db.collection('users').doc(friendUid).collection('encouragements').add({
-    fromUid: context.auth.uid,
+    fromUid: senderUid,
     fromName: String(senderName),
     createdAt: admin.firestore.FieldValue.serverTimestamp(),
   });
@@ -1324,8 +1370,20 @@ exports.translateRecipesFr = functions
     if (!context.auth) {
       throw new functions.https.HttpsError('unauthenticated', 'Authentification requise.');
     }
+    await assertAppVersionValid(data?.clientBuildNumber);
     const meals = Array.isArray(data?.meals) ? data.meals.slice(0, 8) : [];
     if (meals.length === 0) return { meals: [] };
+
+    // Rate-limit quotidien anti-abus API SiliconFlow (max 40 lots / jour / utilisateur)
+    const dbRate = getDb();
+    const todayKey = new Date().toISOString().split('T')[0];
+    const transUsageRef = dbRate.collection('users').doc(context.auth.uid).collection('usageTracking').doc(`recipe_trans_${todayKey}`);
+    const transUsageDoc = await transUsageRef.get();
+    const transCount = transUsageDoc.exists ? Number(transUsageDoc.data()?.count || 0) : 0;
+    if (transCount >= 40) {
+      return { meals };
+    }
+    await transUsageRef.set({ count: admin.firestore.FieldValue.increment(1) }, { merge: true });
 
     const supportedLangs = {
       fr: 'French (Français)',
@@ -2074,3 +2132,112 @@ exports.sendVerificationEmailBrevo = onCallV2({
     throw new HttpsErrorV2('internal', "Impossible d'envoyer l'e-mail de vérification.");
   }
 });
+
+/**
+ * Suppression réciproque atomique d'un ami (évite le blocage already_friends au ré-ajout).
+ */
+exports.removeFriend = functions
+  .runWith({ memory: '256MB' })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError('unauthenticated', 'Authentification requise.');
+    }
+    await assertAppVersionValid(data?.clientBuildNumber);
+    const friendUid = typeof data?.friendUid === 'string' ? data.friendUid.trim() : '';
+    if (!friendUid) {
+      throw new functions.https.HttpsError('invalid-argument', 'friendUid requis.');
+    }
+
+    const db = getDb();
+    const uid = context.auth.uid;
+    const batch = db.batch();
+    batch.delete(db.collection('users').doc(uid).collection('friends').doc(friendUid));
+    batch.delete(db.collection('users').doc(friendUid).collection('friends').doc(uid));
+    await batch.commit();
+
+    return { success: true };
+  });
+
+/**
+ * Suppression complète RGPD côté serveur (Admin SDK) :
+ * - Libère le pseudo dans usernames/{lower}
+ * - Supprime les défis (y compris active/finished), demandes d'amis, liens réciproques,
+ *   sous-collections protégées (badges, subscription, usageTracking), public_profiles, social_feed.
+ * Exige une ré-authentification récente (<= 5 min via auth_time du token JWT).
+ */
+exports.deleteUserAccountData = functions
+  .runWith({ timeoutSeconds: 120, memory: '512MB' })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError('unauthenticated', 'Authentification requise.');
+    }
+    const authTime = Number(context.auth.token?.auth_time || 0);
+    if (!authTime || (Math.floor(Date.now() / 1000) - authTime) > 300) {
+      throw new functions.https.HttpsError(
+        'failed-precondition',
+        'requires-recent-login'
+      );
+    }
+
+    const db = getDb();
+    const uid = context.auth.uid;
+    const userRef = db.collection('users').doc(uid);
+
+    // 1. Récupérer le pseudo réservé et la liste d'amis avant suppression
+    const [userDoc, friendsSnap] = await Promise.all([
+      userRef.get(),
+      userRef.collection('friends').get(),
+    ]);
+
+    const usernameLower = userDoc.exists ? userDoc.data()?.usernameLower : null;
+
+    // 2. Supprimer les liens d'amitié réciproques chez les amis
+    for (const fDoc of friendsSnap.docs) {
+      try {
+        await db.collection('users').doc(fDoc.id).collection('friends').doc(uid).delete();
+      } catch (_) {}
+    }
+
+    // 3. Libérer le pseudo réservé si l'utilisateur en est bien propriétaire
+    if (usernameLower && typeof usernameLower === 'string') {
+      try {
+        const unameRef = db.collection('usernames').doc(usernameLower);
+        const unameDoc = await unameRef.get();
+        if (unameDoc.exists && unameDoc.data()?.uid === uid) {
+          await unameRef.delete();
+        }
+      } catch (_) {}
+    }
+
+    // 4. Supprimer les documents globaux (public_profiles, social_feed, challenges, friend_requests)
+    const globalDeletes = [
+      db.collection('public_profiles').doc(uid).delete().catch(() => {}),
+    ];
+    const [feedSnap, c1, c2, fr1, fr2] = await Promise.all([
+      db.collection('social_feed').where('userId', '==', uid).get(),
+      db.collection('challenges').where('creatorUid', '==', uid).get(),
+      db.collection('challenges').where('opponentUid', '==', uid).get(),
+      db.collection('friend_requests').where('fromUid', '==', uid).get(),
+      db.collection('friend_requests').where('toUid', '==', uid).get(),
+    ]);
+    for (const snap of [feedSnap, c1, c2, fr1, fr2]) {
+      for (const doc of snap.docs) {
+        globalDeletes.push(doc.ref.delete().catch(() => {}));
+      }
+    }
+    await Promise.all(globalDeletes);
+
+    // 5. Supprimer récursivement users/{uid} et toutes ses sous-collections
+    if (typeof db.recursiveDelete === 'function') {
+      await db.recursiveDelete(userRef);
+    } else {
+      const subcols = await userRef.listCollections();
+      for (const col of subcols) {
+        const docs = await col.listDocuments();
+        for (const d of docs) await d.delete().catch(() => {});
+      }
+      await userRef.delete().catch(() => {});
+    }
+
+    return { success: true };
+  });

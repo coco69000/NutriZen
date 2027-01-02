@@ -314,12 +314,21 @@ class SocialService {
 
   Future<void> removeFriend(String friendUid) async {
     if (userId.isEmpty || friendUid.isEmpty) return;
-    await _db
-        .collection('users')
-        .doc(userId)
-        .collection('friends')
-        .doc(friendUid)
-        .delete();
+    try {
+      await _functions.httpsCallable('removeFriend').call({
+        'friendUid': friendUid,
+        'clientBuildNumber': CURRENT_APP_BUILD_NUMBER,
+      });
+    } catch (e) {
+      GlobalSecurityHandler.handleFunctionsError(e);
+      debugPrint("Erreur removeFriend Cloud Function, fallback local: $e");
+      await _db
+          .collection('users')
+          .doc(userId)
+          .collection('friends')
+          .doc(friendUid)
+          .delete();
+    }
   }
 
   Future<void> blockUser(String targetUid, {String displayName = ''}) async {
@@ -569,7 +578,7 @@ class SocialService {
         'createdAt': FieldValue.serverTimestamp(),
       });
 
-      final notificationId = docRef.id.hashCode.abs() % 100000;
+      final notificationId = 10000 + (docRef.id.hashCode.abs() % 80000);
       final l10n = lookupAppLocalizations(
         AppLocalizations.supportedLocales.firstWhere(
           (l) =>
@@ -584,6 +593,7 @@ class SocialService {
           opponentName,
           type.localizedLabel(l10n),
         ),
+        channelId: NotificationService.channelSocialId,
       );
 
       return docRef.id;
@@ -615,9 +625,10 @@ class SocialService {
 
       final l10n = _resolveL10n();
       await _notificationService.showInstantNotification(
-        id: challengeId.hashCode.abs() % 100000,
+        id: 10000 + (challengeId.hashCode.abs() % 80000),
         title: l10n.notifDuelAcceptedTitle,
         body: l10n.notifDuelAcceptedBody,
+        channelId: NotificationService.channelSocialId,
       );
     } catch (e) {
       debugPrint("Erreur acceptation duel: $e");
@@ -815,11 +826,12 @@ class SocialService {
               thresholdHours: 72,
             );
         if (!alreadyNotified) {
-          final notificationId = 'friend_${friend.uid}'.hashCode.abs() % 100000;
+          final notificationId = 10000 + ('friend_${friend.uid}'.hashCode.abs() % 80000);
           await _notificationService.showInstantNotification(
             id: notificationId,
             title: l10n.socialProactiveTitle,
             body: l10n.socialProactiveBody(friend.displayName),
+            channelId: NotificationService.channelSocialId,
           );
           await _memoryService.recordAdvice('friend_inactivity_${friend.uid}');
         }
@@ -869,14 +881,16 @@ class SocialService {
     if (!sent) return false;
 
     final notificationId =
-        'enc_${friendUid}_${DateTime.now().millisecondsSinceEpoch}'.hashCode
-            .abs() %
-        100000;
+        10000 +
+        ('enc_${friendUid}_${DateTime.now().millisecondsSinceEpoch}'.hashCode
+                .abs() %
+            80000);
     final l10n = _resolveL10n();
     await _notificationService.showInstantNotification(
       id: notificationId,
       title: l10n.notifEncouragementSentTitle,
       body: l10n.notifEncouragementSentBody(friendName),
+      channelId: NotificationService.channelSocialId,
     );
     return true;
   }

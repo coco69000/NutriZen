@@ -29,6 +29,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
   Future<void> _loadExercises() async {
     setState(() => _isLoading = true);
     await SL.exerciseLibrary.fetchExercises();
+    if (!mounted) return;
     _updateSearch('');
     setState(() => _isLoading = false);
   }

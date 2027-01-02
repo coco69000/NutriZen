@@ -75,7 +75,11 @@ class MealPlanEntry {
   factory MealPlanEntry.fromFirestore(Map<String, dynamic> json, String docId) =>
       MealPlanEntry(
         id: docId.isNotEmpty ? docId : (json['id'] ?? ''),
-        date: (json['date'] as Timestamp).toDate(),
+        date: json['date'] is Timestamp
+            ? (json['date'] as Timestamp).toDate()
+            : (json['date'] is String
+                ? (DateTime.tryParse(json['date']) ?? DateTime.now())
+                : DateTime.now()),
         mealType: MealType.values.firstWhere(
           (e) => e.name == json['mealType'],
           orElse: () => MealType.unknown,

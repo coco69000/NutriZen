@@ -538,14 +538,13 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
             labelText: '${loc?.weight ?? AppLocalizations.of(context)!.weight} (kg)',
             border: const OutlineInputBorder(),
           ),
-          validator:
-              (v) =>
-                  v == null ||
-                          v.isEmpty ||
-                          double.tryParse(v) == null ||
-                          double.parse(v) < 30
-                      ? (loc?.onboardingWeightInvalid ?? AppLocalizations.of(context)!.onboardingTargetWeightInvalid)
-                      : null,
+          validator: (v) {
+            final parsed = parseLocalizedDouble(v);
+            if (v == null || v.trim().isEmpty || parsed == null || parsed < 30 || parsed > 300) {
+              return loc?.onboardingWeightInvalid ?? AppLocalizations.of(context)!.onboardingTargetWeightInvalid;
+            }
+            return null;
+          },
           onSaved: (v) => _onboardingData['weight'] = safeParseDouble(v, 70.0),
         ),
       ),
@@ -559,14 +558,13 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
             labelText: '${loc?.height ?? AppLocalizations.of(context)!.height} (cm)',
             border: const OutlineInputBorder(),
           ),
-          validator:
-              (v) =>
-                  v == null ||
-                          v.isEmpty ||
-                          double.tryParse(v) == null ||
-                          double.parse(v) < 100
-                      ? (loc?.onboardingHeightInvalid ?? AppLocalizations.of(context)!.onboardingHeightInvalid)
-                      : null,
+          validator: (v) {
+            final parsed = parseLocalizedDouble(v);
+            if (v == null || v.trim().isEmpty || parsed == null || parsed < 100 || parsed > 250) {
+              return loc?.onboardingHeightInvalid ?? AppLocalizations.of(context)!.onboardingHeightInvalid;
+            }
+            return null;
+          },
           onSaved: (v) => _onboardingData['height'] = safeParseDouble(v, 170.0),
         ),
       ),
@@ -588,16 +586,17 @@ class _OnboardingFlowScreenState extends State<OnboardingFlowScreen> {
                 hintText: loc?.onboardingBodyFatHint ?? AppLocalizations.of(context)!.onboardingBodyFatHint,
               ),
               validator: (v) {
-                if (v == null || v.isEmpty) return null; // Optionnel
-                final val = double.tryParse(v);
-                if (val == null || val < 1 || val > 70)
+                if (v == null || v.trim().isEmpty) return null; // Optionnel
+                final val = parseLocalizedDouble(v);
+                if (val == null || val < 1 || val > 70) {
                   return loc?.onboardingBodyFatInvalid ??
                       AppLocalizations.of(context)!.onboardingBodyFatInvalid;
+                }
                 return null;
               },
               onSaved: (v) {
-                if (v != null && v.isNotEmpty) {
-                  _onboardingData['bodyFatPercentage'] = double.tryParse(v);
+                if (v != null && v.trim().isNotEmpty) {
+                  _onboardingData['bodyFatPercentage'] = parseLocalizedDouble(v);
                 } else {
                   _onboardingData['bodyFatPercentage'] = null;
                 }
@@ -1511,10 +1510,14 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
     if (!google && !apple && !_formKey.currentState!.validate()) return;
 
     final String chosenUsername = _usernameController.text.trim();
-    final usernameErr = _validateUsername(chosenUsername);
-    if (usernameErr != null) {
-      setState(() => _errorMessage = usernameErr);
-      return;
+    // Pour email/inscription classique, le pseudo est obligatoire avant l'auth.
+    // Pour Google/Apple, on autorise un compte existant à se connecter sans re-saisir de pseudo.
+    if (!google && !apple) {
+      final usernameErr = _validateUsername(chosenUsername);
+      if (usernameErr != null) {
+        setState(() => _errorMessage = usernameErr);
+        return;
+      }
     }
 
     if (!_acceptedTerms) {
@@ -1534,14 +1537,16 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
     });
 
     try {
-      // Vérification d'unicité du pseudo côté Cloud AVANT création du compte
-      final isAvailable = await _checkUsernameAvailableInCloud(_username);
-      if (!isAvailable) {
-        setState(() {
-          _errorMessage =
-              'Ce pseudo est déjà pris. Veuillez en choisir un autre.';
-        });
-        return;
+      // Vérification d'unicité du pseudo côté Cloud AVANT création du compte email
+      if (!google && !apple) {
+        final isAvailable = await _checkUsernameAvailableInCloud(_username);
+        if (!isAvailable) {
+          setState(() {
+            _errorMessage =
+                'Ce pseudo est déjà pris. Veuillez en choisir un autre.';
+          });
+          return;
+        }
       }
 
       final UserCredential? userCredential;
@@ -1581,6 +1586,13 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
 
       if (userCredential != null) {
         final userId = userCredential.user!.uid;
+        // Si nouveau compte Google/Apple sans pseudo valide saisi, générer un pseudo unique de secours
+        if (_validateUsername(_username) != null) {
+          final base = (_firstName.isNotEmpty ? _firstName : 'user')
+              .replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '');
+          final suffix = userId.substring(0, userId.length >= 4 ? 4 : userId.length);
+          _username = '${base.isEmpty ? 'user' : base}_$suffix';
+        }
         final firestoreService = FirestoreService(userId: userId);
 
         final int initialStrictness = _calculateInitialPlanStrictness(
@@ -1650,6 +1662,10 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
                   ? safeParseDouble(widget.onboardingData['bodyFatPercentage'])
                   : null,
           countryCode: widget.onboardingData['countryCode'] ?? 'FR',
+          gymMode: widget.onboardingData['gymMode'] == true,
+          availableEquipment: List<String>.from(
+            widget.onboardingData['availableEquipment'] ?? [],
+          ),
           goalHistory: [initialGoalEntry],
         );
 
@@ -1740,22 +1756,38 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen> {
         await firestoreService.updateDailyGoals(finalGoals);
         await firestoreService.setOnboardingComplete();
 
-        // Réserver le pseudo côté Cloud (garantit l'unicité dans usernames/{lower})
+        // Réserver le pseudo côté Cloud (garantit l'unicité dans usernames/{lower} et met à jour users/{uid})
+        bool usernameClaimed = false;
         try {
           await FirebaseFunctions.instance
               .httpsCallable('claimUsername')
               .call({'username': _username});
+          usernameClaimed = true;
         } catch (e) {
           debugPrint('Erreur réservation pseudo: $e');
+          // Fallback avec suffixe unique si le pseudo a été pris entre-temps
+          final suffix = userId.substring(0, userId.length >= 4 ? 4 : userId.length);
+          final fallbackUsername = '${_username}_$suffix';
+          try {
+            await FirebaseFunctions.instance
+                .httpsCallable('claimUsername')
+                .call({'username': fallbackUsername});
+            _username = fallbackUsername;
+            usernameClaimed = true;
+            await firestoreService.updateUserProfile(
+              finalProfile.copyWith(username: fallbackUsername),
+            );
+          } catch (e2) {
+            debugPrint('Erreur réservation pseudo fallback: $e2');
+          }
         }
 
         // Enregistrement de la date d'acceptation des termes légaux et du CLUF
+        // (username/usernameLower sont écrits uniquement par claimUsername côté serveur)
         await FirebaseFirestore.instance.collection('users').doc(userId).set({
           'legalAcceptedAt': FieldValue.serverTimestamp(),
           'eulaAccepted': true,
-          'username': _username,
-          'usernameLower': _username.toLowerCase(),
-          'displayName': _username,
+          if (usernameClaimed) 'displayName': _username,
           'firstName': _firstName,
         }, SetOptions(merge: true));
 

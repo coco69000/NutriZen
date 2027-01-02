@@ -29,7 +29,8 @@ service cloud.firestore {
       allow read: if isAuthenticated() && (
         isOwner(userId) ||
         resource.data.privacyWorld == true ||
-        resource.data.privacyFriends == true
+        (resource.data.privacyFriends == true &&
+          exists(/databases/$(database)/documents/users/$(userId)/friends/$(request.auth.uid)))
       );
       allow create: if isOwner(userId)
         && request.resource.data.keys().hasOnly([
@@ -48,11 +49,25 @@ service cloud.firestore {
 
       allow create: if isOwner(userId)
         && !('isPremium' in request.resource.data)
-        && !('role' in request.resource.data);
+        && !('role' in request.resource.data)
+        && !('loginStreak' in request.resource.data)
+        && !('lastLoginDate' in request.resource.data)
+        && !('username' in request.resource.data)
+        && !('usernameLower' in request.resource.data)
+        && !('lastVerificationEmailAt' in request.resource.data)
+        && !('cheersSentCount' in request.resource.data)
+        && !('podiumAchieved' in request.resource.data);
 
       allow update: if isOwner(userId)
         && !('isPremium' in request.resource.data.diff(resource.data).affectedKeys())
-        && !('role' in request.resource.data.diff(resource.data).affectedKeys());
+        && !('role' in request.resource.data.diff(resource.data).affectedKeys())
+        && !('loginStreak' in request.resource.data.diff(resource.data).affectedKeys())
+        && !('lastLoginDate' in request.resource.data.diff(resource.data).affectedKeys())
+        && !('username' in request.resource.data.diff(resource.data).affectedKeys())
+        && !('usernameLower' in request.resource.data.diff(resource.data).affectedKeys())
+        && !('lastVerificationEmailAt' in request.resource.data.diff(resource.data).affectedKeys())
+        && !('cheersSentCount' in request.resource.data.diff(resource.data).affectedKeys())
+        && !('podiumAchieved' in request.resource.data.diff(resource.data).affectedKeys());
 
       allow delete: if isOwner(userId);
 
@@ -88,8 +103,32 @@ service cloud.firestore {
         allow read, write: if isOwner(userId);
       }
 
-      match /{allSubcollections=**} {
-        allow read, write: if isOwner(userId);
+      match /encouragements/{encId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if false; // Écrit uniquement côté serveur par sendEncouragementPush
+      }
+
+      // Liste blanche explicite des sous-collections éditables par le client
+      // (ne jamais utiliser /{allSubcollections=**} qui annulerait les règles restrictives ci-dessus)
+      match /{subcollection}/{docId} {
+        allow read, write: if isOwner(userId) && subcollection in [
+          'profile',
+          'foodEntries',
+          'waterEntries',
+          'fastingSessions',
+          'scannedProducts',
+          'mealPlans',
+          'mealPlanEntries',
+          'customRecipes',
+          'friends',
+          'goals',
+          'progressPhotos',
+          'userTabs',
+          'blocked',
+          'scoreHistory',
+          'feedback',
+          'app_feedback'
+        ];
       }
     }
 

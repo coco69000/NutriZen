@@ -279,6 +279,7 @@ class AuthService {
   }
 
   static bool _googleInitialized = false;
+  static final ValueNotifier<bool> isVerifyingAuth = ValueNotifier<bool>(false);
   // Web client ID (OAuth type 3) du projet Firebase, requis par Google Sign-In.
   static const String googleServerClientId = String.fromEnvironment(
     'GOOGLE_SERVER_CLIENT_ID',
@@ -289,6 +290,7 @@ class AuthService {
   /// Connexion / inscription Google. Retourne null si l'utilisateur annule.
   /// Si [allowCreate] est false (écran de connexion), refuse les comptes inexistants sans créer de compte.
   Future<UserCredential?> signInWithGoogle({bool allowCreate = true}) async {
+    if (!allowCreate) isVerifyingAuth.value = true;
     try {
       final UserCredential cred;
       if (kIsWeb) {
@@ -346,7 +348,7 @@ class AuthService {
         }
       }
 
-      if (isNew && uid != null) {
+      if (uid != null) {
         await SubscriptionService(userId: uid).syncUser();
       }
       await SL.notificationService.updateDeviceToken();
@@ -355,6 +357,8 @@ class AuthService {
       if (e.code == GoogleSignInExceptionCode.canceled) return null;
       debugPrint('Google sign-in error: $e');
       rethrow;
+    } finally {
+      if (!allowCreate) isVerifyingAuth.value = false;
     }
   }
 
@@ -364,13 +368,23 @@ class AuthService {
     } catch (_) {}
     await SL.notificationService.deleteDeviceToken();
     try {
-      if (!kIsWeb) await Purchases.logOut();
+      if (!kIsWeb) {
+        if (_revenueCatInitFuture != null) await _revenueCatInitFuture;
+        await Purchases.logOut();
+      }
     } catch (_) {}
+    activeFastingNotifier.value = null;
     try {
       final prefs = await SharedPreferences.getInstance();
       final keysToRemove = prefs.getKeys().where(
         (k) =>
             k == 'isFastingActive' ||
+            k == 'fastStartTime' ||
+            k == 'targetDurationForActiveFast' ||
+            k == 'activePlanId' ||
+            k == 'global_ai_date' ||
+            k == 'global_ai_result' ||
+            k == 'lastLoginDate' ||
             k == 'loginStreak' ||
             k.startsWith('daily_challenge_') ||
             k.startsWith('fasting_'),
@@ -419,16 +433,25 @@ class FirestoreService {
     T Function(Map<String, dynamic>, String) fromFirestore,
     Map<String, dynamic> Function(T) toFirestore,
   ) async {
+    if (userId == null) return [];
     try {
       final snapshot =
-          await _userCollection<T>(
-            collectionName,
-            fromFirestore,
-            toFirestore,
-          ).get();
-      return snapshot.docs.map((doc) => doc.data()).toList();
+          await _db
+              .collection('users')
+              .doc(userId)
+              .collection(collectionName)
+              .get();
+      final results = <T>[];
+      for (final doc in snapshot.docs) {
+        try {
+          results.add(fromFirestore(doc.data(), doc.id));
+        } catch (e) {
+          debugPrint("Document ignoré dans $collectionName (${doc.id}): $e");
+        }
+      }
+      return results;
     } catch (e) {
-      print("Error fetching $collectionName: $e");
+      debugPrint("Error fetching $collectionName: $e");
       return [];
     }
   }
@@ -440,9 +463,10 @@ class FirestoreService {
     Map<String, dynamic> Function(T) toFirestore, {
     String dateFieldName = 'timestamp',
   }) async {
+    if (userId == null) return [];
     try {
       final startOfMonth =
-          collectionName == 'activities'
+          (collectionName == 'activities' || collectionName == 'foodEntries')
               ? DateTime(
                 focusMonth.year,
                 focusMonth.month,
@@ -459,7 +483,10 @@ class FirestoreService {
       );
 
       final snapshot =
-          await _userCollection<T>(collectionName, fromFirestore, toFirestore)
+          await _db
+              .collection('users')
+              .doc(userId)
+              .collection(collectionName)
               .where(
                 dateFieldName,
                 isGreaterThanOrEqualTo: Timestamp.fromDate(startOfMonth),
@@ -470,9 +497,19 @@ class FirestoreService {
               )
               .get();
 
-      return snapshot.docs.map((doc) => doc.data()).toList();
+      final results = <T>[];
+      for (final doc in snapshot.docs) {
+        try {
+          results.add(fromFirestore(doc.data(), doc.id));
+        } catch (e) {
+          debugPrint(
+            "Document ignoré dans $collectionName (${doc.id}): $e",
+          );
+        }
+      }
+      return results;
     } catch (e) {
-      print("Error fetching paginated $collectionName: $e");
+      debugPrint("Error fetching paginated $collectionName: $e");
       return [];
     }
   }
@@ -541,7 +578,8 @@ class FirestoreService {
         toFirestore,
       ).doc(docId).update(data);
     } catch (e) {
-      print("Error updating document in $collectionName (ID: $docId): $e");
+      debugPrint("Error updating document in $collectionName (ID: $docId): $e");
+      rethrow;
     }
   }
 
@@ -558,7 +596,8 @@ class FirestoreService {
         toFirestore,
       ).doc(docId).delete();
     } catch (e) {
-      print("Error deleting document from $collectionName (ID: $docId): $e");
+      debugPrint("Error deleting document from $collectionName (ID: $docId): $e");
+      rethrow;
     }
   }
 
@@ -588,7 +627,8 @@ class FirestoreService {
           .doc('currentGoals')
           .set(goals.toFirestore());
     } catch (e) {
-      print("Error updating daily goals: $e");
+      debugPrint("Error updating daily goals: $e");
+      rethrow;
     }
   }
 
@@ -624,7 +664,8 @@ class FirestoreService {
           .doc('userProfile')
           .set(profile.toFirestore());
     } catch (e) {
-      print("Error updating user profile: $e");
+      debugPrint("Error updating user profile: $e");
+      rethrow;
     }
   }
 
@@ -681,74 +722,27 @@ class FirestoreService {
     }
 
     try {
-      // 1. Nettoyer l'intégralité des sous-collections Firestore de l'utilisateur (RGPD Art. 17)
-      final List<String> subcollections = [
-        'profile',
-        'foodEntries',
-        'activities',
-        'weightEntries',
-        'waterEntries',
-        'fastingSessions',
-        'fastingPrograms',
-        'scannedProducts',
-        'mealPlans',
-        'mealPlanEntries',
-        'customRecipes',
-        'badges',
-        'friends',
-        'usageTracking',
-        'subscription',
-        'goals',
-        'progressPhotos',
-        'userTabs',
-        'blocked',
-        'scoreHistory',
-      ];
-
-      for (final sub in subcollections) {
-        try {
-          final snapshot =
-              await _db.collection('users').doc(userId).collection(sub).get();
-          for (final doc in snapshot.docs) {
-            await doc.reference.delete();
-          }
-        } catch (e) {
-          debugPrint("Erreur suppression sous-collection $sub: $e");
+      // 1. Tenter d'abord la suppression serveur (Admin SDK) qui libère le pseudo,
+      //    supprime les défis actifs/terminés, liens d'amis réciproques et sous-collections protégées.
+      //    Vérifie aussi la fraîcheur de l'authentification (<= 5 min) avant toute suppression.
+      bool serverDeleted = false;
+      try {
+        await FirebaseFunctions.instance
+            .httpsCallable('deleteUserAccountData')
+            .call({});
+        serverDeleted = true;
+      } on FirebaseFunctionsException catch (e) {
+        if ((e.message ?? '').contains('requires-recent-login')) {
+          throw FirebaseAuthException(
+            code: 'requires-recent-login',
+            message:
+                'Pour des raisons de sécurité, veuillez vous reconnecter avant de supprimer votre compte.',
+          );
         }
+        debugPrint("Fallback suppression locale (CF indisponible): $e");
+      } catch (e) {
+        debugPrint("Fallback suppression locale (CF): $e");
       }
-
-      // 1b. Nettoyer les documents globaux liés à l'utilisateur
-      try {
-        await _db.collection('public_profiles').doc(userId).delete();
-      } catch (_) {}
-      try {
-        final feedSnap =
-            await _db
-                .collection('social_feed')
-                .where('userId', isEqualTo: userId)
-                .get();
-        for (final doc in feedSnap.docs) {
-          await doc.reference.delete();
-        }
-      } catch (_) {}
-      try {
-        final c1 =
-            await _db
-                .collection('challenges')
-                .where('creatorUid', isEqualTo: userId)
-                .get();
-        for (final doc in c1.docs) {
-          await doc.reference.delete();
-        }
-        final c2 =
-            await _db
-                .collection('challenges')
-                .where('opponentUid', isEqualTo: userId)
-                .get();
-        for (final doc in c2.docs) {
-          await doc.reference.delete();
-        }
-      } catch (_) {}
 
       // 2. Nettoyer les fichiers Firebase Storage (photos de progression, avatars, etc.)
       try {
@@ -770,13 +764,76 @@ class FirestoreService {
         debugPrint("Erreur suppression Firebase Storage: $e");
       }
 
-      // 3. Supprimer le document principal Firestore
-      await _db.collection('users').doc(userId).delete();
+      // 3. Fallback suppression client si la Cloud Function n'était pas encore déployée
+      if (!serverDeleted) {
+        final List<String> subcollections = [
+          'profile',
+          'foodEntries',
+          'activities',
+          'weightEntries',
+          'waterEntries',
+          'fastingSessions',
+          'fastingPrograms',
+          'scannedProducts',
+          'mealPlans',
+          'mealPlanEntries',
+          'customRecipes',
+          'friends',
+          'goals',
+          'progressPhotos',
+          'userTabs',
+          'blocked',
+          'scoreHistory',
+          'encouragements',
+        ];
+        for (final sub in subcollections) {
+          try {
+            final snapshot =
+                await _db.collection('users').doc(userId).collection(sub).get();
+            for (final doc in snapshot.docs) {
+              await doc.reference.delete();
+            }
+          } catch (e) {
+            debugPrint("Erreur suppression sous-collection $sub: $e");
+          }
+        }
+        try {
+          await _db.collection('public_profiles').doc(userId).delete();
+        } catch (_) {}
+        try {
+          final feedSnap =
+              await _db
+                  .collection('social_feed')
+                  .where('userId', isEqualTo: userId)
+                  .get();
+          for (final doc in feedSnap.docs) {
+            await doc.reference.delete();
+          }
+        } catch (_) {}
+        try {
+          await _db.collection('users').doc(userId).delete();
+        } catch (_) {}
+      }
 
-      // 4. Déconnecter RevenueCat & vider les SharedPreferences locales
+      // 4. Supprimer le token FCM avant suppression Auth
+      await SL.notificationService.deleteDeviceToken();
+
+      // 5. Supprimer le compte Firebase Auth
+      await user.delete();
+
+      // 6. Déconnecter Google, RevenueCat & vider le cache local
       try {
-        if (!kIsWeb) await Purchases.logOut();
+        if (!kIsWeb && AuthService._googleInitialized) {
+          await GoogleSignIn.instance.signOut();
+        }
       } catch (_) {}
+      try {
+        if (!kIsWeb) {
+          if (_revenueCatInitFuture != null) await _revenueCatInitFuture;
+          await Purchases.logOut();
+        }
+      } catch (_) {}
+      activeFastingNotifier.value = null;
       try {
         final prefs = await SharedPreferences.getInstance();
         await prefs.clear();
@@ -785,9 +842,6 @@ class FirestoreService {
       } catch (e) {
         debugPrint("Erreur vidage SharedPreferences: $e");
       }
-
-      // 5. Supprimer le compte Firebase Auth
-      await user.delete();
     } catch (e) {
       debugPrint("Erreur suppression de compte: $e");
       rethrow;
@@ -806,6 +860,9 @@ class SubscriptionService {
   Future<void> syncUser() async {
     if (kIsWeb) return;
     try {
+      if (_revenueCatInitFuture != null) {
+        await _revenueCatInitFuture;
+      }
       final currentAppUserId = await Purchases.appUserID;
       if (currentAppUserId != userId) {
         await Purchases.logIn(userId);
@@ -883,27 +940,44 @@ class ScannedProduct {
     this.rawData,
   }) : id = id ?? uuid.v4();
 
-  Map<String, dynamic> toFirestore() => {
-    'id': id,
-    'name': name,
-    'barcode': barcode,
-    'imageUrl': imageUrl,
-    'nutriScore': nutriScore,
-    'scannedDate': Timestamp.fromDate(scannedDate),
-    'rawData': rawData,
-  };
+  Map<String, dynamic> toFirestore() {
+    final rawEco =
+        rawData?['ecoscore_grade']?.toString().trim().toUpperCase();
+    final String? normalizedEco =
+        (rawEco != null && ['A', 'B', 'C', 'D', 'E'].contains(rawEco))
+            ? rawEco
+            : null;
+    final String? normalizedNutri =
+        nutriScore?.trim().toUpperCase();
+    return {
+      'id': id,
+      'name': name,
+      'barcode': barcode,
+      'imageUrl': imageUrl,
+      'nutriScore': normalizedNutri,
+      if (normalizedEco != null) 'ecoScore': normalizedEco,
+      'scannedDate': Timestamp.fromDate(scannedDate),
+      'rawData': rawData,
+    };
+  }
 
   factory ScannedProduct.fromFirestore(
     Map<String, dynamic> json,
     String docId,
   ) => ScannedProduct(
-    id: docId.isNotEmpty ? docId : (json['id'] ?? ''),
-    name: json['name'],
-    barcode: json['barcode'],
-    imageUrl: json['imageUrl'],
-    nutriScore: json['nutriScore'],
-    scannedDate: (json['scannedDate'] as Timestamp).toDate(),
-    rawData: json['rawData'] as Map<String, dynamic>?,
+    id: docId.isNotEmpty ? docId : (json['id']?.toString() ?? ''),
+    name: json['name']?.toString() ?? 'Produit',
+    barcode: json['barcode']?.toString() ?? '',
+    imageUrl: json['imageUrl']?.toString(),
+    nutriScore: json['nutriScore']?.toString(),
+    scannedDate:
+        json['scannedDate'] is Timestamp
+            ? (json['scannedDate'] as Timestamp).toDate()
+            : DateTime.now(),
+    rawData:
+        json['rawData'] is Map
+            ? Map<String, dynamic>.from(json['rawData'] as Map)
+            : null,
   );
 }
 
@@ -940,14 +1014,24 @@ class FastingSession {
     Map<String, dynamic> json,
     String docId,
   ) => FastingSession(
-    id: docId.isNotEmpty ? docId : (json['id'] ?? ''),
-    startTime: (json['startTime'] as Timestamp).toDate(),
-    endTime: (json['endTime'] as Timestamp).toDate(),
-    duration: Duration(seconds: json['durationSeconds']),
-    notes: json['notes'],
+    id: docId.isNotEmpty ? docId : (json['id']?.toString() ?? ''),
+    startTime:
+        json['startTime'] is Timestamp
+            ? (json['startTime'] as Timestamp).toDate()
+            : DateTime.now(),
+    endTime:
+        json['endTime'] is Timestamp
+            ? (json['endTime'] as Timestamp).toDate()
+            : DateTime.now(),
+    duration: Duration(
+      seconds: (json['durationSeconds'] as num?)?.toInt() ?? 0,
+    ),
+    notes: json['notes']?.toString() ?? '',
     targetDuration:
-        json['targetDurationSeconds'] != null
-            ? Duration(seconds: json['targetDurationSeconds'])
+        json['targetDurationSeconds'] is num
+            ? Duration(
+              seconds: (json['targetDurationSeconds'] as num).toInt(),
+            )
             : null,
   );
 }
@@ -1041,6 +1125,12 @@ class _SetNewGoalScreenState extends State<SetNewGoalScreen> {
     }
     _targetWeightController.text = _targetWeight.toStringAsFixed(1);
     _validateTargetWeight(_targetWeightController.text);
+  }
+
+  @override
+  void dispose() {
+    _targetWeightController.dispose();
+    super.dispose();
   }
 
   void _validateTargetWeight(String value) {
@@ -1358,13 +1448,18 @@ class ActivityEntry {
     Map<String, dynamic> json,
     String docId,
   ) => ActivityEntry(
-    id: docId.isNotEmpty ? docId : (json['id'] ?? ''),
-    description: json['description'],
-    caloriesBurned: (json['caloriesBurned'] as num).toDouble(),
-    duration: Duration(seconds: json['durationSeconds']),
-    activityType: json['activityType'],
-    timestamp: (json['timestamp'] as Timestamp).toDate(),
-    isAiEstimated: json['isAiEstimated'] ?? false,
+    id: docId.isNotEmpty ? docId : (json['id']?.toString() ?? ''),
+    description: json['description']?.toString() ?? 'Activité',
+    caloriesBurned: (json['caloriesBurned'] as num?)?.toDouble() ?? 0.0,
+    duration: Duration(
+      seconds: (json['durationSeconds'] as num?)?.toInt() ?? 0,
+    ),
+    activityType: json['activityType']?.toString() ?? 'Autre',
+    timestamp:
+        json['timestamp'] is Timestamp
+            ? (json['timestamp'] as Timestamp).toDate()
+            : DateTime.now(),
+    isAiEstimated: json['isAiEstimated'] == true,
     steps: (json['steps'] as num?)?.toInt(),
   );
 }
@@ -1536,20 +1631,31 @@ class AuthWrapper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<User?>(
-      stream: AuthService().user,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.active) {
-          final user = snapshot.data;
-          if (user == null) {
-            // Si l'utilisateur n'est pas connecté, il va à l'écran de connexion/inscription.
-            return const AuthScreen();
-          } else {
-            return MyAppTabsWrapper(userId: user.uid);
-          }
-        }
-        // Pendant le chargement initial, on affiche un indicateur de progression.
-        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    return ValueListenableBuilder<bool>(
+      valueListenable: AuthService.isVerifyingAuth,
+      builder: (context, isVerifying, _) {
+        return StreamBuilder<User?>(
+          stream: AuthService().user,
+          builder: (context, snapshot) {
+            if (isVerifying) {
+              return const AuthScreen();
+            }
+            if (snapshot.connectionState == ConnectionState.active) {
+              final user = snapshot.data;
+              if (user == null) {
+                return const AuthScreen();
+              } else {
+                return MyAppTabsWrapper(
+                  key: ValueKey(user.uid),
+                  userId: user.uid,
+                );
+              }
+            }
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
+          },
+        );
       },
     );
   }
@@ -1656,13 +1762,18 @@ class _AuthScreenState extends State<AuthScreen> {
       _isLoading = true;
       _errorMessage = '';
     });
+    AuthService.isVerifyingAuth.value = true;
     try {
       final appleProvider = AppleAuthProvider()
         ..addScope('email')
         ..addScope('name');
       final cred = await FirebaseAuth.instance.signInWithProvider(appleProvider);
+      if (cred.user != null) {
+        await SubscriptionService(userId: cred.user!.uid).syncUser();
+      }
       if (!mounted) return;
       if (cred.additionalUserInfo?.isNewUser == true) {
+        AuthService.isVerifyingAuth.value = false;
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(builder: (_) => const OnboardingFlowScreen()),
         );
@@ -1680,6 +1791,7 @@ class _AuthScreenState extends State<AuthScreen> {
     } catch (e) {
       if (mounted) setState(() => _errorMessage = 'Erreur Apple Sign-In: $e');
     } finally {
+      AuthService.isVerifyingAuth.value = false;
       if (mounted) setState(() => _isLoading = false);
     }
   }
@@ -2160,6 +2272,8 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
   StreamSubscription<bool>? _premiumSubscription;
   StreamSubscription<int>? _stepsSubscription;
   int _lastSyncedStepsToCloud = 0;
+  bool _isPersistingSteps = false;
+  DateTime? _dashboardActiveMonth;
 
   // Map des builders disponibles (pour recréer les onglets à partir de Firestore)
   late Map<String, WidgetBuilder> _availableTabBuilders;
@@ -2195,19 +2309,19 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
     // Listen to subscription changes
     _premiumSubscription = _subscriptionService.isPremiumStream.listen(
       (isPremium) async {
-        if (mounted) {
-          // Si Firestore renvoie false temporairement (ex: webhook en cours de transit),
-          // on vérifie si RevenueCat a déjà validé l'abonnement en local pour ne pas écraser.
-          if (!isPremium) {
-            final rcActive = await _subscriptionService.getIsPremium();
-            if (rcActive) {
-              isPremium = true;
-            }
+        if (!mounted) return;
+        // Si Firestore renvoie false temporairement (ex: webhook en cours de transit),
+        // on vérifie si RevenueCat a déjà validé l'abonnement en local pour ne pas écraser.
+        if (!isPremium) {
+          final rcActive = await _subscriptionService.getIsPremium();
+          if (rcActive) {
+            isPremium = true;
           }
-          setState(() {
-            _isPremium = isPremium;
-          });
         }
+        if (!mounted) return;
+        setState(() {
+          _isPremium = isPremium;
+        });
       },
       onError: (e) {
         debugPrint('Erreur stream abonnement Firestore: $e');
@@ -2563,53 +2677,54 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
   }
 
   Future<void> _persistTodayStepsActivity(int steps) async {
-    if (steps <= 0) return;
+    if (steps <= 0 || _isPersistingSteps) return;
+    _isPersistingSteps = true;
     try {
-      final existingStepEntry = _allActivities.firstWhereOrNull(
-        (a) =>
-            isSameDay(a.timestamp, DateTime.now()) &&
-            a.activityType == 'Marche_Auto',
-      );
+      final now = DateTime.now();
+      final deterministicId =
+          'marche_auto_${DateFormat('yyyy-MM-dd').format(now)}';
+      final existingStepEntries =
+          _allActivities
+              .where(
+                (a) => isSameDay(a.timestamp, now) && a.activityType == 'Marche_Auto',
+              )
+              .toList();
       final double caloriesFromSteps = steps * 0.04;
-      if (existingStepEntry != null) {
-        final updatedEntry = ActivityEntry(
-          id: existingStepEntry.id,
-          description: 'Marche quotidienne ($steps pas)',
-          caloriesBurned: caloriesFromSteps,
-          duration: Duration(minutes: (steps / 100).round()),
-          activityType: 'Marche_Auto',
-          timestamp: DateTime.now(),
-          isAiEstimated: false,
-          steps: steps,
-        );
-        await _firestoreService.setDocument(
-          'activities',
-          existingStepEntry.id,
-          updatedEntry,
-          ActivityEntry.fromFirestore,
-          (e) => e.toFirestore(),
-        );
-        await _loadActivities();
-        return;
-      }
-
-      final stepActivity = ActivityEntry(
+      final updatedEntry = ActivityEntry(
+        id: deterministicId,
         description: 'Marche quotidienne ($steps pas)',
         caloriesBurned: caloriesFromSteps,
         duration: Duration(minutes: (steps / 100).round()),
         activityType: 'Marche_Auto',
-        timestamp: DateTime.now(),
+        timestamp: now,
         isAiEstimated: false,
         steps: steps,
       );
-      await _firestoreService.addDocument(
+      await _firestoreService.setDocument(
         'activities',
-        stepActivity,
+        deterministicId,
+        updatedEntry,
+        ActivityEntry.fromFirestore,
         (e) => e.toFirestore(),
       );
+      // Nettoyer d'éventuels anciens doublons UUID du jour
+      for (final dup in existingStepEntries) {
+        if (dup.id != deterministicId) {
+          try {
+            await _firestoreService.deleteDocument(
+              'activities',
+              dup.id,
+              ActivityEntry.fromFirestore,
+              (e) => e.toFirestore(),
+            );
+          } catch (_) {}
+        }
+      }
       await _loadActivities();
     } catch (e) {
       debugPrint('Erreur sauvegarde pas Marche_Auto: $e');
+    } finally {
+      _isPersistingSteps = false;
     }
   }
 
@@ -2814,6 +2929,9 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       (e) => e.toFirestore(),
     );
     await _loadWaterEntries();
+    if (_dashboardActiveMonth != null) {
+      await _loadMonthData(_dashboardActiveMonth!);
+    }
     await _checkBadges();
     _publishRankingStats();
     if (mounted)
@@ -2836,7 +2954,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       MaterialPageRoute(builder: (context) => const ScannerPage()),
     );
 
-    if (scannedBarcodes == null || scannedBarcodes.isEmpty) return;
+    if (scannedBarcodes == null || scannedBarcodes.isEmpty || !mounted) return;
 
     // 2. Si un seul produit a été scanné, comportement classique
     // Les utilisateurs Free peuvent scanner librement (données OpenFoodFacts sans appel IA).
@@ -3284,6 +3402,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
               addWaterEntry: _addWaterEntry,
               onScanProduct: _handleScanProduct,
               onMonthChanged: (selectedMonth) async {
+                _dashboardActiveMonth = selectedMonth;
                 await _loadMonthData(selectedMonth);
               },
               onViewScanHistory: () {
@@ -3485,6 +3604,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
               addWaterEntry: _addWaterEntry,
               onScanProduct: _handleScanProduct,
               onMonthChanged: (selectedMonth) async {
+                _dashboardActiveMonth = selectedMonth;
                 await _loadMonthData(selectedMonth);
               },
               onViewScanHistory: () {
@@ -3562,6 +3682,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
               scannedProducts: _allScannedProducts,
               deleteScannedProduct: _deleteScannedProduct,
               onRescanProduct: _handleScanProduct,
+              addFoodEntry: _addFoodEntry,
               isPremiumUser: _isPremium,
               usageTrackerService: _usageTrackerService,
             ),
@@ -3675,6 +3796,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
 
   Future<void> _runPostStartupTasks() async {
     try {
+      await _subscriptionService.syncUser();
       final isPrem = await _subscriptionService.getIsPremium();
       if (mounted && isPrem != _isPremium) {
         setState(() => _isPremium = isPrem);
@@ -3728,7 +3850,18 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
       }
 
       if (loadedTabs.isEmpty) {
-        _userTabs = _getDefaultTabs();
+        _userTabs =
+            _getDefaultTabs()
+                .map(
+                  (tab) => UserTab(
+                    id: tab.id,
+                    title: tab.title,
+                    icon: tab.icon,
+                    builder: _availableTabBuilders[tab.id] ?? tab.builder,
+                    isVisible: tab.isVisible,
+                  ),
+                )
+                .toList();
         try {
           await _saveUserTabs();
         } catch (e) {
@@ -3743,12 +3876,13 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
         List<UserTab> finalTabs = [];
         for (var loadedTab in loadedTabs) {
           if (defaultTabMap.containsKey(loadedTab.id)) {
+            final defTab = defaultTabMap[loadedTab.id]!;
             finalTabs.add(
               UserTab(
                 id: loadedTab.id,
-                title: defaultTabMap[loadedTab.id]!.title,
-                icon: defaultTabMap[loadedTab.id]!.icon,
-                builder: defaultTabMap[loadedTab.id]!.builder,
+                title: defTab.title,
+                icon: defTab.icon,
+                builder: _availableTabBuilders[loadedTab.id] ?? defTab.builder,
                 isVisible: loadedTab.isVisible,
               ),
             );
@@ -3756,7 +3890,15 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
           }
         }
         finalTabs.addAll(
-          defaultTabMap.values.map((tab) => tab.copyWith(isVisible: true)),
+          defaultTabMap.values.map(
+            (tab) => UserTab(
+              id: tab.id,
+              title: tab.title,
+              icon: tab.icon,
+              builder: _availableTabBuilders[tab.id] ?? tab.builder,
+              isVisible: true,
+            ),
+          ),
         );
 
         _userTabs = finalTabs;
@@ -3948,10 +4090,12 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
   }
 
   Future<void> _onUserProfileUpdated() async {
+    if (!mounted) return;
     setState(() {
       _tabsLoading = true;
     });
     await _initializeAppData();
+    if (!mounted) return;
     setState(() {
       _tabsLoading = false;
     });
@@ -3990,6 +4134,15 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
           leading: IconButton(
             icon: const Icon(Icons.person),
             onPressed: () async {
+              final profile = _userProfile;
+              if (profile == null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Chargement du profil en cours...'),
+                  ),
+                );
+                return;
+              }
               await Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -3998,7 +4151,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
                         userId: widget.userId,
                         firestoreService: _firestoreService,
                         onProfileUpdated: _onUserProfileUpdated,
-                        initialProfile: _userProfile!,
+                        initialProfile: profile,
                         initialGoals: _currentGoals,
                         allWeightEntries: _allWeightEntries,
                         isPremiumUser: _isPremium,
@@ -4075,6 +4228,15 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
             ),
             tooltip: AppLocalizations.of(context)!.profileTitle,
             onPressed: () async {
+              final profile = _userProfile;
+              if (profile == null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Chargement du profil en cours...'),
+                  ),
+                );
+                return;
+              }
               await Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -4083,7 +4245,7 @@ class _MyAppTabsWrapperState extends State<MyAppTabsWrapper>
                         userId: widget.userId,
                         firestoreService: _firestoreService,
                         onProfileUpdated: _onUserProfileUpdated,
-                        initialProfile: _userProfile!,
+                        initialProfile: profile,
                         initialGoals: _currentGoals,
                         allWeightEntries: _allWeightEntries,
                         isPremiumUser: _isPremium,
@@ -4742,7 +4904,7 @@ class _DashboardTabState extends State<DashboardTab>
           lastDate.month == now.month &&
           lastDate.day == now.day) {
         final String? challengeJson = prefs.getString('daily_challenge_result');
-        if (challengeJson != null) {
+        if (challengeJson != null && mounted) {
           setState(() {
             _dailyChallengeResult = json.decode(challengeJson);
             _isDailyChallengeCompleted =
@@ -4926,12 +5088,19 @@ class _DashboardTabState extends State<DashboardTab>
       final weeksNeeded = (weightToLose / weeklyChangeRate.abs()).ceil();
       return "Atteint dans env. $weeksNeeded sem.";
     } else if (goalType == 'gain') {
-      final double targetWeight = widget.currentGoals.targetWeight;
-      final double muscleToGain =
-          widget.currentGoals.targetMuscleGain != null
-              ? (widget.currentGoals.targetMuscleGain! -
-                  (currentWeight - widget.userProfile!.weight))
-              : (targetWeight - currentWeight);
+      final activeGoal = widget.userProfile!.goalHistory.lastWhereOrNull(
+        (g) => g.status == GoalStatus.inProgress && g.goalType == 'gain',
+      );
+      final double targetWeight =
+          widget.currentGoals.targetWeight > 0
+              ? widget.currentGoals.targetWeight
+              : (activeGoal?.targetWeight ??
+                  (activeGoal != null &&
+                          widget.currentGoals.targetMuscleGain != null
+                      ? activeGoal.startWeight +
+                          widget.currentGoals.targetMuscleGain!
+                      : currentWeight));
+      final double muscleToGain = targetWeight - currentWeight;
       if (muscleToGain <= 0) return "Objectif atteint !";
       if (weeklyChangeRate <= 0) return "Rythme insuffisant";
       final weeksNeeded = (muscleToGain / weeklyChangeRate.abs()).ceil();
@@ -5090,8 +5259,9 @@ class _DashboardTabState extends State<DashboardTab>
   }
 
   Map<String, dynamic> _getAILifestyleScore() {
-    // Si une véritable analyse IA globale est disponible, on l'utilise
-    if (_globalAiAnalysisResult != null) {
+    // Si une véritable analyse IA globale du jour est disponible et qu'on consulte aujourd'hui
+    if (_globalAiAnalysisResult != null &&
+        (_selectedDay == null || isSameDay(_selectedDay, DateTime.now()))) {
       return {
         'hasData': true,
         'score':
@@ -5191,6 +5361,7 @@ class _DashboardTabState extends State<DashboardTab>
       );
 
       final activeFast = await _getActiveFastingData();
+      if (!mounted) return;
       final String fastingStateStr =
           activeFast != null
               ? "En cours jusqu'à ${DateFormat('HH:mm').format(activeFast['endTime'] as DateTime)}"
@@ -5226,9 +5397,11 @@ class _DashboardTabState extends State<DashboardTab>
       );
 
       if (result != null) {
-        setState(() {
-          _globalAiAnalysisResult = result;
-        });
+        if (mounted) {
+          setState(() {
+            _globalAiAnalysisResult = result;
+          });
+        }
         await _saveGlobalAiAnalysis(result);
       } else {
         throw Exception('Réponse IA vide');
@@ -5304,10 +5477,12 @@ class _DashboardTabState extends State<DashboardTab>
       );
 
       if (result != null) {
-        setState(() {
-          _dailyChallengeResult = result;
-          _isDailyChallengeCompleted = false;
-        });
+        if (mounted) {
+          setState(() {
+            _dailyChallengeResult = result;
+            _isDailyChallengeCompleted = false;
+          });
+        }
         await _saveDailyChallengeState();
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -6280,7 +6455,8 @@ class _DashboardTabState extends State<DashboardTab>
     int goal,
   ) {
     final loc = AppLocalizations.of(context);
-    final percentage = (goal > 0) ? (current / goal).clamp(0.0, 1.0) : 0.0;
+    final rawPercentage = (goal > 0) ? (current / goal) : 0.0;
+    final percentage = rawPercentage.clamp(0.0, 1.0);
     return Card(
       elevation: 4.0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.0)),
@@ -6304,7 +6480,7 @@ class _DashboardTabState extends State<DashboardTab>
                     strokeWidth: 12,
                     backgroundColor: Colors.grey.shade300,
                     valueColor: AlwaysStoppedAnimation<Color>(
-                      percentage > 1.0
+                      rawPercentage > 1.0
                           ? Colors.red.shade600
                           : Colors.green.shade600,
                     ),
@@ -6959,6 +7135,12 @@ class _ActivitiesTabState extends State<ActivitiesTab>
   bool _isWorkoutLoading = false;
   bool _isActivityAiLoading = false;
 
+  @override
+  void dispose() {
+    _promptController.dispose();
+    super.dispose();
+  }
+
   // Calcule le début de la semaine (Lundi minuit)
   DateTime get _startOfWeek {
     final now = DateTime.now();
@@ -7005,6 +7187,7 @@ class _ActivitiesTabState extends State<ActivitiesTab>
       }
     }
 
+    if (!mounted) return;
     setState(() => _isActivityAiLoading = true);
 
     final userText = _promptController.text.trim();
@@ -7042,6 +7225,7 @@ class _ActivitiesTabState extends State<ActivitiesTab>
       );
 
       if (result != null) {
+        if (!mounted) return;
         final lowerInput = userText.toLowerCase();
         String activityName =
             result['activity_name']?.toString().trim() ??
@@ -7353,7 +7537,10 @@ class _ActivitiesTabState extends State<ActivitiesTab>
                         calController.text,
                       );
 
-                      if (descController.text.isNotEmpty && duration != null) {
+                      if (descController.text.trim().isNotEmpty &&
+                          duration != null &&
+                          duration > 0 &&
+                          (calories == null || calories >= 0)) {
                         if (calories == null) {
                           double met = 5.0; // Moyenne
                           if (intensity == 'Faible') {
@@ -7461,10 +7648,10 @@ class _ActivitiesTabState extends State<ActivitiesTab>
             .where((a) => isSameDay(a.timestamp, _selectedDate))
             .toList();
     final weeklyGoal = widget.currentGoals.weeklyEnergyExpenditureGoal ?? 2500;
-    final weeklyProgress = (_caloriesBurnedThisWeek / weeklyGoal).clamp(
-      0.0,
-      1.0,
-    );
+    final weeklyProgress =
+        weeklyGoal > 0
+            ? (_caloriesBurnedThisWeek / weeklyGoal).clamp(0.0, 1.0)
+            : 0.0;
 
     final theme = Theme.of(context);
     return Scaffold(
@@ -8171,12 +8358,17 @@ class _EvolutionTabState extends State<EvolutionTab>
   void initState() {
     super.initState();
     _selectedDate = DateTime.now();
-    _currentWeightInput =
-        widget.allWeightEntries.isNotEmpty
-            ? widget.allWeightEntries.last.weight
-            : (widget.userProfile?.weight ?? 70.0);
+    if (widget.allWeightEntries.isNotEmpty) {
+      final sorted = List<WeightEntry>.from(widget.allWeightEntries)
+        ..sort((a, b) => a.date.compareTo(b.date));
+      _currentWeightInput = sorted.last.weight;
+    } else {
+      _currentWeightInput = widget.userProfile?.weight ?? 70.0;
+    }
     _loadProgressPhotosFromFirestore();
-    _updateProjections();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _updateProjections();
+    });
   }
 
   Future<void> _loadProgressPhotosFromFirestore() async {
@@ -8345,6 +8537,7 @@ class _EvolutionTabState extends State<EvolutionTab>
       }
     }
 
+    if (!mounted) return;
     setState(() => _isAiAnalyzing = true);
 
     final sortedEntries = List<WeightEntry>.from(widget.allWeightEntries)
@@ -8986,7 +9179,11 @@ class _EvolutionTabState extends State<EvolutionTab>
                                   }
                                   if (mounted) {
                                     setState(
-                                      () => _progressPhotos.removeAt(index),
+                                      () => _progressPhotos.removeWhere(
+                                        (p) =>
+                                            p.imageUrl == photo.imageUrl &&
+                                            p.date == photo.date,
+                                      ),
                                     );
                                   }
                                 } catch (e) {
@@ -9815,9 +10012,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       'energy-kcal',
     ]) {
       final v = nutriments[key];
-      if (v != null) {
-        final parsed = safeParseDouble(v);
-        if (parsed >= 0) return parsed;
+      if (v != null && v.toString().trim().isNotEmpty) {
+        final parsed = parseLocalizedDouble(v.toString());
+        if (parsed != null && parsed >= 0) return parsed;
       }
     }
     for (final kjKey in ['energy-kj_100g', 'energy_100g', 'energy']) {
@@ -9957,14 +10154,25 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           );
           final double initialGrams = parsedServing > 0 ? parsedServing : 100.0;
 
+          if (!mounted) return;
           setState(() {
             _productName = productName;
-            _nutriScore = product['nutriscore_grade']?.toUpperCase() ?? 'N/A';
-            _nutriments = product['nutriments'];
+            _nutriScore =
+                product['nutriscore_grade']?.toString().toUpperCase() ?? 'N/A';
+            _nutriments =
+                product['nutriments'] is Map
+                    ? Map<String, dynamic>.from(product['nutriments'] as Map)
+                    : null;
             _productCategory = productCategory;
-            _ecoscoreData = product['ecoscore_data'];
-            _ecoScoreGrade = product['ecoscore_grade']?.toUpperCase();
-            _ecoScoreValue = (product['ecoscore_score'] as num?)?.toDouble();
+            _ecoscoreData =
+                product['ecoscore_data'] is Map
+                    ? Map<String, dynamic>.from(product['ecoscore_data'] as Map)
+                    : null;
+            _ecoScoreGrade =
+                product['ecoscore_grade']?.toString().toUpperCase();
+            _ecoScoreValue = parseLocalizedDouble(
+              product['ecoscore_score']?.toString(),
+            );
             _imageUrl = product['image_front_url'];
             _additivesTags = product['additives_tags'];
             _servingQuantity = parsedServing > 0 ? parsedServing : null;
@@ -9989,6 +10197,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 'categories': product['categories'],
                 'categories_tags': product['categories_tags'],
                 'ecoscore_data': product['ecoscore_data'],
+                'ecoscore_grade': product['ecoscore_grade'],
+                'nutriscore_grade': product['nutriscore_grade'],
               },
             ),
           );
@@ -10058,25 +10268,33 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             });
           }
         } else {
-          setState(
-            () => _errorMessage = AppLocalizations.of(context)!.scanNotFound,
-          );
+          if (mounted) {
+            setState(
+              () => _errorMessage = AppLocalizations.of(context)!.scanNotFound,
+            );
+          }
         }
       } else {
-        setState(
-          () =>
-              _errorMessage =
-                  AppLocalizations.of(context)!.commonServerConnectionError,
-        );
+        if (mounted) {
+          setState(
+            () =>
+                _errorMessage =
+                    AppLocalizations.of(context)!.commonServerConnectionError,
+          );
+        }
       }
     } catch (e) {
-      setState(() => _errorMessage = 'Une erreur est survenue : $e');
+      if (mounted) {
+        setState(() => _errorMessage = 'Une erreur est survenue : $e');
+      }
     } finally {
-      setState(() {
-        _isProcessing = false;
-        _isAiAnalyzing = false;
-        if (_errorMessage != null) _productName = null;
-      });
+      if (mounted) {
+        setState(() {
+          _isProcessing = false;
+          _isAiAnalyzing = false;
+          if (_errorMessage != null) _productName = null;
+        });
+      }
     }
   }
 
@@ -10512,7 +10730,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     }
 
     if (mounted) {
-      setState(() => _isAiAnalyzing = true);
+      if (!mounted) return;
+    setState(() => _isAiAnalyzing = true);
     }
 
     final String ingredientsList =
@@ -11504,11 +11723,11 @@ class _CaloriesTabState extends State<CaloriesTab>
       );
       if (result != null) {
         return {
-          'name': result['food_name'] ?? 'Repas estimé',
-          'calories': result['calories'] ?? 0,
-          'proteins': (result['proteins'] as num?)?.toDouble() ?? 0.0,
-          'carbs': (result['carbs'] as num?)?.toDouble() ?? 0.0,
-          'fats': (result['fats'] as num?)?.toDouble() ?? 0.0,
+          'name': result['food_name']?.toString() ?? 'Repas estimé',
+          'calories': safeParseInt(result['calories']),
+          'proteins': safeParseDouble(result['proteins']),
+          'carbs': safeParseDouble(result['carbs']),
+          'fats': safeParseDouble(result['fats']),
         };
       }
     } on FirebaseFunctionsException catch (e) {
@@ -11762,6 +11981,7 @@ class _CaloriesTabState extends State<CaloriesTab>
     }
 
     // 4. Estimation par IA (pour les aliments non trouvés ou les ingrédients sans code-barres)
+    if (!mounted) return;
     setState(() => _isFoodAiLoading = true);
     try {
       final result = await _estimateCaloriesFromApi(input, isImage: isPhoto);
@@ -13430,31 +13650,34 @@ class _FastingTabState extends State<FastingTab>
   Future<void> _loadActiveFastingStateFromPrefs() async {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
-    setState(() {
-      _isFastingActive = prefs.getBool('isFastingActive') ?? false;
-      if (_isFastingActive) {
-        final startTimeMillis = prefs.getInt('fastStartTime');
-        final targetSeconds = prefs.getInt('targetDurationForActiveFast');
-        _activePlanId = prefs.getString('activePlanId');
+    final bool savedActive = prefs.getBool('isFastingActive') ?? false;
+    final int? startTimeMillis = prefs.getInt('fastStartTime');
+    final int? targetSeconds = prefs.getInt('targetDurationForActiveFast');
+    final String? savedPlanId = prefs.getString('activePlanId');
 
-        if (startTimeMillis != null && targetSeconds != null) {
-          _fastStartTime = DateTime.fromMillisecondsSinceEpoch(startTimeMillis);
-          _targetDurationForActiveFast = Duration(seconds: targetSeconds);
-          activeFastingNotifier.value = FastingSession(
-            startTime: _fastStartTime!,
-            endTime: _fastStartTime!.add(_targetDurationForActiveFast),
-            duration: _targetDurationForActiveFast,
-            targetDuration: _targetDurationForActiveFast,
-            notes: 'Plan: ${_activePlanId ?? "Ad-hoc"}',
-          );
-          _startTimer();
-          SL.notificationService.showOngoingFastingNotification(
-            startTime: _fastStartTime!,
-            targetDuration: _targetDurationForActiveFast,
-          );
-        } else {
-          _stopFast(saveSession: false, wasCancelled: true);
-        }
+    if (savedActive && (startTimeMillis == null || targetSeconds == null)) {
+      _stopFast(saveSession: false, wasCancelled: true);
+      return;
+    }
+
+    setState(() {
+      _isFastingActive = savedActive;
+      if (_isFastingActive && startTimeMillis != null && targetSeconds != null) {
+        _activePlanId = savedPlanId;
+        _fastStartTime = DateTime.fromMillisecondsSinceEpoch(startTimeMillis);
+        _targetDurationForActiveFast = Duration(seconds: targetSeconds);
+        activeFastingNotifier.value = FastingSession(
+          startTime: _fastStartTime!,
+          endTime: _fastStartTime!.add(_targetDurationForActiveFast),
+          duration: _targetDurationForActiveFast,
+          targetDuration: _targetDurationForActiveFast,
+          notes: 'Plan: ${_activePlanId ?? "Ad-hoc"}',
+        );
+        _startTimer();
+        SL.notificationService.showOngoingFastingNotification(
+          startTime: _fastStartTime!,
+          targetDuration: _targetDurationForActiveFast,
+        );
       } else {
         activeFastingNotifier.value = null;
       }
@@ -13581,21 +13804,50 @@ class _FastingTabState extends State<FastingTab>
   }
 
   Future<void> _updateProgramOnFastCompletion(FastingSession session) async {
-    if (_currentMonthProgram == null) return;
+    final userId = widget.firestoreService.userId;
+    final sessionMonthId = DateFormat('yyyy-MM').format(session.startTime);
+    final focusedMonthId = DateFormat('yyyy-MM').format(_focusedDay);
 
-    final entryIndex = _currentMonthProgram!.entries.indexWhere(
+    MonthlyFastingProgram? targetProgram;
+    final bool isSameFocusedMonth =
+        _currentMonthProgram != null && sessionMonthId == focusedMonthId;
+    if (isSameFocusedMonth) {
+      targetProgram = _currentMonthProgram;
+    } else if (userId != null) {
+      final doc =
+          await FirebaseFirestore.instance
+              .collection('users')
+              .doc(userId)
+              .collection('fastingPrograms')
+              .doc(sessionMonthId)
+              .get();
+      if (doc.exists && doc.data() != null) {
+        targetProgram = MonthlyFastingProgram.fromFirestore(
+          doc.data()!,
+          doc.id,
+        );
+      } else {
+        targetProgram = MonthlyFastingProgram(
+          id: sessionMonthId,
+          entries: [],
+        );
+      }
+    }
+    if (targetProgram == null) return;
+
+    final entryIndex = targetProgram.entries.indexWhere(
       (e) => isSameDay(e.date, session.startTime),
     );
 
     if (entryIndex != -1) {
-      final entry = _currentMonthProgram!.entries[entryIndex];
+      final entry = targetProgram.entries[entryIndex];
       entry.actualSessionId = session.id;
       entry.status =
           session.duration >= entry.targetDuration
               ? FastingStatus.completedSuccess
               : FastingStatus.completedPartial;
     } else {
-      _currentMonthProgram!.entries.add(
+      targetProgram.entries.add(
         FastingProgramEntry(
           date: session.startTime,
           targetDuration: session.targetDuration ?? session.duration,
@@ -13606,42 +13858,58 @@ class _FastingTabState extends State<FastingTab>
       );
     }
 
-    if (widget.firestoreService.userId != null) {
-      final monthId = DateFormat('yyyy-MM').format(_focusedDay);
+    if (userId != null) {
       await FirebaseFirestore.instance
           .collection('users')
-          .doc(widget.firestoreService.userId)
+          .doc(userId)
           .collection('fastingPrograms')
-          .doc(monthId)
-          .set(_currentMonthProgram!.toFirestore());
+          .doc(sessionMonthId)
+          .set(targetProgram.toFirestore());
     }
     if (mounted) setState(() {});
   }
 
   /// Ajoute un jeûne ad-hoc à la date donnée dans le programme.
   Future<void> _addFastingToProgram(FastingPlan plan, DateTime date) async {
-    if (_currentMonthProgram == null) return;
+    final userId = widget.firestoreService.userId;
+    final targetMonthId = DateFormat('yyyy-MM').format(date);
+    final focusedMonthId = DateFormat('yyyy-MM').format(_focusedDay);
+    final normalizedDate = DateTime(date.year, date.month, date.day);
 
     final newEntry = FastingProgramEntry(
-      date: DateTime(date.year, date.month, date.day),
+      date: normalizedDate,
       targetDuration: plan.fastingDuration,
       planId: plan.id,
       status: FastingStatus.scheduled,
     );
 
-    setState(() {
-      _currentMonthProgram!.entries.add(newEntry);
-      _currentMonthProgram!.entries.sort((a, b) => a.date.compareTo(b.date));
-    });
-
-    if (widget.firestoreService.userId != null) {
-      final monthId = DateFormat('yyyy-MM').format(date);
-      await FirebaseFirestore.instance
+    if (_currentMonthProgram != null && targetMonthId == focusedMonthId) {
+      setState(() {
+        _currentMonthProgram!.entries.add(newEntry);
+        _currentMonthProgram!.entries.sort((a, b) => a.date.compareTo(b.date));
+      });
+      if (userId != null) {
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(userId)
+            .collection('fastingPrograms')
+            .doc(targetMonthId)
+            .set(_currentMonthProgram!.toFirestore());
+      }
+    } else if (userId != null) {
+      final docRef = FirebaseFirestore.instance
           .collection('users')
-          .doc(widget.firestoreService.userId)
+          .doc(userId)
           .collection('fastingPrograms')
-          .doc(monthId)
-          .set(_currentMonthProgram!.toFirestore());
+          .doc(targetMonthId);
+      final doc = await docRef.get();
+      final otherProgram =
+          (doc.exists && doc.data() != null)
+              ? MonthlyFastingProgram.fromFirestore(doc.data()!, doc.id)
+              : MonthlyFastingProgram(id: targetMonthId, entries: []);
+      otherProgram.entries.add(newEntry);
+      otherProgram.entries.sort((a, b) => a.date.compareTo(b.date));
+      await docRef.set(otherProgram.toFirestore());
     }
 
     if (mounted) {
@@ -13781,12 +14049,15 @@ class _FastingTabState extends State<FastingTab>
               (p) => p.id == entryForSelectedDay.planId,
             )
             : null;
-    final bool isPastDay = _selectedDay.isBefore(
-      DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day),
+    final now = DateTime.now();
+    final todayDate = DateTime(now.year, now.month, now.day);
+    final selectedDateOnly = DateTime(
+      _selectedDay.year,
+      _selectedDay.month,
+      _selectedDay.day,
     );
-    final bool isFutureDay = _selectedDay.isAfter(
-      DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day),
-    );
+    final bool isPastDay = selectedDateOnly.isBefore(todayDate);
+    final bool isFutureDay = selectedDateOnly.isAfter(todayDate);
 
     return Card(
       elevation: 2,
@@ -14603,6 +14874,7 @@ class ScanHistoryTab extends StatefulWidget {
   final List<ScannedProduct> scannedProducts;
   final Function(String) deleteScannedProduct;
   final Function(String barcode) onRescanProduct;
+  final Function(FoodEntry)? addFoodEntry;
   final bool isPremiumUser;
   final UsageTrackerService usageTrackerService;
 
@@ -14611,6 +14883,7 @@ class ScanHistoryTab extends StatefulWidget {
     required this.scannedProducts,
     required this.deleteScannedProduct,
     required this.onRescanProduct,
+    this.addFoodEntry,
     required this.isPremiumUser,
     required this.usageTrackerService,
   });
@@ -14649,7 +14922,8 @@ class _ScanHistoryTabState extends State<ScanHistoryTab> {
                                 (context) => ProductDetailPage(
                                   barcode: product.barcode,
                                   onProductScanned: (p) => {},
-                                  onAddFoodEntry: (e) => {},
+                                  onAddFoodEntry:
+                                      (e) => widget.addFoodEntry?.call(e),
                                   isPremiumUser: widget.isPremiumUser,
                                   usageTrackerService:
                                       widget.usageTrackerService,
@@ -16018,7 +16292,14 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                         children: [
                           DropdownButtonFormField<String>(
                             isExpanded: true,
-                            value: _editableGoals.weightGoalType,
+                            value:
+                                goalTypeItems.any(
+                                      (item) =>
+                                          item.value ==
+                                          _editableGoals.weightGoalType,
+                                    )
+                                    ? _editableGoals.weightGoalType
+                                    : 'maintain',
                             decoration: InputDecoration(
                               labelText:
                                   AppLocalizations.of(
@@ -16515,6 +16796,12 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     final passwordController = TextEditingController();
     String reauthError = '';
     bool isReauthing = false;
+    final currentUser = FirebaseAuth.instance.currentUser;
+    final providerIds =
+        currentUser?.providerData.map((p) => p.providerId).toList() ?? [];
+    final bool isPasswordProvider = providerIds.contains('password');
+    final bool isGoogleProvider = providerIds.contains('google.com');
+    final bool isAppleProvider = providerIds.contains('apple.com');
 
     showDialog(
       context: parentContext,
@@ -16525,8 +16812,8 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                 (dialogCtx, setModalState) => AlertDialog(
                   title: Row(
                     children: [
-                      Icon(Icons.lock_outline, color: Colors.amber),
-                      SizedBox(width: 8),
+                      const Icon(Icons.lock_outline, color: Colors.amber),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           AppLocalizations.of(
@@ -16544,18 +16831,20 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                         AppLocalizations.of(
                           context,
                         )!.profileDeleteAccountReauth,
-                        style: TextStyle(fontSize: 13),
+                        style: const TextStyle(fontSize: 13),
                       ),
-                      const SizedBox(height: 16),
-                      TextField(
-                        controller: passwordController,
-                        obscureText: true,
-                        decoration: InputDecoration(
-                          labelText: AppLocalizations.of(context)!.password,
-                          border: OutlineInputBorder(),
-                          prefixIcon: Icon(Icons.key),
+                      if (isPasswordProvider) ...[
+                        const SizedBox(height: 16),
+                        TextField(
+                          controller: passwordController,
+                          obscureText: true,
+                          decoration: InputDecoration(
+                            labelText: AppLocalizations.of(context)!.password,
+                            border: const OutlineInputBorder(),
+                            prefixIcon: const Icon(Icons.key),
+                          ),
                         ),
-                      ),
+                      ],
                       if (reauthError.isNotEmpty) ...[
                         const SizedBox(height: 8),
                         Text(
@@ -16578,8 +16867,8 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                           isReauthing
                               ? null
                               : () async {
-                                final pwd = passwordController.text.trim();
-                                if (pwd.isEmpty) {
+                                if (isPasswordProvider &&
+                                    passwordController.text.trim().isEmpty) {
                                   setModalState(
                                     () =>
                                         reauthError =
@@ -16594,61 +16883,132 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                                   reauthError = '';
                                 });
 
+                                bool reauthSucceeded = false;
                                 try {
                                   final user =
                                       FirebaseAuth.instance.currentUser;
-                                  if (user != null && user.email != null) {
-                                    final cred = EmailAuthProvider.credential(
-                                      email: user.email!,
-                                      password: pwd,
-                                    );
-                                    await user.reauthenticateWithCredential(
-                                      cred,
-                                    );
-                                    await user.reload();
-                                    if (!ctx.mounted) return;
-                                    Navigator.pop(
-                                      ctx,
-                                    ); // Ferme la boîte de dialogue de ré-authentification
-
-                                    // Poursuite de la suppression définitive
-                                    setState(() => _isLoading = true);
-                                    await widget.firestoreService
-                                        .deleteEntireUserAccount(
-                                          skipFreshnessCheck: true,
+                                  if (user != null) {
+                                    if (isPasswordProvider &&
+                                        user.email != null) {
+                                      final cred = EmailAuthProvider.credential(
+                                        email: user.email!,
+                                        password:
+                                            passwordController.text.trim(),
+                                      );
+                                      await user.reauthenticateWithCredential(
+                                        cred,
+                                      );
+                                    } else if (isGoogleProvider) {
+                                      if (kIsWeb) {
+                                        await user.reauthenticateWithPopup(
+                                          GoogleAuthProvider(),
                                         );
-                                    if (parentContext.mounted) {
-                                      Navigator.of(
-                                        parentContext,
-                                      ).pushAndRemoveUntil(
-                                        MaterialPageRoute(
-                                          builder: (_) => const AuthWrapper(),
-                                        ),
-                                        (route) => false,
+                                      } else {
+                                        if (!AuthService._googleInitialized) {
+                                          await GoogleSignIn.instance.initialize(
+                                            serverClientId:
+                                                AuthService
+                                                        .googleServerClientId
+                                                        .isEmpty
+                                                    ? null
+                                                    : AuthService
+                                                        .googleServerClientId,
+                                          );
+                                          AuthService._googleInitialized = true;
+                                        }
+                                        final account =
+                                            await GoogleSignIn.instance
+                                                .authenticate();
+                                        final idToken =
+                                            account.authentication.idToken;
+                                        final cred =
+                                            GoogleAuthProvider.credential(
+                                              idToken: idToken,
+                                            );
+                                        await user.reauthenticateWithCredential(
+                                          cred,
+                                        );
+                                      }
+                                    } else if (isAppleProvider) {
+                                      final appleProvider = AppleAuthProvider()
+                                        ..addScope('email')
+                                        ..addScope('name');
+                                      await user.reauthenticateWithProvider(
+                                        appleProvider,
                                       );
                                     }
+                                    await user.reload();
+                                    reauthSucceeded = true;
                                   }
                                 } on FirebaseAuthException catch (e) {
-                                  setModalState(() {
-                                    isReauthing = false;
-                                    reauthError =
-                                        e.code == 'wrong-password' ||
-                                                e.code == 'invalid-credential'
-                                            ? AppLocalizations.of(
-                                              context,
-                                            )!.profilePasswordIncorrect
-                                            : (e.message ??
-                                                AppLocalizations.of(
-                                                  context,
-                                                )!.commonAuthError);
-                                  });
+                                  if (dialogCtx.mounted) {
+                                    setModalState(() {
+                                      isReauthing = false;
+                                      reauthError =
+                                          e.code == 'wrong-password' ||
+                                                  e.code == 'invalid-credential'
+                                              ? AppLocalizations.of(
+                                                context,
+                                              )!.profilePasswordIncorrect
+                                              : (e.message ??
+                                                  AppLocalizations.of(
+                                                    context,
+                                                  )!.commonAuthError);
+                                    });
+                                  }
+                                  return;
                                 } catch (e) {
-                                  setModalState(() {
-                                    isReauthing = false;
-                                    reauthError = AppLocalizations.of(
-                                      context,
-                                    )!.commonErrorWithDetails(e.toString());
-                                  });
+                                  if (dialogCtx.mounted) {
+                                    setModalState(() {
+                                      isReauthing = false;
+                                      reauthError = AppLocalizations.of(
+                                        context,
+                                      )!.commonErrorWithDetails(e.toString());
+                                    });
+                                  }
+                                  return;
+                                }
+
+                                if (!reauthSucceeded) return;
+                                if (ctx.mounted) {
+                                  Navigator.pop(ctx);
+                                }
+
+                                // Poursuite de la suppression définitive hors du dialog
+                                if (mounted) {
+                                  setState(() => _isLoading = true);
+                                }
+                                try {
+                                  await widget.firestoreService
+                                      .deleteEntireUserAccount(
+                                        skipFreshnessCheck: true,
+                                      );
+                                  if (parentContext.mounted) {
+                                    Navigator.of(
+                                      parentContext,
+                                    ).pushAndRemoveUntil(
+                                      MaterialPageRoute(
+                                        builder: (_) => const AuthWrapper(),
+                                      ),
+                                      (route) => false,
+                                    );
+                                  }
+                                } catch (e) {
+                                  if (mounted) {
+                                    setState(() => _isLoading = false);
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          AppLocalizations.of(
+                                            context,
+                                          )!.commonErrorWithDetails(
+                                            e.toString(),
+                                          ),
+                                        ),
+                                        backgroundColor: Colors.red,
+                                      ),
+                                    );
+                                  }
                                 }
                               },
                       style: ElevatedButton.styleFrom(
@@ -16672,7 +17032,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   ],
                 ),
           ),
-    );
+    ).whenComplete(passwordController.dispose);
   }
 
   void _confirmDeleteAccount(BuildContext context) {
@@ -16992,6 +17352,7 @@ class _GoalsTabState extends State<GoalsTab> {
       }
     }
 
+    if (!mounted) return;
     setState(() => _isGoalAiLoading = true);
 
     final p = widget.userProfile;
@@ -17031,23 +17392,31 @@ class _GoalsTabState extends State<GoalsTab> {
       );
 
       if (result != null) {
+        if (!mounted) return;
         setState(() {
           final String goal = (result['goal'] ?? 'maintain').toString();
           _editableGoals.weightGoalType =
               (['lose', 'gain', 'maintain'].contains(goal)) ? goal : 'maintain';
-          _editableGoals.targetWeight =
-              (result['target_weight'] as num?)?.toDouble() ?? _currentWeight;
-          _editableGoals.targetCalories =
-              ((result['target_calories'] as num?)?.round() ?? 2000).clamp(
-                1200,
-                6000,
-              );
-          _editableGoals.targetProteins =
-              (result['target_proteins'] as num?)?.toDouble() ?? 100.0;
-          _editableGoals.targetCarbs =
-              (result['target_carbs'] as num?)?.toDouble() ?? 200.0;
-          _editableGoals.targetFats =
-              (result['target_fats'] as num?)?.toDouble() ?? 70.0;
+          _editableGoals.targetWeight = safeParseDouble(
+            result['target_weight'],
+            _currentWeight,
+          );
+          _editableGoals.targetCalories = safeParseInt(
+            result['target_calories'],
+            2000,
+          ).clamp(1200, 6000);
+          _editableGoals.targetProteins = safeParseDouble(
+            result['target_proteins'],
+            100.0,
+          );
+          _editableGoals.targetCarbs = safeParseDouble(
+            result['target_carbs'],
+            200.0,
+          );
+          _editableGoals.targetFats = safeParseDouble(
+            result['target_fats'],
+            70.0,
+          );
           _syncControllersFromGoals();
         });
 
@@ -17642,9 +18011,9 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
           if (!mounted || !doc.exists) return;
           final data = doc.data() ?? {};
           setState(() {
-            _apiCallsUsed = (data['ai_api_calls'] ?? 0) as int;
-            _photoCallsUsed = (data['photo_analysis_ia'] ?? 0) as int;
-            _scanCallsUsed = (data['scan_analysis_ia'] ?? 0) as int;
+            _apiCallsUsed = (data['ai_api_calls'] as num?)?.toInt() ?? 0;
+            _photoCallsUsed = (data['photo_analysis_ia'] as num?)?.toInt() ?? 0;
+            _scanCallsUsed = (data['scan_analysis_ia'] as num?)?.toInt() ?? 0;
           });
         });
   }
@@ -17984,13 +18353,14 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
 
   Future<void> _restorePurchases(BuildContext context) async {
     try {
+      await widget.subscriptionService.syncUser();
       final customerInfo = await Purchases.restorePurchases();
       final isPremium =
           customerInfo
               .entitlements
               .all[SubscriptionService.entitlementId]
               ?.isActive ??
-          false;
+          customerInfo.entitlements.active.isNotEmpty;
 
       if (isPremium) {
         await FirebaseAuth.instance.currentUser?.getIdToken(true);
@@ -18952,7 +19322,11 @@ class IngredientAnalysisCard extends StatelessWidget {
                         ),
                         buildIngredientChip(
                           context,
-                          ing['health_score'] as int?,
+                          ing['health_score'] is num
+                              ? (ing['health_score'] as num).round()
+                              : int.tryParse(
+                                ing['health_score']?.toString() ?? '',
+                              ),
                         ),
                       ],
                     ),
@@ -19209,7 +19583,14 @@ class RecipeBuilderScreen extends StatefulWidget {
 class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
   final TextEditingController _recipeNameController = TextEditingController();
   int _portions = 1;
+  bool _isSaving = false;
   final List<FoodEntry> _ingredients = [];
+
+  @override
+  void dispose() {
+    _recipeNameController.dispose();
+    super.dispose();
+  }
 
   int get totalKcal => _ingredients.fold(0, (sum, item) => sum + item.calories);
   double get totalPro =>
@@ -19220,6 +19601,7 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
       _ingredients.fold(0.0, (sum, item) => sum + item.fats);
 
   Future<void> _saveRecipe() async {
+    if (_isSaving) return;
     if (_recipeNameController.text.trim().isEmpty || _ingredients.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -19232,36 +19614,49 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
       return;
     }
 
-    final user = FirebaseAuth.instance.currentUser;
-    if (user != null) {
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .collection('customRecipes')
-          .add({
-            'name': _recipeNameController.text.trim(),
-            'portions': _portions,
-            'calories': (totalKcal / _portions).round(),
-            'proteins': totalPro / _portions,
-            'carbs': totalCarbs / _portions,
-            'fats': totalFats / _portions,
-            'createdAt': FieldValue.serverTimestamp(),
-          });
+    setState(() => _isSaving = true);
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .collection('customRecipes')
+            .add({
+              'name': _recipeNameController.text.trim(),
+              'portions': _portions,
+              'calories': (totalKcal / _portions).round(),
+              'proteins': totalPro / _portions,
+              'carbs': totalCarbs / _portions,
+              'fats': totalFats / _portions,
+              'createdAt': FieldValue.serverTimestamp(),
+            });
+      }
+
+      if (!mounted) return;
+
+      final recipePerPortion = FoodEntry(
+        name: '🍽️ ${_recipeNameController.text.trim()} (1 portion)',
+        calories: (totalKcal / _portions).round(),
+        proteins: totalPro / _portions,
+        carbs: totalCarbs / _portions,
+        fats: totalFats / _portions,
+        timestamp: DateTime.now(),
+        source: AppLocalizations.of(context)!.caloriesCustomRecipe,
+      );
+
+      Navigator.pop(context, recipePerPortion);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isSaving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Erreur sauvegarde recette: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
-
-    if (!mounted) return;
-
-    final recipePerPortion = FoodEntry(
-      name: '🍽️ ${_recipeNameController.text} (1 portion)',
-      calories: (totalKcal / _portions).round(),
-      proteins: totalPro / _portions,
-      carbs: totalCarbs / _portions,
-      fats: totalFats / _portions,
-      timestamp: DateTime.now(),
-      source: AppLocalizations.of(context)!.caloriesCustomRecipe,
-    );
-
-    Navigator.pop(context, recipePerPortion);
   }
 
   @override
@@ -19774,9 +20169,10 @@ class _VipPaywallDialogState extends State<VipPaywallDialog> {
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
           // Barre de drag
           Container(
             width: 40,
@@ -20040,6 +20436,7 @@ class _VipPaywallDialogState extends State<VipPaywallDialog> {
             ],
           ),
         ],
+        ),
       ),
     );
   }

@@ -18,10 +18,13 @@ class ActivityService {
       StreamController<int>.broadcast();
   int _hardwareTodaySteps = 0;
   int _healthTodaySteps = 0;
+  String? _healthStepsDate;
 
   static const String _prefDateKey = 'pedometer_baseline_date';
   static const String _prefBaselineKey = 'pedometer_baseline_steps';
   static const String _prefTodayStepsKey = 'pedometer_last_today_steps';
+  static const String _prefRebootOffsetKey = 'pedometer_reboot_offset';
+  static const String _prefLastCumulativeKey = 'pedometer_last_cumulative';
 
   Stream<int> get todayStepsStream => _todayStepsController.stream;
 
@@ -63,6 +66,7 @@ class ActivityService {
     final types = [
       HealthDataType.STEPS,
       HealthDataType.ACTIVE_ENERGY_BURNED,
+      HealthDataType.WORKOUT,
     ];
     final permissions = types.map((e) => HealthDataAccess.READ).toList();
 
@@ -117,26 +121,42 @@ class ActivityService {
       final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
       final savedDate = prefs.getString(_prefDateKey);
       int? baseline = prefs.getInt(_prefBaselineKey);
+      int rebootOffset = prefs.getInt(_prefRebootOffsetKey) ?? 0;
+      int lastCumulative = prefs.getInt(_prefLastCumulativeKey) ?? cumulativeSteps;
+
+      // Réinitialiser le cache Health si on a passé minuit
+      if (_healthStepsDate != null && _healthStepsDate != todayStr) {
+        _healthTodaySteps = 0;
+        _healthStepsDate = todayStr;
+      }
 
       if (savedDate != todayStr || baseline == null) {
         // Nouveau jour : on fixe la référence au cumul actuel du capteur
         baseline = cumulativeSteps;
+        rebootOffset = 0;
         await prefs.setString(_prefDateKey, todayStr);
         await prefs.setInt(_prefBaselineKey, baseline);
+        await prefs.setInt(_prefRebootOffsetKey, 0);
+        await prefs.setInt(_prefLastCumulativeKey, cumulativeSteps);
         await prefs.setInt(_prefTodayStepsKey, 0);
         _hardwareTodaySteps = 0;
-      } else if (cumulativeSteps < baseline) {
-        // Le téléphone a redémarré (compteur matériel remis à 0)
-        final previousToday = prefs.getInt(_prefTodayStepsKey) ?? 0;
-        final newToday = previousToday + cumulativeSteps;
+      } else if (cumulativeSteps < lastCumulative || cumulativeSteps < baseline) {
+        // Le téléphone a redémarré (compteur matériel remis à 0) :
+        // on conserve tous les pas déjà accumulés aujourd'hui dans rebootOffset
+        final previousToday = prefs.getInt(_prefTodayStepsKey) ?? _hardwareTodaySteps;
+        rebootOffset = previousToday;
         baseline = 0;
+        final newToday = rebootOffset + cumulativeSteps;
         await prefs.setInt(_prefBaselineKey, 0);
+        await prefs.setInt(_prefRebootOffsetKey, rebootOffset);
+        await prefs.setInt(_prefLastCumulativeKey, cumulativeSteps);
         await prefs.setInt(_prefTodayStepsKey, newToday);
         _hardwareTodaySteps = newToday;
       } else {
-        final todaySteps = cumulativeSteps - baseline;
+        final todaySteps = rebootOffset + (cumulativeSteps - baseline);
         if (todaySteps >= 0) {
           _hardwareTodaySteps = todaySteps;
+          await prefs.setInt(_prefLastCumulativeKey, cumulativeSteps);
           await prefs.setInt(_prefTodayStepsKey, todaySteps);
         }
       }
@@ -155,24 +175,31 @@ class ActivityService {
     if (kIsWeb) return 0;
     await _ensureConfigured();
 
+    final now = DateTime.now();
+    final todayStr = DateFormat('yyyy-MM-dd').format(now);
+    if (_healthStepsDate != null && _healthStepsDate != todayStr) {
+      _healthTodaySteps = 0;
+    }
+
     // Lire le cache du capteur matériel si actif
     try {
       final prefs = await SharedPreferences.getInstance();
-      final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
       if (prefs.getString(_prefDateKey) == todayStr) {
         _hardwareTodaySteps = math.max(
           _hardwareTodaySteps,
           prefs.getInt(_prefTodayStepsKey) ?? 0,
         );
+      } else {
+        _hardwareTodaySteps = 0;
       }
     } catch (_) {}
 
-    final now = DateTime.now();
     final midnight = DateTime(now.year, now.month, now.day);
     try {
       final int? steps = await _health.getTotalStepsInInterval(midnight, now);
       if (steps != null && steps >= 0) {
         _healthTodaySteps = steps;
+        _healthStepsDate = todayStr;
       }
     } catch (e) {
       debugPrint("Erreur récupération des pas Health: $e");

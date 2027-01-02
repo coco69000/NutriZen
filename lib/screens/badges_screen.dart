@@ -27,6 +27,7 @@ class _BadgesScreenState extends State<BadgesScreen> {
   Future<void> _loadBadges() async {
     setState(() => _isLoading = true);
     final badges = await widget.badgeService.getUserBadges();
+    if (!mounted) return;
     setState(() {
       _badges = badges;
       _isLoading = false;

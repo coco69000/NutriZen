@@ -889,15 +889,26 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
             totalFat = (totalCal * 0.30) / 9.0;
           }
 
-          String? scrapedImageUrl = await _fetchImageUrl(m['mealName']);
+          final String safeMealName =
+              (m['mealName']?.toString().trim().isNotEmpty ?? false)
+                  ? m['mealName'].toString().trim()
+                  : 'Repas';
+          final String safeDescription = m['description']?.toString() ?? '';
+          final rawInstructions = m['recipe_instructions'];
+          final String? safeInstructions =
+              rawInstructions is List
+                  ? rawInstructions.map((e) => e.toString()).join('\n')
+                  : rawInstructions?.toString();
+
+          String? scrapedImageUrl = await _fetchImageUrl(safeMealName);
 
           widget.addMealPlanEntry(
             MealPlanEntry(
               date: mealDate,
               mealType: parsedMealType,
-              mealName: m['mealName'],
-              description: m['description'],
-              recipeInstructions: m['recipe_instructions'],
+              mealName: safeMealName,
+              description: safeDescription,
+              recipeInstructions: safeInstructions,
               prepTime:
                   m['prepTime'] != null ? safeParseInt(m['prepTime']) : null,
               utensils:
@@ -1567,9 +1578,14 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                                 children: [
                                   Expanded(
                                     child: Image.network(
-                                      meal['strMealThumb'],
+                                      (meal['strMealThumb'] ?? '').toString(),
                                       width: double.infinity,
                                       fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => Container(
+                                        color: Colors.grey.shade200,
+                                        alignment: Alignment.center,
+                                        child: const Icon(Icons.restaurant, color: Colors.grey),
+                                      ),
                                     ),
                                   ),
                                   Padding(
@@ -1579,7 +1595,7 @@ class _MenuPlanningTabState extends State<MenuPlanningTab> {
                                           CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          meal['strMeal'],
+                                          (meal['strMeal'] ?? '').toString(),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: const TextStyle(

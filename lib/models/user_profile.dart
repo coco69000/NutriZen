@@ -37,8 +37,14 @@ class GoalHistoryEntry {
     goalType: map['goalType'] ?? 'maintain',
     startWeight: (map['startWeight'] as num?)?.toDouble() ?? 70.0,
     targetWeight: (map['targetWeight'] as num?)?.toDouble() ?? 70.0,
-    startDate: (map['startDate'] as Timestamp).toDate(),
-    endDate: map['endDate'] != null ? (map['endDate'] as Timestamp).toDate() : null,
+    startDate: map['startDate'] is Timestamp
+        ? (map['startDate'] as Timestamp).toDate()
+        : (map['startDate'] is String
+            ? (DateTime.tryParse(map['startDate']) ?? DateTime.now())
+            : DateTime.now()),
+    endDate: map['endDate'] is Timestamp
+        ? (map['endDate'] as Timestamp).toDate()
+        : (map['endDate'] is String ? DateTime.tryParse(map['endDate']) : null),
     status: GoalStatus.values.firstWhere(
       (e) => e.name == map['status'],
       orElse: () => GoalStatus.inProgress,
@@ -126,8 +132,8 @@ class DailyGoal {
       targetWeight: weight > 0 ? weight : 70.0,
       weightGoalType: json['weightGoalType'] ?? 'maintain',
       targetWater: water > 0 ? water : 2.0,
-      targetFastingDuration: json['targetFastingDurationSeconds'] != null
-          ? Duration(seconds: json['targetFastingDurationSeconds'])
+      targetFastingDuration: json['targetFastingDurationSeconds'] is num
+          ? Duration(seconds: (json['targetFastingDurationSeconds'] as num).toInt())
           : const Duration(hours: 16),
       targetMuscleGain: (json['targetMuscleGain'] as num?)?.toDouble(),
       weeklyEnergyExpenditureGoal: (json['weeklyEnergyExpenditureGoal'] as num?)?.toDouble(),
@@ -397,7 +403,7 @@ class UserProfile {
         lastName: json['lastName'],
         username: json['username'],
         photoUrl: json['photoUrl'],
-        age: json['age'] ?? 25,
+        age: (json['age'] as num?)?.toInt() ?? 25,
         weight: (json['weight'] as num?)?.toDouble() ?? 70.0,
         height: (json['height'] as num?)?.toDouble() ?? 170.0,
         gender: json['gender'] ?? 'male',
@@ -408,14 +414,14 @@ class UserProfile {
         healthConditions: List<String>.from(json['healthConditions'] ?? []),
         availableEquipment: List<String>.from(json['availableEquipment'] ?? []),
         gymMode: json['gymMode'] ?? false,
-        mealsPerDay: json['mealsPerDay'] ?? 3,
+        mealsPerDay: (json['mealsPerDay'] as num?)?.toInt() ?? 3,
         dietQuality: json['dietQuality'] ?? 'moyenne',
         tendsToEatSugary: json['tendsToEatSugary'] ?? false,
         tendsToEatSalty: json['tendsToEatSalty'] ?? false,
-        sleepHours: json['sleepHours'] ?? 7,
+        sleepHours: (json['sleepHours'] as num?)?.toInt() ?? 7,
         stressLevel: json['stressLevel'] ?? 'moderate',
         mainMotivation: json['mainMotivation'] ?? 'health',
-        planStrictness: json['planStrictness'] ?? 3,
+        planStrictness: (json['planStrictness'] as num?)?.toInt() ?? 3,
         likesCooking: json['likesCooking'] ?? 'likes',
         cookingFrequency: json['cookingFrequency'] ?? 'few_times_week',
         likedSports: json['likedSports'] ?? '',
